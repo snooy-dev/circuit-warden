@@ -26,9 +26,9 @@ from .title import MENU_FONT, TitleScene
 from .training_map import WORLD_BOUNDS, TrainingMap
 
 
-ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'warden'
-COMBAT_ASSETS = ASSETS.parent / 'combat'
-POWER_SUPPLY_ASSETS = ASSETS.parent / 'levels' / 'power-supply'
+ASSETS = Path(__file__).resolve().parents[1] / 'assets'
+COMBAT_ASSETS = ASSETS / 'combat'
+POWER_SUPPLY_ASSETS = ASSETS / 'levels' / 'power-supply'
 DEFAULT_SIZE = (1280, 720)
 ALTERNATE_SIZE = (1024, 720)
 POWER_SUPPLY_PIXEL_HEIGHT = 360

@@ -22,7 +22,7 @@
     "source": "../attack-source/down-sweep.mjs",
     "file": "sweep.png",
     "sha256": "08deef153d93f84a2b3f73cfc3eb3701220b875039c847a679dd8b3016e6f264",
-    "impact": "../../combat/source/provenance.json"
+    "impact": "../../../assets/combat/source/provenance.json"
   },
   "runtime": {
     "file": "../downstrike.png",

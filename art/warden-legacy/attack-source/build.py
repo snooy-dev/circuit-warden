@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
-WARDEN = ROOT / 'assets/warden'
+WARDEN = Path(__file__).resolve().parents[1]
 ART = ROOT / 'art/warden'
 AIR_TIMES = [0, 18, 68, 84, 100, 120, 140, 160, 180, 220, 256, 300]
 SIZE = (256, 224)

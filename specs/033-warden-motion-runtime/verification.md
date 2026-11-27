@@ -27,8 +27,16 @@
 
 ## 문서 영향
 
-[아트 기준](../../docs/art-direction.md#게임에서-사용하는-캐릭터-자산), [기술 구조](../../docs/architecture.md), [기본 게임플레이](../../docs/systems/basic-gameplay.md), [진행 상태](../../docs/progress.md), [이전 시트의 출처 안내](../../assets/warden/README.md)를 구현에 대조했다. 게임 의도와 전투·전하의 조작 규칙은 기존 시스템 기준을 적용한다. (SC-DOC)
+[아트 기준](../../docs/art-direction.md#게임에서-사용하는-캐릭터-자산), [기술 구조](../../docs/architecture.md), [기본 게임플레이](../../docs/systems/basic-gameplay.md), [진행 상태](../../docs/progress.md), [이전 시트의 출처 안내](../../art/warden-legacy/README.md)를 구현에 대조했다. 게임 의도와 전투·전하의 조작 규칙은 기존 시스템 기준을 적용한다. (SC-DOC)
 
 ## 사용자 직접 확인과 검사 범위
 
 사용자 직접 플레이와 조작감 평가는 아직 이루어지지 않았다. 전체 회귀 검사는 요청 범위에 따라 생략했다.
+
+## 교체된 자산 보관
+
+이전 워든 자료 45개를 [보관 폴더](../../art/warden-legacy/README.md)로 옮겼다. 기존 커밋의 Git blob과 대조해 PNG 34개의 바이트가 일치하고, 현재 메타데이터가 지정한 시트 18개가 모두 존재함을 확인했다. 장면 이미지 저장소의 기준 경로를 `assets/`로 옮긴 뒤 다음 훈련장 렌더·자원 해제 검사와 전원 구역 전투 효과 검사 2개가 통과했다.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest tests.integration.test_character_scene.CharacterSceneTests.test_real_asset_draw_and_fresh_scene_lifetime tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_busbar_damage_uses_player_spark_once -q
+```
