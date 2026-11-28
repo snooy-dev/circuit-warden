@@ -18,12 +18,13 @@ def build(style):
     output.mkdir(parents=True, exist_ok=True)
     body_indices = (0,1,2,2,2,2,3,3,3,3,4) if style in ("surge", "surge-arcs") else (0,1,2,2,3,3,4)
     count = len(body_indices)-1
+    renderer = "warden-edge-bridge.mjs" if style in ("edge-plus", "bridge-plus") else "warden-pixelfx.mjs"
     poses = [Image.new("RGB", (750, 248), "#152431") for _ in body_indices]
     for col, (motion, clip) in enumerate(MOTIONS.items()):
         white = Image.open(STUDY / f"{motion}.png").getchannel("A")
         boxes = [(i*512, 0, (i+1)*512, 448) for i in range(6)]
         masks = b"".join(white.crop(box).tobytes() for box in boxes)
-        pixels = subprocess.run(["node", HERE / "warden-pixelfx.mjs", motion, style],
+        pixels = subprocess.run(["node", HERE / renderer, motion, style],
                                 input=masks, capture_output=True, check=True).stdout
         frames = Image.frombytes("RGBA", (512, count*448), pixels)
         sheet = Image.new("RGBA", (512*count,448))
@@ -73,8 +74,12 @@ if __name__ == "__main__":
     group.add_argument("--surge", action="store_true")
     group.add_argument("--split-core", action="store_true")
     group.add_argument("--surge-arcs", action="store_true")
+    group.add_argument("--edge-bridge", action="store_true")
     args = parser.parse_args()
-    if args.surge_arcs:
+    if args.edge_bridge:
+        build("edge-plus")
+        build("bridge-plus")
+    elif args.surge_arcs:
         build("surge-arcs")
     elif args.surge:
         build("surge")
