@@ -766,13 +766,14 @@ class CharacterScene(LevelScene):
         cut = False
         if self.level.power_supply:
             layout = self.level.layout
-            room = layout.room_at(player.center) or self.active_room
+            room = layout._visible_room()
             left, bottom, right, top = layout.rooms[room]
             cut = room != self.active_room
             self.active_room = room
             layout.visited.add(room)
         width, height = transform.viewport[2:]
-        half_width = min(self.view_height * width / height / 2, (right - left) / 2)
+        view_half_width = self.view_height * width / height / 2
+        half_width = min(view_half_width, (right - left) / 2)
         low, high = left + half_width, right - half_width
         camera_x = min(max(self.camera_center[0], low), high)
         target_x = min(max(player.x, low), high)
@@ -794,6 +795,11 @@ class CharacterScene(LevelScene):
                 target_y = max(layout.start_camera_y, player.y) + min(0, player.y - intake_y)
             target_y = min(max(target_y, low), high)
             camera_y = target_y if cut else camera_y + (target_y - camera_y) * follow
+            # 방의 기존 구도를 유지하다가 통로 끝이나 빠른 낙하에서만 배우의 윤곽을 따라간다.
+            body_left, feet, body_right, head = player.hurt_box
+            margin = 24
+            camera_x = min(max(camera_x, body_right+margin-view_half_width), body_left-margin+view_half_width)
+            camera_y = min(max(camera_y, head+margin-self.view_height/2), feet-margin+self.view_height/2)
         self.camera_center = (camera_x, camera_y)
 
 

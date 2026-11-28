@@ -56,10 +56,13 @@ class RegionMap(GameObject):
                 bounds.append((l,m.feet,r,m.feet+126))
         self.colliders = tuple(Collider(rect, 'terrain', blocks={'player'}) for rect in bounds)
 
-    def room_at(self, position):
+    def room_at(self, position, from_room=None):
         x, y = position
         width, height = self.room.size
         return self.room_id if 0 <= x <= width and 0 <= y <= height else None
+
+    def _visible_room(self):
+        return self.room_id
 
     def blocks_teleport(self, player, x, y):
         return self.room_at((x, y)) is None

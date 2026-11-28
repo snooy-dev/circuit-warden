@@ -19,7 +19,7 @@ MOUNTED_BAYS = {
     ('power', 'intake'), ('power', 'gauge'), ('power', 'core'), ('power', 'braid'),
     ('power', 'balcony'), ('power', 'porcelain'), ('power', 'breaker'),
     ('power', 'spindle'), ('power', 'kiln'), ('power', 'earth'),
-    ('cooling', 'C03'), ('cooling', 'C06'),
+    ('cooling', 'C06'),
 }
 
 

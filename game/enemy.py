@@ -115,7 +115,7 @@ class Enemy(GameObject):
     def update(self, dt):
         self.motion.clear()
         target = self.level.player
-        if self.room is not None and self.level.layout.room_at(target.center) != self.room:
+        if self.room is not None and self.level.layout._visible_room() != self.room:
             if self.state in ('windup', 'charge'):
                 self._wait_for_target(0)
             return
@@ -196,7 +196,7 @@ class Enemy(GameObject):
                     (width * self.DRAW_SCALE, height * self.DRAW_SCALE), opacity, flip_x=self.facing < 0)
 
     def render_items(self):
-        if self.room is not None and self.level.layout.room_at(self.level.player.center) != self.room:
+        if self.room is not None and self.level.layout._visible_room() != self.room:
             return ()
         return (RenderItem(self._draw),)
 
@@ -273,7 +273,7 @@ class PowerAssembly(Enemy):
         self.motion.clear()
         self.extra_attacks.clear()
         target = self.level.player
-        if self.level.layout.room_at(target.center) != self.room:
+        if self.level.layout._visible_room() != self.room:
             if self.state != 'idle':
                 self.y = self.floor
                 self.bolt = None

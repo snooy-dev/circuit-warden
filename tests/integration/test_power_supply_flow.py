@@ -12,6 +12,43 @@ from .test_power_supply_enemies import PowerSupplyFixture
 
 
 class PowerSupplyFlowTests(PowerSupplyFixture):
+    def test_camera_and_floor_reach_both_ends_of_each_passage(self):
+        layout, actor = self.level.layout, self.scene.character
+        for first, second, _, map_x, map_y, axis in layout.passages:
+            x, y = layout._point(map_x, map_y)
+            l, b, r, t = layout.passage_bounds[first, second]
+            if axis == 'v':
+                self.assertEqual((l, r), (x-184, x+184))
+                start, end = (l, b+BODY_HEIGHT/2), (r, b+BODY_HEIGHT/2)
+                step = (1, 0)
+            else:
+                self.assertLess(b, y)
+                self.assertLess(y, t)
+                start, end = (x, t), (x, b)
+                step = (0, -1)
+            for source, target, near, far, direction in ((first, second, start, end, 1),
+                                                         (second, first, end, start, -1)):
+                with self.subTest(source=source, target=target):
+                    dx, dy = direction*step[0], direction*step[1]
+                    for cx, cy, expected in ((near[0]-dx, near[1]-dy, source),
+                                             (far[0]-dx, far[1]-dy, source), (*far, target)):
+                        actor.x, actor.y = cx, cy-BODY_HEIGHT/2
+                        self.scene._follow_camera(1, cx)
+                        self.assertEqual(self.scene.active_room, expected)
+                        self.assertEqual(layout.scenery.current_room(), expected)
+                        left, bottom, right, top = self.scene.transform.bounds
+                        fl, feet, fr, head = actor.hurt_box
+                        self.assertTrue(left <= fl <= fr <= right and bottom <= feet <= head <= top)
+                    if axis == 'v':
+                        # 양쪽 방 각각에서 통로 끝에 걸친 두 발의 전체 너비를 받친다.
+                        for surfaces in (layout.scenery.terrain(), layout.teleport_barriers):
+                            floor = sorted((a, c) for a, _, c, top in surfaces if top == b)
+                            edge = l+actor.body.bounds[0]
+                            for a, c in floor:
+                                if a <= edge:
+                                    edge = max(edge, c)
+                            self.assertGreaterEqual(edge, r+actor.body.bounds[2])
+
     def test_room_outlines_doors_and_charge_clearance(self):
         layout = self.level.layout
         for source, target, _, map_x, map_y, axis in layout.passages:

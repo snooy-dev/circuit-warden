@@ -8,10 +8,16 @@ from pathlib import Path
 from game_framework import Collider, GameObject, RenderItem, draw_image, draw_rect
 from game_framework.collision import blocking_contact, overlaps
 
+from .character import BODY_HEIGHT, Character
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
+
+
+def _clip(bounds, window):
+    return (max(bounds[0], window[0]), max(bounds[1], window[1]),
+            min(bounds[2], window[2]), min(bounds[3], window[3]))
 
 
 class PowerSupplyMap(GameObject):
@@ -56,28 +62,44 @@ class PowerSupplyMap(GameObject):
         self.output_lock = self._rect(*data['collision']['output_lock'])
         self.reset()
 
-        terrain_by_room = {
-            key: tuple(c for c in self.terrain if any(intersects(c.bounds, part) for part in footprint))
-            for key, footprint in self.footprints.items()}
-        self._last_room = self.start_room
+        original = {key: tuple(rect for rect in self.teleport_barriers if any(
+            intersects(rect, part) for part in footprint)) for key, footprint in self.footprints.items()}
+        terrain_by_room = {key: list(rects) for key, rects in original.items()}
         self.scenery = LayeredEnvironment(images, 'power', self.rooms,
                                          lambda: terrain_by_room[self._visible_room()], self._visible_room)
-        self.scenery.platform_faces = self.rims
-        self.scenery.ceiling_faces = {
+        ceilings = {
             key: {rect for rect in rims if rect[2]-rect[0] > rect[3]-rect[1]
                   and any(l < (rect[0]+rect[2])/2 < r and b < rect[1]-1 < t
                           for l, b, r, t in self.footprints[key])}
             for key, rims in self.rims.items()}
-        self.scenery.platform_footprints = self.footprints
+        self.scenery.platform_faces = {key: list(rims) for key, rims in self.rims.items()}
+        self.scenery.ceiling_faces = {key: set(rects) for key, rects in ceilings.items()}
         self.scenery.openings = {key: list(parts) for key, parts in self.footprints.items()}
+        self.scenery.platform_footprints = self.scenery.openings
         self.scenery.doors = {key: [] for key in self.rooms}
+        self.passage_bounds = {}
         for first, second, _, map_x, map_y, axis in self.passages:
             x, y = self._point(map_x, map_y)
-            dx, dy = (184, 95) if axis == 'v' else (90, 154)
-            for key in (first, second):
-                doorway = (x-dx, y-dy, x+dx, y+dy)
+            doorway = self._passage_bounds(x, y, axis, first, second)
+            self.passage_bounds[first, second] = doorway
+            l, b, r, t = doorway
+            # 절단면의 발판과 천장 두께까지 이웃 방에서 가져온다.
+            half = BODY_HEIGHT / 2
+            foot_l, _, foot_r, _ = Character.body.bounds
+            stock = ((l+foot_l, b-24, r+foot_r, t+24) if axis == 'v' else
+                     (l-16, b-half-24, r+16, t+half+16))
+            for key, neighbor in ((first, second), (second, first)):
                 self.scenery.doors[key].append(doorway)
-                self.scenery.openings[key].append(doorway)
+                self.scenery.openings[key].extend(_clip(part, stock) for part in self.footprints[neighbor]
+                                                  if intersects(part, stock))
+                for rect in original[neighbor]:
+                    if intersects(rect, stock) and rect not in original[key]:
+                        piece = _clip(rect, stock)
+                        terrain_by_room[key].append(piece)
+                        if rect in self.rims[neighbor]:
+                            self.scenery.platform_faces[key].append(piece)
+                        if rect in ceilings[neighbor]:
+                            self.scenery.ceiling_faces[key].add(piece)
         rotor = data['layers'][0]['rotor']
         self.rotor = self.scenery.image('rotor')
         self.fan_shroud = self.scenery.image('fan-shroud')
@@ -99,8 +121,28 @@ class PowerSupplyMap(GameObject):
             self.items.append(RenderItem(partial(self._draw_station, station, prop, bounds), -1, bounds))
 
     def _visible_room(self):
-        self._last_room = self.room_at(self.level.player.center) or self._last_room
+        self._last_room = self.room_at(self.level.player.center, self._last_room) or self._last_room
         return self._last_room
+
+    def _passage_bounds(self, x, y, axis, first, second):
+        solids = self.teleport_barriers
+        if axis == 'v':
+            shell = [(b, t) for l, b, r, t in solids if l <= x <= r]
+            floor = max(t for b, t in shell if t <= y)
+            roof = min(b for b, t in shell if b >= y)
+            return (x-184, floor, x+184, roof)
+        # 점프·낙하를 막는 실물 발판에 도착하면 캐릭터 중심도 전환선까지 갈 수 있어야 한다.
+        shell = [(l, r) for l, b, r, t in solids if b <= y <= t]
+        left = max(r for l, r in shell if r <= x)
+        right = min(l for l, r in shell if l >= x)
+        for room in (first, second):
+            part = next(p for p in self.footprints[room] if p[0] <= x <= p[2] and p[1] <= y <= p[3])
+            left, right = max(left, part[0]), min(right, part[2])
+        half = BODY_HEIGHT / 2
+        shaft = [(b, t) for l, b, r, t in solids if left < r and l < right]
+        floor = max((t for b, t in shaft if t < y), default=y-154-half)
+        roof = min((b for b, t in shaft if b > y), default=y+154+half)
+        return (left, max(y-154, min(y, floor+half)), right, min(y+154, max(y, roof-half)))
 
     def _point(self, x, y):
         return x - self.half_width, self.half_height - y
@@ -109,10 +151,15 @@ class PowerSupplyMap(GameObject):
         left, top = self._point(x, y)
         return left, top - h, left + w, top
 
-    def room_at(self, position):
+    def room_at(self, position, from_room=None):
         x, y = position
-        return next((room for room, parts in self.footprints.items()
+        room = next((room for room, parts in self.footprints.items()
                      if any(left <= x < right and bottom < y <= top for left,bottom,right,top in parts)), None)
+        if from_room and room and from_room != room:
+            throat = self.passage_bounds.get((from_room, room)) or self.passage_bounds.get((room, from_room))
+            if throat and throat[0] < x < throat[2] and throat[1] < y < throat[3]:
+                return from_room
+        return room
 
     def update(self, dt):
         self.notice_time = max(0, self.notice_time - dt)
@@ -120,6 +167,7 @@ class PowerSupplyMap(GameObject):
 
     def reset(self):
         self.induction = self.buffer_cell = False
+        self._last_room = self.start_room
         self.visited = {self.start_room}
         self.notice = ''
         self.notice_time = 0
@@ -163,7 +211,7 @@ class PowerSupplyMap(GameObject):
                 'pickup': 'W  TAKE WINDING CORE', 'buffer': 'W  TAKE FILTER CAPACITOR'}[key]
 
     def navigation_hint(self, player):
-        room = self.room_at(player.center)
+        room = self._visible_room()
         if self.reached_output or room is None:
             return None
         if room in ('load-test-chamber', 'output-terminal') and self.boss_defeated:
@@ -209,7 +257,8 @@ class PowerSupplyMap(GameObject):
 
     def blocks_teleport(self, player, x, y):
         cx, cy = player.center
-        if self.room_at((x, y)) != self.room_at((cx, cy)):
+        room = self._visible_room()
+        if self.room_at((x, y), room) != room:
             return True
         left, bottom, right, top = self.output_lock
         if not self.power_restored and left <= x <= right and bottom <= y <= top:

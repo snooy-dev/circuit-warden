@@ -49,7 +49,6 @@ BOARD_EDGE = WalkSection('board-edge', 24)
 SOCKET_SILL = WalkSection('socket-sill', 35)
 FOLDED_LIP = WalkSection('turned-lip', 37)
 SHROUD = WalkSection('walk-shroud', 38)
-FIN = WalkSection('walk-fin', 57, (.30, .16))
 SPREADER = WalkSection('walk-spreader', 35)
 DUCT = WalkSection('walk-duct', 39, (.15, .24))
 
@@ -65,7 +64,7 @@ WALK_FACES = {
     },
     'storage': {'S01': FOLDED_LIP, 'S02': BOARD_EDGE, 'S03': BOARD_EDGE, 'S04': OUTPUT_BUS,
                 'S05': OUTPUT_BUS, 'S06': OUTPUT_BUS, 'S07': SOCKET_SILL, 'S08': SOCKET_SILL},
-    'cooling': {'C01': DUCT, 'C02': SHROUD, 'C03': FIN, 'C04': DUCT,
+    'cooling': {'C01': DUCT, 'C02': SHROUD, 'C04': DUCT,
                 'C05': SPREADER, 'C06': DUCT, 'C07': SHROUD, 'C08': SPREADER},
     'training': {'left': BOARD_EDGE, 'center': BOARD_EDGE, 'right': SOCKET_SILL},
 }
@@ -87,8 +86,6 @@ def walk_section_for(region, key, bounds, room):
             return SOCKET
     if region == 'storage' and key == 'S02' and center > 1250:
         return OUTPUT_BUS
-    if region == 'cooling' and key == 'C03' and top <= 265:
-        return SPREADER
     return WALK_FACES[region][key]
 
 
@@ -147,7 +144,7 @@ COMPOSITIONS = {
     # PSU 내부의 방열핀, 팬 프레임, 고정 유도판, 후면 타공판.
     ('cooling', 'C01'): Bay('sink', 'fan-frame', 895, .50, ('fan-grille', .07, .96, 169), lift=112),
     ('cooling', 'C02'): Bay('fan-frame', 'sink', 1210, .54, ('folded-rail', .88, .99, 191), lift=102),
-    ('cooling', 'C03'): Bay('sink', 'exhaust', 1100, .45, ('fan-grille', .05, .84, 166), 90, 'far-duct'),
+    ('cooling', 'C03'): Bay('sink', 'exhaust', 1040, .24, ('fan-grille', .05, .84, 166), 86, 'far-duct'),
     ('cooling', 'C04'): Bay('air-guide', 'fan-frame', 1030, .48, ('folded-rail', .96, .96, 152), 140, 'far-duct'),
     ('cooling', 'C05'): Bay('sink', 'air-guide', 940, .56, ('fan-grille', .07, .93, 174), 115, 'far-duct'),
     ('cooling', 'C06'): Bay('air-guide', 'exhaust', 1130, .43, ('folded-rail', .94, .98, 146), 150, 'far-duct'),

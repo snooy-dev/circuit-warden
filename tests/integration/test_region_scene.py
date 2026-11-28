@@ -5,11 +5,12 @@ from types import SimpleNamespace
 
 import pico2d.pico2d as pico
 
-from game.character import BODY_HEIGHT
+from game.character import BODY_HEIGHT, SPEED
 from game.region_rooms import REGIONS
 from game.region_scene import RegionScene
 from game.scene import CharacterScene
 from game.service_passage import power_mouths, standby_mouth
+from game.training_map import PLATFORMS, TrainingMap
 from tests.integration import test_character_scene
 
 
@@ -131,8 +132,16 @@ class RegionSceneTests(unittest.TestCase):
         actor.view_bounds = scene.transform.bounds
         self.assertTrue(actor.grounded, mouth)
         self.key(scene, pico.SDLK_a if mouth.side < 0 else pico.SDLK_d)
-        for _ in range(27):
+        origin = scene.level.layout.room_id if isinstance(scene, RegionScene) else None
+        for _ in range(int(mouth.distance_to_edge(actor) / (SPEED / 60)) + 3):
+            distance = mouth.distance_to_edge(actor)
+            previous = actor.x
             scene.update(1/60)
+            if scene.leaving or (origin and scene.level.layout.room_id != origin):
+                self.assertLessEqual(distance, SPEED/60 + 1e-6, (origin, mouth))
+                break
+            if actor.x == previous:
+                break
 
     def test_walk_secondary_and_standby_round_trips(self):
         power = self.open_scene(CharacterScene(power_supply=True))
@@ -172,6 +181,65 @@ class RegionSceneTests(unittest.TestCase):
         returned = self.open_scene(self.app.change_scene.call_args.args[0])
         self.assertEqual(returned.active_room, returned.level.layout.start_room)
         self.assertTrue(returned.character.grounded and returned.level.layout.boss_defeated)
+
+    def test_each_region_port_uses_the_far_edge_and_grounds_the_return(self):
+        scene = self.open_scene(RegionScene('storage'))
+        level, actor = scene.level, scene.character
+        level.layout.opened.update(('storage', 'cooling'))
+        for rooms in REGIONS.values():
+            for room_id in rooms:
+                level.enter_room(room_id)
+                for mouth in level.layout.mouths:
+                    with self.subTest(room=room_id, destination=mouth.destination):
+                        level.enter_room(room_id)
+                        scene.leaving = False
+                        level.layout.completed = False
+                        wall = level.layout.room.size[0] if mouth.side > 0 else 0
+                        self.assertEqual(mouth.edge, wall)
+                        actor.pressed.clear()
+                        key = pico.SDLK_d if mouth.side > 0 else pico.SDLK_a
+                        actor.x = wall - (actor.body.bounds[2] + 1) * mouth.side
+                        actor.y = mouth.feet
+                        self.key(scene, key)
+                        self.assertTrue(actor.grounded)
+                        scene._check_service_crossing()
+                        self.assertEqual(level.layout.room_id, room_id)
+                        self.assertFalse(scene.leaving or level.layout.completed)
+
+                        self.walk_into(scene, mouth)
+                        if mouth.destination == 'END':
+                            self.assertTrue(level.layout.completed)
+                        elif mouth.destination == 'power-output':
+                            self.assertTrue(scene.leaving)
+                        else:
+                            self.assertEqual(level.layout.room_id, mouth.destination)
+                            back = next(m for m in level.layout.mouths if m.destination == room_id)
+                            self.assertTrue(actor.grounded and actor.can_place_center(actor.center))
+                            self.assertEqual(actor.y, back.feet)
+                            self.assertEqual(actor.facing, -back.side)
+                            self.assertLess((back.edge - actor.x) * back.side, 48)
+                            for _ in range(10):
+                                scene.update(1/60)
+                            self.assertEqual(level.layout.room_id, mouth.destination)
+
+    def test_standby_internal_divisions_keep_the_same_floor_and_player(self):
+        scene = self.open_scene(CharacterScene())
+        layout = next(obj for obj in scene.level.objects if isinstance(obj, TrainingMap))
+        actor = scene.character
+        for seam, left_room, right_room in ((-640, 'left', 'center'), (640, 'center', 'right')):
+            floor = next(t for l, _, r, t in PLATFORMS if l < seam < r)
+            for side in (-1, 1):
+                with self.subTest(seam=seam, side=side):
+                    actor.pressed.clear()
+                    actor.x, actor.y = seam-side*6, floor
+                    self.key(scene, pico.SDLK_d if side > 0 else pico.SDLK_a)
+                    for step in range(1, 5):
+                        scene.update(1/60)
+                        self.assertAlmostEqual(actor.x, seam + side*(step*SPEED/60-6))
+                        self.assertEqual(actor.y, floor)
+                        self.assertTrue(actor.grounded)
+                        self.assertEqual(layout._visible_room(), left_room if actor.x < seam else right_room)
+                    self.app.change_scene.assert_not_called()
 
     def test_jump_in_front_of_the_port_and_reverse_after_arrival(self):
         scene = self.open_scene(RegionScene('storage'))
@@ -228,7 +296,7 @@ class RegionSceneTests(unittest.TestCase):
         self.assertEqual(level.layout.room_id, 'S05')
         self.assertLess(mouth.depth(actor.x), 14)
         self.key(scene, pico.SDLK_w)
-        for _ in range(18):
+        for _ in range(30):
             scene.update(1/60)
         self.assertEqual(level.layout.room_id, 'S06')
         for _ in range(30):
@@ -237,3 +305,21 @@ class RegionSceneTests(unittest.TestCase):
         self.key(scene, pico.SDLK_r)
         self.assertEqual(level.layout.room_id, 'S01')
         self.assertFalse(level.layout.opened)
+
+    def test_all_shutters_stop_walking_and_only_the_service_side_releases(self):
+        scene = self.open_scene(RegionScene('storage'))
+        level, actor = scene.level, scene.character
+        for first, second in (('S05', 'S06'), ('S06', 'S07'), ('C02', 'C06'), ('C06', 'C07')):
+            for source, destination in ((first, second), (second, first)):
+                with self.subTest(source=source, destination=destination):
+                    level.layout.opened.clear()
+                    level.enter_room(source)
+                    mouth = next(m for m in level.layout.mouths if m.destination == destination)
+                    self.walk_into(scene, mouth)
+                    self.assertEqual(level.layout.room_id, source)
+                    self.assertGreater(mouth.distance_to_edge(actor), 1)
+                    self.key(scene, pico.SDLK_w)
+                    service = (source, destination) in (('S05', 'S06'), ('C06', 'C02'), ('C06', 'C07'))
+                    self.assertEqual(bool(level.layout.opened), service)
+                    self.walk_into(scene, mouth)
+                    self.assertEqual(level.layout.room_id, destination if service else source)

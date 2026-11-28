@@ -95,6 +95,8 @@ class Charge(GameObject):
         if self.spent:
             return ()
         layout = getattr(self.level, 'layout', None)
-        if layout is not None and layout.room_at(self.position) != layout.room_at(self.level.player.center):
-            return ()
+        if layout is not None:
+            room = layout._visible_room()
+            if layout.room_at(self.position, room) != room:
+                return ()
         return (RenderItem(self._draw, draw_order=-1, opacity=self.spawn_opacity),)

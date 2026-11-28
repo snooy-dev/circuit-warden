@@ -142,6 +142,16 @@ class LayeredEnvironment:
             scale = max(width/image.w, height/image.h)
             bounds = centered(*origin, image.w*scale, image.h*scale)
             draw_image(image, transform, parallax_bounds(bounds, transform.center, origin, layer), opacity)
+        elif layer == 'terrain' and (self.region, key) == ('cooling', 'C03'):
+            solids = self.terrain()
+            base = grounded_solids(solids, b)
+            # 냉각핀 뿌리와 열확산판은 한 압출물이다. 충돌 상자 사이를 지나는 홈도 이어진다.
+            body = (l, b, r, max(rect[3] for rect in base))
+            draw_image(self.image('gorge-extrusion'), transform, body, opacity)
+            for bounds in solids:
+                if bounds not in base and intersects(bounds, transform.bounds):
+                    draw_image(self.image('gorge-guide'), transform, bounds, opacity)
+            self._draw_deposits(key, solids, (), transform, opacity)
         elif layer == 'terrain':
             draw_carriers(self.region, key, room, self.image, transform, opacity)
             if (self.region, key) in MOUNTED_BAYS:
@@ -193,9 +203,7 @@ class LayeredEnvironment:
                 draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids, doorways=doorways)
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
-                layout = deposits(self.region, room_key, self.rooms[room_key], solids, tuple(ceilings),
-                                  tuple(self.platform_footprints.get(room_key, ())))
-                draw_dust(layout, self.image, transform, opacity)
+                self._draw_deposits(room_key, solids, ceilings, transform, opacity)
         else:
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
@@ -205,6 +213,11 @@ class LayeredEnvironment:
                     self._draw_front(room_key, transform, opacity)
             if layer == 'mid':
                 self._draw_shade(key, transform, opacity)
+
+    def _draw_deposits(self, key, solids, ceilings, transform, opacity):
+        layout = deposits(self.region, key, self.rooms[key], solids, tuple(ceilings),
+                          tuple(self.platform_footprints.get(key, ())))
+        draw_dust(layout, self.image, transform, opacity)
 
     def _draw_case(self, key, transform, opacity):
         # 실제 지형과 문의 합집합을 빈 공간으로 남기고 외측 강판에만 빛을 얹는다.

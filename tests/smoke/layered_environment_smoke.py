@@ -70,7 +70,8 @@ def prepare(scene, area):
         actor.x, actor.y = 1160, 287
     else:
         scene.level.enter_room('C03', 'C02')
-        actor.x, actor.y = 490, 625
+        actor.x, actor.y = 806, 570
+        assert actor.grounded and actor.can_place_center(actor.center)
     scene._follow_camera(0, actor.x)
     actor.view_bounds = scene.transform.bounds
     return scene.level.layout.scenery
