@@ -1,4 +1,4 @@
-"""저장 장치와 냉각 구역을 걸어서 탐색하는 게임 장면."""
+"""PSU 2차 출력 여과부와 방열·배기부를 잇는 보행 장면."""
 
 from math import expm1
 
@@ -13,6 +13,7 @@ from .effects import SpriteEffect
 from .layered_environment import LayeredEnvironment
 from .region_rooms import REGIONS
 from .scene import ASSETS, CAMERA_FOLLOW_SECONDS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
+from .service_passage import PassageArt, ServiceRun, region_mouths
 from .teleport_link import LinkArt, TeleportLink
 
 
@@ -25,6 +26,7 @@ class RegionMap(GameObject):
         super().__init__()
         self.images = images
         self.exit_sensor = images.load('levels/layered/service-sensor.png')._borrow()
+        self.shutter = images.load('levels/layered/power/shutter.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.exit_sensor.texture, pico.SDL_ScaleModeNearest))
         self.buffer_cell = buffer_cell
         self.environments = {}
@@ -37,12 +39,22 @@ class RegionMap(GameObject):
         region = region_of(room_id)
         rooms = REGIONS[region]
         self.room = rooms[room_id]
-        self.colliders = tuple(Collider(bounds, 'terrain', blocks={'player'}) for bounds in self.room.terrain)
         if region not in self.environments:
             self.environments[region] = LayeredEnvironment(
                 self.images, region, {key: (0, 0, *room.size) for key, room in rooms.items()},
                 lambda: self.room.terrain, lambda: self.room_id)
         self.scenery = self.environments[region]
+        self.mouths = region_mouths(room_id, self.room)
+        self.set_colliders()
+
+    def set_colliders(self):
+        bounds = list(self.room.terrain)
+        for m in self.mouths:
+            gate = self.gate(m.destination)
+            if gate and gate not in self.opened:
+                l, r = sorted((m.x+32*m.side, m.x+44*m.side))
+                bounds.append((l,m.feet,r,m.feet+126))
+        self.colliders = tuple(Collider(rect, 'terrain', blocks={'player'}) for rect in bounds)
 
     def room_at(self, position):
         x, y = position
@@ -67,27 +79,35 @@ class RegionMap(GameObject):
     def nearby_exit(self, player):
         if not player.grounded:
             return None
-        return next((dest for dest, (x, y) in self.room.exits.items()
-                     if abs(player.x - x) <= 74 and abs(player.y - y) <= 10), None)
+        return next((m.destination for m in self.mouths if m.nearby(player)), None)
 
     def hint(self, destination):
         gate = self.gate(destination)
         if gate and gate not in self.opened:
-            device = '검사 걸쇠' if gate == 'storage' else '댐퍼'
+            device = '출력부 정비 걸쇠' if gate == 'storage' else '배기 셔터'
             return f'W  {device} 열기' if self.service_side(destination) else f'{device} 잠김'
         if destination == 'END':
-            return '토출 창 도달' if self.completed else 'W  토출 창 확인'
+            return '배기구 도달' if self.completed else '배기구'
+        if destination == 'power-output':
+            return '←  DC 출력 단자'
         name = REGIONS[region_of(destination)][destination].name
-        return f'W  {destination} {name}'
+        side = next(m.side for m in self.mouths if m.destination == destination)
+        return f'{"←" if side < 0 else "→"}  {name}'
 
     def draw_exits(self, transform, opacity):
         image = self.exit_sensor
         width, height = image.w // 2, image.h
-        for destination, (x, y) in self.room.exits.items():
-            gate = self.gate(destination)
+        for mouth in self.mouths:
+            gate = self.gate(mouth.destination)
             locked = gate is not None and gate not in self.opened
-            left = x + 6
-            bounds = (left, y, left + 2 * width, y + 2 * height)
+            if locked:
+                panel_width = 126*self.shutter.w/self.shutter.h
+                l,r = sorted((mouth.x+32*mouth.side, mouth.x+(32+panel_width)*mouth.side))
+                draw_image(self.shutter, transform, (l,mouth.feet,r,mouth.feet+126), opacity)
+            if not gate and mouth.destination != 'END':
+                continue
+            left = mouth.x + 6
+            bounds = (left, mouth.feet, left + 2 * width, mouth.feet + 2 * height)
             draw_image(image, transform, bounds, opacity, source=(width * locked, 0, width, height))
 
     def render_items(self):
@@ -109,6 +129,8 @@ class RegionLevel(GameplayLevel):
         self.link_art = LinkArt(self.images)
         self.combat_clips = load_combat_clips(self.images)
         self.enter_room(self.start_room)
+        self.passage = self.spawn(PassageArt(lambda: self.layout.mouths, self.images,
+                                  material=lambda: self.layout.scenery.image('section-roof')))
 
     def _spawn_player(self, clips):
         self.player = self.spawn(Character(clips, self._show_motion_fx))
@@ -129,24 +151,34 @@ class RegionLevel(GameplayLevel):
         room = layout.room
         self.world_bounds = self.player.world_bounds = (0, 0, *room.size)
         if previous:
-            self.player.x, self.player.y = room.exits[previous]
+            mouth = next(m for m in layout.mouths if m.destination == previous)
+            mouth.land(self.player)
+            self.arrival = mouth
+            self.passage.arrival = 1.
         else:
             self.player.x, self.player.y = 160, room.terrain[0][3]
+            self.arrival = None
         self.environment_sites = tuple(((x - 12, y), (x + 12, y + 8)) for x, y in room.charges)
         self._reset_environment()
 
-    def use_exit(self):
+    def use_exit(self, dest=None, *, interact=True):
         layout = self.layout
-        dest = layout.nearby_exit(self.player)
+        dest = dest or layout.nearby_exit(self.player)
         if dest is None or self.mode.teleport_link is not None or not self.player.hp:
             return
         gate = layout.gate(dest)
         if gate and gate not in layout.opened:
-            if layout.service_side(dest):
+            if interact and layout.service_side(dest):
                 layout.opened.add(gate)
+                layout.set_colliders()
+            return
+        if interact:
             return
         if dest == 'END':
             layout.completed = True
+            self.arrival = next(m for m in layout.mouths if m.destination == dest)
+        elif dest == 'power-output':
+            return dest
         else:
             self.enter_room(dest, layout.room_id)
 
@@ -156,12 +188,13 @@ class RegionLevel(GameplayLevel):
         self._spawn_player(clips)
         self.layout.opened.clear()
         self.layout.completed = False
+        self.passage.arrival = 0.
         self._cast_cooldown = self._sword_stop_remaining = 0.0
         self.enter_room(self.start_room)
 
 
 class RegionScene(CharacterScene):
-    def __init__(self, region, *, induction_jump=False, buffer_cell=False, hp=Character.MAX_HP):
+    def __init__(self, region, *, induction_jump=False, buffer_cell=False, hp=Character.MAX_HP, run=None):
         images = ImageStore(ASSETS)
         level = RegionLevel(images, region, induction_jump, buffer_cell, hp)
         LevelScene.__init__(self, level, images=images, view_height=720)
@@ -170,27 +203,63 @@ class RegionScene(CharacterScene):
         self.opening = self._pixel_target = self._pixel_size = None
         self.active_room = None
         self.map_open = False
+        self.service_run = run or ServiceRun()
+        self.service_entry = 'power-output' if run is not None else None
+        self.leaving = False
+        self.power_hint = None
         self.power_canvas = Canvas(DEFAULT_SIZE)
         self.room_label = self.power_canvas.add(Label('', anchor=(0, 1), x=32, y=-50, size=24))
         self.exit_label = self.power_canvas.add(Label('', anchor=(0, 1), x=32, y=-84, size=19))
 
     def _set_title(self):
-        area = b'Storage' if region_of(self.level.layout.room_id) == 'storage' else b'Cooling'
-        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | ' + area + b' | W: passage | R: restart')
+        area = b'Secondary Output Filter' if region_of(self.level.layout.room_id) == 'storage' else b'Heatsink and Exhaust'
+        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | R: restart')
 
     def enter(self, engine):
         super().enter(engine)
         self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
 
+    def _restore_service_entry(self):
+        self.level.enter_room('S01', self.service_entry)
+        self.level.layout.opened.update(self.service_run.opened)
+        self.level.layout.set_colliders()
+        self.level.layout.completed = self.service_run.completed
+        self.service_run.restore_player(self.character)
+
     def handle_event(self, event):
         if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
             if not getattr(event, 'repeat', False):
-                self.level.use_exit()
+                self._use_passage()
                 self._follow_camera(0, self.character.x)
                 self.character.view_bounds = self.transform.bounds
             return
         super().handle_event(event)
+
+    def _use_passage(self, destination=None, *, interact=True):
+        if self.leaving:
+            return
+        if self.level.use_exit(destination, interact=interact) == 'power-output':
+            self.service_run.opened = set(self.level.layout.opened)
+            self.service_run.completed = self.level.layout.completed
+            self.service_run.leave(self.character)
+            self.service_run.buffer = self.level.layout.buffer_cell
+            # --area로 바로 시작한 경우에도 출력 단자에서 회송 통로를 쓸 수 있다.
+            if not self.service_run.power:
+                self.service_run.power.update(power_restored=True, boss_defeated=True, reached_output=True,
+                                              induction=self.character.induction_jump,
+                                              buffer_cell=self.level.layout.buffer_cell)
+            self.leaving = True
+            self.engine.change_scene(CharacterScene(power_supply=True, run=self.service_run, entry='S01'))
+
+    def _check_service_crossing(self):
+        arrival = self.level.arrival
+        if arrival and (self.character.move_direction != arrival.side or arrival.depth(self.character.x) < -85):
+            self.level.arrival = None
+        for mouth in self.level.layout.mouths:
+            if mouth != self.level.arrival and mouth.entered(self.character):
+                self._use_passage(mouth.destination, interact=False)
+                break
 
     def _follow_camera(self, dt, previous_x):
         transform = self.transform

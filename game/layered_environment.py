@@ -12,6 +12,7 @@ from game_framework import RenderItem, draw_image, draw_rect
 
 from .environment_carriers import MOUNTED_BAYS, draw_carriers
 from .environment_compositions import COMPOSITIONS, COVERS, HANGERS, walk_section_for
+from .environment_dust import deposits, draw_dust
 from .environment_edges import draw_sections, grounded_solids
 from .environment_platforms import draw_walk_section
 
@@ -19,6 +20,9 @@ from .environment_platforms import draw_walk_section
 ART_ROOT = Path(__file__).resolve().parents[1] / 'assets/levels/layered'
 DEPTH = {'far': .42, 'mid': .80, 'terrain': 1., 'front': 1.08}
 ORDER = {'far': -9, 'mid': -6, 'terrain': -3, 'front': 4}
+SHARED_STOCK = {'secondary-bus', 'board-edge', 'socket-sill', 'turned-lip',
+                'folded-rail', 'bound-leads', 'fan-grille', 'insulation-flange',
+                'settled-dust-1', 'settled-dust-2', 'settled-dust-3', 'settled-dust-4'}
 
 
 def intersects(first, second):
@@ -101,7 +105,7 @@ class LayeredEnvironment:
         self.items = tuple(RenderItem(partial(self._draw, layer), order)
                            for layer, order in ORDER.items())
         self.compositions = {key: COMPOSITIONS[region, key] for key in rooms}
-        for name in ('far', 'terrain', 'wall', 'section-roof', 'section-foot', 'bay-bed', 'front-yoke'):
+        for name in ('far', 'terrain', 'wall', 'section-roof', 'section-foot', 'bay-bed'):
             self.image(name)
         for bay in self.compositions.values():
             self.image(bay.far)
@@ -111,7 +115,8 @@ class LayeredEnvironment:
 
     def image(self, name):
         if name not in self.textures:
-            image = self.images.load(ART_ROOT / self.region / (name + '.png'))._borrow()
+            folder = ART_ROOT if name in SHARED_STOCK else ART_ROOT / self.region
+            image = self.images.load(folder / (name + '.png'))._borrow()
             _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
             self.textures[name] = image
         return self.textures[name]
@@ -124,7 +129,7 @@ class LayeredEnvironment:
         l, b, r, t = room
         origin = ((l+r)/2, (b+t)/2)
         if layer == 'far':
-            # 팬 제어 기판의 세 구간은 카메라 컷 없이 같은 배경을 지난다.
+            # 대기전원 회로의 세 구간은 카메라 컷 없이 같은 배경을 지난다.
             if self.region == 'training':
                 l = min(rect[0] for rect in self.rooms.values())
                 r = max(rect[2] for rect in self.rooms.values())
@@ -186,6 +191,11 @@ class LayeredEnvironment:
                           doorways=doorways, region=self.region)
             for bounds, section in walk_faces:
                 draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids, doorways=doorways)
+            keys = self.rooms if self.region == 'training' else (key,)
+            for room_key in keys:
+                layout = deposits(self.region, room_key, self.rooms[room_key], solids, tuple(ceilings),
+                                  tuple(self.platform_footprints.get(room_key, ())))
+                draw_dust(layout, self.image, transform, opacity)
         else:
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
@@ -255,14 +265,14 @@ class LayeredEnvironment:
     def _draw_bay(self, key, transform, opacity):
         bay = self.compositions[key]
         l, b, r, t = self.rooms[key]
-        # 세 훈련 구간은 같은 연속된 작업대다. 경계 양쪽이 같은 축을 사용한다.
+        # 대기전원 회로는 하나의 기판이다. 세 구간이 같은 월드 기준점을 쓴다.
         origin = (0 if self.region == 'training' else (l+r)/2, (b+t)/2)
         placement = self.bay_bounds(key)
         left, base, right, top = parallax_bounds(placement, transform.center, origin, 'mid')
         hanger = HANGERS.get((self.region, key))
         if hanger is not None:
             center, width, inset = hanger
-            fixture = self.image('roof-fixture')
+            fixture = self.image('bound-leads' if self.region == 'training' else 'roof-fixture')
             x, y = l+(r-l)*center, t-inset
             bounds = (x-width/2, y-width*fixture.h/fixture.w, x+width/2, y)
             bounds = parallax_bounds(bounds, transform.center, origin, 'mid')
@@ -290,19 +300,14 @@ class LayeredEnvironment:
             if intersects(bounds, transform.bounds):
                 draw_image(adjacent, transform, bounds, opacity)
         elif key == 'center':
-            # 계기와 오른쪽 제어 기판 사이의 같은 트레이에 팬 헤더 한 개를 체결한다.
+            # 변압기와 출력선 사이에서 절연 슬롯을 가로지르는 광결합기.
             next_left = self.bay_bounds('right')[0]
             gap = next_left-placement[2]
             width = min(430, gap-64)
             if width > 0:
                 header = self.image(bay.adjacent)
                 x = right+(gap-width)/2
-                # 헤더 하단이 앞 기판에 가려지므로 낮은 소켓 받침을 트레이에 물린다.
-                seat = base+96
-                cradle = (x+width*.06, base, x+width*.94, seat+4)
-                if intersects(cradle, transform.bounds):
-                    draw_image(self.image('wall'), transform, cradle, opacity)
-                bounds = (x, seat, x+width, seat+width*header.h/header.w)
+                bounds = (x, base, x+width, base+width*header.h/header.w)
                 if intersects(bounds, transform.bounds):
                     draw_image(header, transform, bounds, opacity)
         bounds = (left, base, right, top)
@@ -324,27 +329,36 @@ class LayeredEnvironment:
             if intersects(soffit, transform.bounds):
                 draw_image(roof, transform, soffit, opacity)
 
-        bounds = centered(l+(r-l)*u, b+(t-b)*v, height*image.w/image.h, height)
-        left, bottom, right, top = parallax_bounds(bounds, transform.center, origin, 'front')
-        # 클램프가 앞 부품의 체결점과 포개지며 어깨는 가까운 케이스 쪽으로 물러난다.
-        if name == 'front':
-            pin_u, pin_v = {'power': (.25, .54), 'storage': (.24, .25),
-                            'cooling': (.21, .69), 'training': (.33, .57)}[self.region]
+        x, y = l+(r-l)*u, b+(t-b)*v
+        width = height*2.45
+        depth = width*image.h/image.w
+        flip = u > .5
+        if self.region == 'power':
+            # 전경의 체결 꼬리를 가장 가까운 실제 케이스 측벽 안에 묻는다.
+            depth = height
+            width = depth*image.w/image.h
+            seats = []
+            for a,d,c,e in self.platform_faces.get(key, ()):
+                if e-d < depth*.65 or c-a >= 50:
+                    continue
+                mid = min(max(y,d+depth*.33),e-depth*.33)
+                inside_l, inside_r = (any(ax < pos < cx and by < mid < ty for ax,by,cx,ty in
+                                          self.platform_footprints[key]) for pos in (a-9,c+9))
+                if inside_l != inside_r:
+                    side = a if inside_l else c
+                    seats.append((abs(x-side)+abs(y-mid),side,mid,inside_l))
+            if not seats:
+                return
+            _,edge,mid,flip = min(seats)
+            x = edge-width*(.43 if flip else .57)
+            y = mid+depth*.50
         else:
-            pin_u, pin_v = .84, .77
-        pin_x = left + pin_u*(right-left)
-        pin_y = top - pin_v*height
-        yoke = self.image('front-yoke')
-        h = max(85, height*.85)
-        w = h*yoke.w/yoke.h
-        to_right = u > .5
-        x = pin_x - (w*.055 if to_right else w*.945)
-        y = pin_y - h*.17
-        shoulder = (x,y,x+w,y+h)
-        if intersects(shoulder, transform.bounds):
-            draw_image(yoke, transform, shoulder, opacity, flip_x=to_right)
-        if intersects((left, bottom, right, top), transform.bounds):
-            draw_image(image, transform, (left, bottom, right, top), opacity)
+            # 절곡부의 뒤쪽 끝이 앞 덮개에 겹친다. 열린 방에서는 케이스 윗벽에서 내려온다.
+            y = t-cover[2]+9 if cover else t+9
+            x = x-width*.5
+        bounds = parallax_bounds((x,y-depth,x+width,y), transform.center, origin, 'front')
+        if intersects(bounds, transform.bounds):
+            draw_image(image, transform, bounds, opacity, flip_x=flip)
 
     def draw_terrain(self, bounds, transform, opacity, *, surface=False):
         """짧은 발판은 끝까지 맞추고 긴 판재와 수직 벽은 보이는 타일만 그린다."""

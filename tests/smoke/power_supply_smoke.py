@@ -249,14 +249,14 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((1400,1352))
         assert 'MISSING' in self.layout.interaction_hint(self.character)
         for x,y in ((2150,1464),(2020,1576),(2120,1692),(2010,1808),
-                    (2130,1924),(2010,2040),(2140,2656)):
+                    (2130,1916),(2010,2028),(2140,2656)):
             yield from self.walk((x,y))
         self.expect_room('catch')
 
     def ground_bus(self):
         yield from self.walk((2860,2656),(4370,2726),(4580,2726))
-        yield from self.jump((4690,2618))
-        yield from self.walk((4810,2618))
+        yield from self.jump((4690,2604))
+        yield from self.walk((4810,2604))
         yield from self.jump((4960,2530))
         yield from self.walk((5050,2530))
         yield from self.jump((5200,2648))
@@ -287,7 +287,7 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((470,2656))
         yield from self.tap(pico.SDLK_w)
         yield from self.walk((1670,2156),(1880,2156))
-        for start,x,y in ((1818,1930,2040),(2030,2140,1924),(2110,2000,1808),
+        for start,x,y in ((1818,1930,2028),(2030,2140,1916),(2110,2000,1808),
                           (2028,2138,1692),(2110,2010,1576),(2020,2140,1464),(2130,2020,1352)):
             yield from self.move_to(start)
             yield from self.jump((x,y))
@@ -318,7 +318,7 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.jump((6060,2136))
         self.expect_room('kiln')
         yield from self.walk((6080,2136))
-        for start,x,y in ((6080,6210,2016),(6180,6070,1900),(6070,6180,1784),
+        for start,x,y in ((6080,6210,2006),(6180,6070,1900),(6070,6180,1784),
                           (6170,6070,1668),(6060,6180,1552),(6170,6070,1436),
                           (6070,6180,1320),(6250,6170,1210)):
             yield from self.move_to(start)
@@ -359,7 +359,7 @@ class PowerSupplySmoke(CharacterScene):
         for x in (4160,4370,4110,4360,4150):
             yield from self.move_to(x)
             yield .55
-        yield from self.walk((3850,2156))
+        yield from self.walk((3850,2136))
         self.expect_room('ring')
         yield from self.move_to(3370)
         yield 1

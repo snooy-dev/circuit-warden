@@ -1,4 +1,4 @@
-"""팬 제어 기판의 이동 경로와 환경 배치."""
+"""+5VSB 대기전원 회로를 왕복하는 훈련장의 이동 경로."""
 
 import json
 from pathlib import Path

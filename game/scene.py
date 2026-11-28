@@ -20,6 +20,7 @@ from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
 from .power_supply_map import PowerSupplyMap
+from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
 from .story_intro import PowerOpening
 from .teleport_link import DURATION, LinkArt, TeleportLink
 from .title import MENU_FONT, TitleScene
@@ -101,6 +102,9 @@ class GameplayLevel(Level):
         else:
             self.spawn(TrainingMap(self.images))
             self._enemy_clips = {'metal_dust': load_enemy_clips(self.images)}
+        seams = power_seams(self.layout) if self.power_supply else ()
+        shell = self.images.load('levels/layered/power/section-roof.png')._borrow()
+        self.passage = self.spawn(PassageArt(self.service_mouths, self.images, material=lambda: shell, seams=seams))
         self._spawn_combatants(clips)
 
         self.charge_art = ChargeArt(self.images)
@@ -123,6 +127,13 @@ class GameplayLevel(Level):
         self.player.spawn_opacity = 0.0
         self.power_entry_effect = self.spawn(SpriteEffect(
             self.power_entry_clip, self.layout.power_entry, 1, self.power_entry_scale, draw_order=1))
+
+    def service_mouths(self):
+        if not self.power_supply:
+            return (standby_mouth(),)
+        room = self.layout._visible_room()
+        end, start = power_mouths(self.layout)
+        return tuple(m for key, m in (('output-terminal', end), (self.layout.start_room, start)) if key == room)
 
     def finish_power_entry(self):
         self.power_entry_effect.destroy()
@@ -463,14 +474,13 @@ class GameplayLevel(Level):
 
 
 class CharacterScene(LevelScene):
-    def __init__(self, *, power_supply=False, story_intro=False):
+    def __init__(self, *, power_supply=False, story_intro=False, run=None, entry=None):
         images = ImageStore(ASSETS)
         super().__init__(GameplayLevel(images, power_supply=power_supply),
                          view_height=DEFAULT_SIZE[1] if power_supply else HEIGHT, images=images)
-        self.power_canvas = Canvas(DEFAULT_SIZE) if power_supply else None
-        if self.power_canvas is not None:
-            self.power_hint = self.power_canvas.add(Label('', anchor=(.5, 1), x=-102, y=-53,
-                                                          size=26, font_path=MENU_FONT, visible=False))
+        self.power_canvas = Canvas(DEFAULT_SIZE)
+        self.power_hint = self.power_canvas.add(Label('', anchor=(.5, 1), x=-102, y=-53,
+                                                      size=26, font_path=MENU_FONT, visible=False))
         self.level.mode.event_to_world = self.event_to_world
         self.level.mode.cursor_to_world = self.cursor_to_world
         self.active_room = None
@@ -479,14 +489,23 @@ class CharacterScene(LevelScene):
         self._story_intro = story_intro
         self.opening = None
         self.map_open = False
+        self.service_run = run or ServiceRun()
+        self.service_entry = entry
+        self.leaving = False
+        self.arrival_guard = None
 
     def _update_power_hint(self):
         hint = None
         if self.opening is None:
             if self.character.hp == 0:
                 hint = 'WARDEN DOWN  /  R RESTART'
-            elif self.level.layout.reached_output:
-                hint = 'OUTPUT REACHED  /  W STORAGE BAY  /  R RESTART'
+            elif not self.level.power_supply:
+                if standby_mouth().nearby(self.character):
+                    hint = 'FAN INTAKE  >'
+            elif power_mouths(self.level.layout)[1].nearby(self.character):
+                hint = '<  STANDBY POWER'
+            elif self.level.layout.reached_output and power_mouths(self.level.layout)[0].nearby(self.character):
+                hint = '<  SECONDARY OUTPUT FILTER'
             else:
                 layout = self.level.layout
                 hint = layout.interaction_hint(self.character) or layout.navigation_hint(self.character)
@@ -499,7 +518,7 @@ class CharacterScene(LevelScene):
     def draw(self):
         if not self.engine.output_valid:
             return super().draw()
-        if self.level.power_supply:
+        if self.power_hint is not None:
             self._update_power_hint()
         width, height = self.engine.viewport[2:]
         grid_height = WORLD_PIXEL_HEIGHT
@@ -552,7 +571,7 @@ class CharacterScene(LevelScene):
         if self.opening is not None:
             canvas = self.opening.canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
-        elif self.level.power_supply and self.power_hint.visible:
+        elif self.power_hint is not None and self.power_hint.visible:
             canvas = self.power_canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
 
@@ -584,6 +603,8 @@ class CharacterScene(LevelScene):
 
     def enter(self, engine):
         super().enter(engine)
+        if self.service_entry:
+            self._restore_service_entry()
         if self.level.power_supply:
             self.camera_center = (self.character.x, self.level.layout.start_camera_y)
             self._follow_camera(0, self.character.x)
@@ -591,6 +612,30 @@ class CharacterScene(LevelScene):
                 self.opening = PowerOpening(self.level, DEFAULT_SIZE)
         self.character.view_bounds = self.transform.bounds
         self._set_title()
+
+    def _restore_service_entry(self):
+        if self.level.power_supply:
+            layout = self.level.layout
+            for key, value in self.service_run.power.items():
+                setattr(layout, key, value)
+            layout.visited.update(self.service_run.visited)
+            layout._place_devices()
+            for enemy, hp in zip(self.level.enemies, self.service_run.enemy_hp):
+                enemy.hp = hp
+                if hp == 0:
+                    enemy.destroy()
+            if layout.boss_defeated and self.level.boss.hp:
+                self.level.boss.hp = 0
+                self.level.boss.destroy()
+            self.level.finish_power_entry()
+            mouth = next(m for m in power_mouths(layout) if m.destination == self.service_entry)
+        else:
+            mouth = standby_mouth()
+        mouth.land(self.character)
+        self.level.passage.arrival = 1.
+        self.arrival_guard = mouth
+        self.service_run.restore_player(self.character)
+        self.camera_center = self.character.center if self.level.power_supply else (self.character.x, 0)
 
     def _set_title(self):
         name = b'Circuit Warden'
@@ -600,6 +645,8 @@ class CharacterScene(LevelScene):
                 name += b' | Output reached'
         if self.level.power_supply:
             name += b' | W: interact | Tab: map'
+        else:
+            name += b' | Standby Power'
         pico.SDL_SetWindowTitle(pico.window, name + b' | A/D | Space: jump | J: attack | Air S+J: downstrike | E: create charge | Shift: dash | LMB: charge / attack | RMB: nearest charge | R: restart | F6 / F11 | Esc')
 
     def handle_event(self, event):
@@ -619,14 +666,6 @@ class CharacterScene(LevelScene):
                 self._finish_opening()
             return
         if self.level.power_supply:
-            if (event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w
-                    and self.level.layout.reached_output and not getattr(event, 'repeat', False)
-                    and self.character.hp > 0):
-                from .region_scene import RegionScene
-                self.engine.change_scene(RegionScene(
-                    'storage', hp=self.character.hp, induction_jump=self.character.induction_jump,
-                    buffer_cell=self.level.layout.buffer_cell))
-                return
             if event.type in (pico.SDL_KEYDOWN, pico.SDL_KEYUP) and event.key == pico.SDLK_TAB:
                 self.map_open = event.type == pico.SDL_KEYDOWN
                 return
@@ -642,6 +681,13 @@ class CharacterScene(LevelScene):
             self.level.finish_power_entry()
         super().handle_event(event)
         if self.character is not previous_player:
+            self.service_entry = None
+            if self.level.power_supply:
+                self.service_run = ServiceRun()
+            elif self.service_run.induction:
+                self.character.induction_jump = True
+            self.arrival_guard = None
+            self.leaving = False
             self.map_open = False
             self.active_room = None
             y = self.level.layout.start_camera_y if self.level.power_supply else 0
@@ -673,8 +719,43 @@ class CharacterScene(LevelScene):
         self.level.mode.after_update()
         if self.level.power_supply and self.level.layout.check_output(self.character):
             self._set_title()
+        self._check_service_crossing()
         self._follow_camera(dt, previous_x)
         self.character.view_bounds = self.transform.bounds
+
+    def _check_service_crossing(self):
+        if not self.map_open and self.level.mode.teleport_link is None:
+            guard = self.arrival_guard
+            if guard and (self.character.move_direction != guard.side or guard.depth(self.character.x) < -85):
+                self.arrival_guard = None
+            for mouth in self.level.service_mouths():
+                if mouth != self.arrival_guard and mouth.entered(self.character):
+                    self._service_transfer(mouth.destination)
+                    break
+
+    def _service_transfer(self, destination):
+        if self.leaving or not self.character.hp or self.level.mode.teleport_link is not None:
+            return
+        run = self.service_run
+        if self.level.power_supply:
+            layout = self.level.layout
+            if destination == 'S01' and not layout.reached_output:
+                return
+            run.power = {key: getattr(layout, key) for key in (
+                'power_restored', 'hatch_released', 'boss_defeated', 'reached_output', 'induction', 'buffer_cell')}
+            run.visited = set(layout.visited)
+            run.enemy_hp = tuple(enemy.hp for enemy in self.level.enemies)
+            run.buffer = layout.buffer_cell
+        run.leave(self.character)
+        if destination == 'S01':
+            from .region_scene import RegionScene
+            scene = RegionScene('storage', hp=run.hp, induction_jump=run.induction, buffer_cell=run.buffer, run=run)
+        elif destination == 'standby':
+            scene = CharacterScene(run=run, entry='power-intake')
+        else:
+            scene = CharacterScene(power_supply=True, run=run, entry='standby')
+        self.leaving = True
+        self.engine.change_scene(scene)
 
     def _follow_camera(self, dt, previous_x):
         transform = self.transform
@@ -719,7 +800,7 @@ class CharacterScene(LevelScene):
 def main():
     parser = argparse.ArgumentParser(description='Circuit Warden')
     entry = parser.add_mutually_exclusive_group()
-    entry.add_argument('--training', action='store_true', help='플랫폼 훈련장으로 시작')
+    entry.add_argument('--training', action='store_true', help='PSU 대기전원부에서 시작')
     entry.add_argument('--area', choices=('storage', 'cooling'), help='지정한 탐색 구역에서 시작')
     args = parser.parse_args()
     print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / E 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / R 전투 재시작 / F6 창 크기 / F11 전체화면 / Escape 종료', flush=True)

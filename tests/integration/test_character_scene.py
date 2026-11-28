@@ -221,13 +221,13 @@ class CharacterSceneTests(unittest.TestCase):
         self.addCleanup(scene.exit)
         scene.level.enemy.destroy()
         actor = scene.character
-        left, _, right, top = next(platform for platform in PLATFORMS if platform[0] > 0)
+        left, _, _, top = next(platform for platform in PLATFORMS if platform[0] > 0)
         actor.x = left - 50
         scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
         for _ in range(150):
             scene.update(.01)
         scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_d))
-        self.assertGreater(actor.x, right - actor.body.bounds[0])
+        self.assertAlmostEqual(actor.hurt_box[2], left)
         self.assertAlmostEqual(actor.y, GROUND_Y)
         self.assertTrue(actor.grounded)
 
@@ -255,6 +255,9 @@ class CharacterSceneTests(unittest.TestCase):
         self.addCleanup(scene.exit)
         scene.level.enemy.destroy()
         actor = scene.character
+        actor.x = LOW_WALL[0] - actor.body.bounds[2] - 55
+        scene.camera_center = (actor.x - 112, 0)
+        self.assertTrue(actor.grounded)
         scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
         for _ in range(52):
             scene.update(.1)
