@@ -3,13 +3,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { composite, createFrame, fit, painterFor, rng } from '../../.local-tools/pixelfx/src/core/index.js';
 
 import { drawCurrent } from './warden-current-styles.mjs';
+import { crackle, zigzag } from '../../.local-tools/pixelfx/src/fx/lightning/_lib.js';
 
 const [motion, style = 'filaments'] = process.argv.slice(2);
 const down = motion === 'down';
 const width = 512, height = 448, area = width * height;
 const masks = readFileSync(0);
 if (masks.length !== 6 * area) throw new Error('Expected six 512x448 alpha masks');
-const flowing = style === 'surge';
+const arcing = style === 'surge-arcs';
+const flowing = style === 'surge' || arcing;
 const sequence = flowing ? [0, 1, 2, 2, 3, 3, 4, 4, 5, 5] : [0, 1, 2, 3, 4, 5];
 const output = Buffer.alloc(sequence.length * area * 4);
 const colors = fit(['#104588','#176daa','#149dc9','#32d0e8','#70eff5','#b9fffb','#f1ffff'], 7);
@@ -124,6 +126,36 @@ for (const [slot,index] of sequence.entries()) {
   composite(frame,pixels,null);
   for (let i=0;i<area;i++) {
     pixels[i*4+3] = Math.round(pixels[i*4+3] * mask[i]/255 * [1,.9,.77,.36][index-2]);
+  }
+  if (arcing && cuts.length > 2) {
+    // Root short-lived corona branches on the advancing pulse. Let their tips clear the blade.
+    const arcFrame = createFrame(width,height);
+    const brush = painterFor(arcFrame).place(0,0);
+    const phase = slot - (tail ? 6 : 2);
+    const random = rng(451, down ? 2 : 1, slot);
+    const ramp = fit(['#0e3a74','#185899','#297dbc','#29b6d5','#5ce3f2','#9af9ff','#cbffff','#f1ffff'],8);
+    const count = tail ? (phase < 2 ? 2 : 1) : (phase % 2 ? 3 : 2);
+    for (let k=0; k<count; k++) {
+      const u = Math.max(.05,Math.min(.95,.2+.21*phase+.15*(k-1)));
+      const [inner,outer] = cuts[Math.round(u*(cuts.length-1))];
+      const dx=outer[0]-inner[0], dy=outer[1]-inner[1], norm=Math.hypot(dx,dy)||1;
+      const x=inner[0]+dx*.63, y=inner[1]+dy*.63;
+      const reach = (tail ? 9-phase*1.5 : 14+k*2) * random.range(.8,1.1);
+      const drift = random.range(-9,9);
+      const ex=x+(reach*dx-drift*dy)/norm, ey=y+(reach*dy+drift*dx)/norm;
+      const energy = tail ? .52-.10*phase : .91-.13*k;
+      crackle(brush,zigzag(random,x,y,ex,ey,.31,.7),energy,ramp,.28);
+      brush.glow(x,y,6,ramp[4],energy*.4);
+    }
+    // Composite the corona over the already-masked, fading conductor.
+    arcFrame.color.forEach((c,i) => {
+      if (!(c || arcFrame.light[i])) return;
+      if (!c) arcFrame.color[i] = pixels.readUInt32LE(i*4);
+    });
+    const overlay = Buffer.alloc(area*4);
+    composite(arcFrame,overlay,null);
+    for (let i=0;i<area;i++)
+      if (overlay[i*4+3]) pixels.writeUInt32LE(overlay.readUInt32LE(i*4),i*4);
   }
 }
 writeFileSync(1, output);

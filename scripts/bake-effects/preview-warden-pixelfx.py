@@ -16,7 +16,7 @@ SIZE = (512, 448)
 def build(style):
     output = STUDY / "pixelfx" / style
     output.mkdir(parents=True, exist_ok=True)
-    body_indices = (0,1,2,2,2,2,3,3,3,3,4) if style == "surge" else (0,1,2,2,3,3,4)
+    body_indices = (0,1,2,2,2,2,3,3,3,3,4) if style in ("surge", "surge-arcs") else (0,1,2,2,3,3,4)
     count = len(body_indices)-1
     poses = [Image.new("RGB", (750, 248), "#152431") for _ in body_indices]
     for col, (motion, clip) in enumerate(MOTIONS.items()):
@@ -39,7 +39,7 @@ def build(style):
         sheet.save(output / f"{motion}.png")
     poses[2].save(output / "peak.png")
     poses[0].save(output / "poses.gif", save_all=True, append_images=poses[1:],
-                  duration=([85,65,30,30,30,30,30,25,30,25,390] if style == "surge" else [85,65,60,60,55,55,390]), loop=0)
+                  duration=([85,65,30,30,30,30,30,25,30,25,390] if style in ("surge", "surge-arcs") else [85,65,60,60,55,55,390]), loop=0)
 
 
 def compare_styles():
@@ -72,8 +72,11 @@ if __name__ == "__main__":
     group.add_argument("--styles", action="store_true")
     group.add_argument("--surge", action="store_true")
     group.add_argument("--split-core", action="store_true")
+    group.add_argument("--surge-arcs", action="store_true")
     args = parser.parse_args()
-    if args.surge:
+    if args.surge_arcs:
+        build("surge-arcs")
+    elif args.surge:
         build("surge")
     elif args.styles:
         compare_styles()
