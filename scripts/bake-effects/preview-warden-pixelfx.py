@@ -18,7 +18,7 @@ def build(style):
     output.mkdir(parents=True, exist_ok=True)
     body_indices = (0,1,2,2,2,2,3,3,3,3,4) if style in ("surge", "surge-arcs") else (0,1,2,2,3,3,4)
     count = len(body_indices)-1
-    renderer = "warden-edge-bridge.mjs" if style in ("edge-plus", "bridge-plus") else "warden-pixelfx.mjs"
+    renderer = "warden-edge-bridge.mjs" if style in ("edge-plus", "bridge-plus", "surface") else "warden-pixelfx.mjs"
     poses = [Image.new("RGB", (750, 248), "#152431") for _ in body_indices]
     for col, (motion, clip) in enumerate(MOTIONS.items()):
         white = Image.open(STUDY / f"{motion}.png").getchannel("A")
@@ -75,8 +75,11 @@ if __name__ == "__main__":
     group.add_argument("--split-core", action="store_true")
     group.add_argument("--surge-arcs", action="store_true")
     group.add_argument("--edge-bridge", action="store_true")
+    group.add_argument("--surface", action="store_true")
     args = parser.parse_args()
-    if args.edge_bridge:
+    if args.surface:
+        build("surface")
+    elif args.edge_bridge:
         build("edge-plus")
         build("bridge-plus")
     elif args.surge_arcs:

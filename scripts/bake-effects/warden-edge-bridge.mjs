@@ -18,6 +18,33 @@ const edgeContacts = down
   ? [[41,134,68,140,8], [69,136,91,120,7], [17,58,21,79,4]]
   : [[112,32,124,54,-9], [122,52,105,67,-8], [64,32,81,26,4]];
 
+// Root each segment on the curved face. Branches reconnect or die within the band.
+const surfacePaths = down ? [
+  [[16,52],[22,88],[38,113],[61,127],[81,119],[100,94]],
+  [[30,97],[42,115],[62,122],[78,117],[96,102]],
+  [[20,39],[18,56],[22,73]],
+] : [
+  [[61,20],[89,28],[109,38],[117,49],[102,61],[75,71]],
+  [[84,29],[104,37],[113,48],[101,58],[82,67],[64,73]],
+  [[41,36],[58,33],[76,28]],
+];
+
+function drawSurface(p, random, index) {
+  const path = surfacePaths[index-2];
+  for (let j=1; j<path.length; j++) {
+    const [x,y] = path[j];
+    const bolt = zigzag(random, ...path[j-1], x, y, .21, .32);
+    for (const wire of bolt.paths)
+      p.polyline(wire.pts, colors[wire.w < 1 || j === 1 ? 5 : 7]);
+    p.glow(x, y, 5, colors[4], .22);
+  }
+  if (index < 4) {
+    const [x,y] = path[3];
+    const fork = zigzag(random,x,y,x+(down ? -12 : -14),y+(down ? 4 : -6),.22,0);
+    p.polyline(fork.paths[0].pts, colors[6]);
+  }
+}
+
 for (let index = 2; index < 6; index++) {
   const frame = createFrame(width, height);
   const mask = masks.subarray(index * area, (index + 1) * area);
@@ -45,7 +72,9 @@ for (let index = 2; index < 6; index++) {
   }
   const p = painterFor(frame).place(left, top);
   const r = rng(317, down ? 2 : 1, index);
-  if (index < 5) {
+  if (style === 'surface') {
+    if (index < 5) drawSurface(p, r, index);
+  } else if (index < 5) {
     const bolt = bowed(r, ax, ay, bx, by, bow, .31, .23);
     stroke(p, bolt, power, colors, tail ? .55 : .82, { light: .27 });
     p.glow(bx, by, tail ? 7 : 12, colors[5], .47*power);
@@ -59,6 +88,10 @@ for (let index = 2; index < 6; index++) {
       crackle(p, zigzag(r,x,y,x+dx,y+dy,.28,.34), power*.84, colors, .25);
     }
   }
-  composite(frame, rgba.subarray(index*area*4, (index+1)*area*4), null);
+  const cell = rgba.subarray(index*area*4, (index+1)*area*4);
+  composite(frame, cell, null);
+  if (style === 'surface') {
+    for (let i=0; i<area; i++) cell[4*i+3] = Math.round(mask[i]*power);
+  }
 }
 writeFileSync(1, rgba);
