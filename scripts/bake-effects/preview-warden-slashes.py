@@ -37,6 +37,8 @@ def build(forks=False, crescents=False):
         headings.text((126,4), '최대 검광' if crescents else '최대 방전', font=font, fill='#a8fff4')
         headings.text((314,4), '검광 회수', font=font, fill='#a8fff4')
         headings.text((499,4), '남은 잔광', font=font, fill='#a8fff4')
+    if crescents:
+        closeup = Image.new('RGB', (600,230), '#1b2b3c')
     for board in boards:
         pen = ImageDraw.Draw(board)
         for col, title in enumerate(['지상 베기', '공중 베기', '아래 베기']):
@@ -57,6 +59,12 @@ def build(forks=False, crescents=False):
                 pose.alpha_composite(body.crop((256*j,0,256*(j+1),224)), (128,136))
                 layer = fx.crop((512*i,0,512*(i+1),448))
                 pose.alpha_composite(layer)
+                if crescents and motion == 'ground' and i == peak and style in ('ivory','echo'):
+                    x = 0 if style == 'ivory' else 300
+                    label = '백자 칼날 · 바깥날' if style == 'ivory' else '겹날 잔상 · 두 날 사이'
+                    ImageDraw.Draw(closeup).text((x+10,4),label,font=font,fill='#dcf7f7')
+                    patch = layer.crop((244,171,410,281)).resize((300,199),Image.Resampling.NEAREST)
+                    closeup.paste(patch,(x,28),patch)
                 if extended and motion == 'ground' and i in (peak,7,9):
                     patch = layer.crop((238,172,398,282))
                     x = {peak:100, 7:279, 9:458}[i]
@@ -65,10 +73,16 @@ def build(forks=False, crescents=False):
                         ImageDraw.Draw(detail).text((10,row*112+70),title,font=font,fill='#e0f1f4')
                 # The downstroke sits lower in the frame. Keep one scale for all moves.
                 top = 179 if motion == 'down' else 143
-                crop = pose.crop((145,top,423,top+206)).resize((207,153), Image.Resampling.NEAREST)
+                window = (145,top,423,top+206)
+                if crescents:
+                    top = 165 if motion == 'down' else 132
+                    window = (128,top,458,top+244)
+                crop = pose.crop(window).resize((207,153), Image.Resampling.NEAREST)
                 board.paste(crop, (101+208*col,y))
     name = 'four-styles' if forks else 'five-styles'
     boards[peak].save(output / f'{name}.png')
+    if crescents:
+        closeup.save(output / 'electrical-contacts.png')
     if extended:
         detail.resize((detail.width*2,detail.height*2),Image.Resampling.NEAREST).save(output / 'detail.png')
     # Slow, synchronized pose holds for comparing the discharge and its collapse.

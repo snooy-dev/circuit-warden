@@ -1,11 +1,12 @@
 // The filled sweep is drawn first. Its own edge supplies both contacts of every spark.
 import {hex} from '../../.local-tools/pixelfx/src/core/index.js';
 import {afterglow} from './warden-afterglow.mjs';
-import {bake} from './warden-forked-slash.mjs';
+import {bake, stroke} from './warden-forked-slash.mjs';
 
 const output = new URL('../../art/warden/crescent-studies/',import.meta.url);
 const [dusk, teal, jade, frost, milk, lilac] =
   ['#727fc0','#55b3c6','#91e1df','#c9f6f0','#f2fff9','#c0c9ed'].map(hex);
+const [channel, ion, core] = ['#3654af','#1bcfe9','#befffa'].map(hex);
 
 // Two joined cubics along each lip. The lower stroke runs from right to left.
 const side = {
@@ -44,20 +45,37 @@ function band(p,at,a,b,lo,hi,color) {
 function leaf(p,at,a,b,edge,thickness,color) {
   band(p,at,a,b,()=>edge,u=>edge+thickness*swell(u)**.62,color);
 }
-function spark(p,at,t,depth,reach,tint) {
-  const line=[[t,depth],[t+.032,depth-reach*.68],[t+.046,depth-reach*.41],
-              [t+.065,depth-reach],[t+.116,depth]].map(([u,d])=>at(u,d));
-  p.polyline(line,tint);
-  p.line(...line[2],...at(t+.048,depth-reach*1.15),jade);
-  p.line(...line[2],...line[3],milk);
-  p.glowLine(...line[2],...line[3],2,jade,.18);
+function spark(p,at,k,t,span,depth,height) {
+  if(k<3 || k>7) return;
+  const start=t+.035*(k-4);
+  const envelope=[.64,1,.88,.61,.33][k-3];
+  const offset=height*envelope;
+  function point(u,h) {
+    const s=start+span*u;
+    const edge=at(s,depth), outer=at(s,0), inner=at(s,1);
+    const dx=outer[0]-inner[0], dy=outer[1]-inner[1];
+    const d=Math.hypot(dx,dy)||1;
+    return [edge[0]+dx/d*h,edge[1]+dy/d*h];
+  }
+  // Break away from the face and reattach. A deep-blue sleeve stays legible
+  // over the white blade while the cyan filament reads over the background.
+  const jog=k%2 ? .30 : .43;
+  const line=[point(0,0),point(.17,offset*.23),point(.38,offset*.85),
+              point(.34,offset*jog),point(.72,offset),point(.69,offset*.47),point(1,0)];
+  const fork=[line[2],point(.24,offset*1.10),point(.19,offset*.90),point(.04,offset*1.42)];
+  stroke(p,line,1.65,channel);
+  p.polyline(fork,ion);
+  p.polyline(line,ion);
+  p.polyline(line.slice(k%2 ? 1 : 3,k%2 ? 4 : 6),core);
+  p.line(...line[4],...line[5],milk);
+  p.glowLine(...line[3],...line[4],3,ion,.28);
 }
 
 // Broad white enamel, with a short surface discharge at its shoulder.
 function ivory(p,at,k) {
   leaf(p,at,0,1,0,1.13,jade);
   leaf(p,at,.01,.98,.035,.91,milk);
-  if(k===4 || k===5) spark(p,at,k===4?.43:.59,.045,.31,frost);
+  spark(p,at,k,.24,.48,.08,12);
 }
 
 // A single belly combs into brush tips. Charge bridges a notch in the brush.
@@ -70,7 +88,7 @@ function quill(p,at,k) {
   // Pull two fine bristles inward from the same wet belly of the stroke.
   band(p,at,.10,.48,u=>1.55-.75*u,u=>1.55-.75*u+.16*swell(u),frost);
   band(p,at,.20,.50,u=>1.62-.64*u,u=>1.62-.64*u+.11*swell(u),jade);
-  if(k===3 || k===4) spark(p,at,.32,.94,-.36,teal);
+  spark(p,at,k,.27,.42,.90,-13);
 }
 
 // A long bevel and a triangular reflected plane. A hairline jumps the facet corner.
@@ -80,7 +98,7 @@ function bevel(p,at,k) {
   p.poly([[.28,.12],[.47,-.11],[.62,.025],[.49,.36]].map(([t,d])=>at(t,d)),jade);
   p.poly([[.15,.10],[.48,.03],[.68,.18],[.43,.50]].map(([t,d])=>at(t,d)),milk);
   p.poly([[.44,.61],[.60,.39],[.78,.27],[.67,.52]].map(([t,d])=>at(t,d)),dusk);
-  if(k===4 || k===5) spark(p,at,.57,.39,-.29,jade);
+  spark(p,at,k,.33,.41,.55,17);
 }
 
 // The reflected edge lags a narrow main blade, then rejoins it near the tip.
@@ -89,7 +107,7 @@ function echo(p,at,k) {
   leaf(p,at,.08,.94,.53+lag,.49,teal);
   leaf(p,at,.19,.90,.60+lag,.24,frost);
   leaf(p,at,0,1,-.06,.73,milk);
-  if(k===4 || k===5) spark(p,at,.46,.54,-.32,teal);
+  spark(p,at,k,.32,.43,.50,-17);
 }
 
 // A wide, cool inner face reflects one travelling patch of white light.
@@ -100,7 +118,7 @@ function tide(p,at,k) {
   band(p,at,focus-.20,focus+.22,u=>.24+.19*u,u=>.24+.19*u+.42*swell(u),frost);
   leaf(p,at,.18,.81,.88,.28,teal);
   band(p,at,.38,.82,u=>1.01+.18*swell(u),u=>1.01+.36*swell(u),jade);
-  if(k===4 || k===6) spark(p,at,focus,.76,-.37,frost);
+  spark(p,at,k,focus-.17,.40,.81,-14);
 }
 
 const phases=[
