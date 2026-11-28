@@ -3,6 +3,21 @@
 from dataclasses import dataclass
 
 
+# 열린 통로의 위에는 덮개 일부만 보인다. 시작·끝은 방 너비 비율, 길이는 천장 아래 돌출 깊이다.
+COVERS = {
+    ('storage', 'S01'): (-.12, .45, 82), ('storage', 'S02'): (.72, 1.16, 86),
+    ('storage', 'S03'): (-.10, .66, 110), ('storage', 'S04'): (.69, 1.12, 76),
+    ('storage', 'S05'): (-.12, .42, 98), ('storage', 'S06'): (.63, 1.14, 90),
+    ('storage', 'S08'): (.68, 1.12, 85),
+    ('cooling', 'C01'): (-.12, .43, 112), ('cooling', 'C02'): (.70, 1.15, 79),
+    ('cooling', 'C03'): (-.09, .45, 96), ('cooling', 'C04'): (.66, 1.14, 96),
+    ('cooling', 'C05'): (-.12, .60, 122), ('cooling', 'C06'): (.63, 1.14, 76),
+    ('cooling', 'C08'): (.58, 1.16, 105),
+    ('training', 'left'): (-.12, .48, 104), ('training', 'center'): (.69, 1.05, 100),
+    ('training', 'right'): (.69, 1.16, 98),
+}
+
+
 @dataclass(frozen=True)
 class Bay:
     section: str
@@ -41,9 +56,9 @@ COMPOSITIONS = {
     ('power', 'output-terminal'): Bay('atx-socket', 'mid-3', 1040, .45, ('front-1', .93, 1.04, 94), -155, 'far-output'),
 
     # 계기 / 기판 / 접점 / 크래들. 세 단면이 하나의 정비대에 물린다.
-    ('training', 'left'): Bay('mid-1', 'mid-2', 1280, .50, ('front', .13, .95, 175)),
-    ('training', 'center'): Bay('mid', 'mid-1', 1280, .50, ('front-1', .83, .83, 159)),
-    ('training', 'right'): Bay('mid-3', 'mid-2', 1280, .50, ('front-1', .89, .92, 174)),
+    ('training', 'left'): Bay('mid-1', 'mid-2', 1280, .50, ('front', .13, .95, 175), lift=122),
+    ('training', 'center'): Bay('mid', 'mid-1', 1280, .50, ('front-1', .83, .83, 159), lift=122),
+    ('training', 'right'): Bay('mid-3', 'mid-2', 1280, .50, ('front-1', .89, .92, 174), lift=122),
 
     # 헤드와 축 / 모터와 플래터 / 접점 / 케이블 주차대
     ('storage', 'S01'): Bay('mid-2', 'mid-3', 1370, .66, ('front', .07, .96, 155)),

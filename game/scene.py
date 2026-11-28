@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from ctypes import byref, c_int
+from ctypes import byref, c_float, c_int
 from math import expm1, hypot
 from pathlib import Path
 from random import choice
@@ -31,7 +31,7 @@ COMBAT_ASSETS = ASSETS / 'combat'
 POWER_SUPPLY_ASSETS = ASSETS / 'levels' / 'power-supply'
 DEFAULT_SIZE = (1280, 720)
 ALTERNATE_SIZE = (1024, 720)
-POWER_SUPPLY_PIXEL_HEIGHT = 360
+WORLD_PIXEL_HEIGHT = 360
 POWER_ENTRY_SHAKE_STEP = .025
 POWER_ENTRY_SHAKE = ((2, 3), (0, -2), (1, 1), (0, -1))
 POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.SDLK_e}
@@ -480,10 +480,7 @@ class CharacterScene(LevelScene):
         self.opening = None
         self.map_open = False
 
-    def draw(self):
-        if not self.level.power_supply or not self.engine.output_valid:
-            return super().draw()
-
+    def _update_power_hint(self):
         hint = None
         if self.opening is None:
             if self.character.hp == 0:
@@ -498,8 +495,14 @@ class CharacterScene(LevelScene):
         self.power_hint.visible = hint is not None
         if hint is not None:
             self.power_hint.text = hint
-        width, height = self.engine.output_size
-        grid_height = POWER_SUPPLY_PIXEL_HEIGHT
+
+    def draw(self):
+        if not self.engine.output_valid:
+            return super().draw()
+        if self.level.power_supply:
+            self._update_power_hint()
+        width, height = self.engine.viewport[2:]
+        grid_height = WORLD_PIXEL_HEIGHT
         grid_width = max(1, round(width * grid_height / height))
         if self._pixel_size != (grid_width, grid_height):
             target = pico.SDL_CreateTexture(pico.renderer, pico.SDL_PIXELFORMAT_RGBA8888,
@@ -517,6 +520,9 @@ class CharacterScene(LevelScene):
             self._pixel_size = grid_width, grid_height
 
         camera_center, view_height = self.camera_center, self.view_height
+        previous_target = pico.SDL_GetRenderTarget(pico.renderer)
+        scale_x, scale_y = c_float(), c_float()
+        pico.SDL_RenderGetScale(pico.renderer, byref(scale_x), byref(scale_y))
         _sdl(pico.SDL_SetRenderTarget(pico.renderer, self._pixel_target))
         try:
             # 월드·입력 좌표를 유지한 채 같은 픽셀 격자에 합성한다.
@@ -540,12 +546,13 @@ class CharacterScene(LevelScene):
                 self.level.layout.draw_map(self.transform, self.active_room, self.character)
         finally:
             self.camera_center, self.view_height = camera_center, view_height
-            _sdl(pico.SDL_SetRenderTarget(pico.renderer, None))
+            _sdl(pico.SDL_SetRenderTarget(pico.renderer, previous_target))
+            _sdl(pico.SDL_RenderSetScale(pico.renderer, scale_x.value, scale_y.value))
         _sdl(pico.SDL_RenderCopy(pico.renderer, self._pixel_target, None, None))
         if self.opening is not None:
             canvas = self.opening.canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
-        elif self.power_hint.visible:
+        elif self.level.power_supply and self.power_hint.visible:
             canvas = self.power_canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
 

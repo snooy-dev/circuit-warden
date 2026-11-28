@@ -9,7 +9,8 @@ import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 from game_framework import RenderItem, draw_image, draw_rect
 
-from .environment_compositions import COMPOSITIONS
+from .environment_compositions import COMPOSITIONS, COVERS
+from .environment_edges import draw_sections, grounded_solids
 from .environment_platforms import PlatformMounts
 
 
@@ -59,17 +60,20 @@ class LayeredEnvironment:
         self.terrain = terrain
         self.shells = {}
         self.openings = {}
+        self.doors = {}
         self.platform_faces = {}
         self.ceiling_faces = {}
         self.platform_footprints = {}
         self.platform_mounts = PlatformMounts(region)
         self.images = images
         self.textures = {}
+        self.shade = images.load(ART_ROOT / 'ambient-shade.png')._borrow()
+        _sdl(pico.SDL_SetTextureScaleMode(self.shade.texture, pico.SDL_ScaleModeLinear))
         self.visible_layers = set(DEPTH)
         self.items = tuple(RenderItem(partial(self._draw, layer), order)
                            for layer, order in ORDER.items())
         self.compositions = {key: COMPOSITIONS[region, key] for key in rooms}
-        for name in ('far', 'terrain', 'wall'):
+        for name in ('far', 'terrain', 'wall', 'section-roof', 'section-foot'):
             self.image(name)
         for bay in self.compositions.values():
             self.image(bay.far)
@@ -111,20 +115,31 @@ class LayeredEnvironment:
                     draw_rect(transform, solid, (25, 31, 37), opacity)
             for bounds in self.shells.get(key, ()):
                 if intersects(bounds, transform.bounds):
-                    self._tiles(self.image('wall'), bounds, 380, 180, transform, opacity*.56)
+                    self._tiles(self.image('wall'), bounds, 440, 210, transform, opacity*.24)
             colliders = self.terrain() if callable(self.terrain) else self.terrain
             solids = tuple(getattr(collider, 'bounds', collider) for collider in colliders)
             self.platform_mounts.draw(solids, room, self.image('wall'), transform, opacity,
                                       fixed=self.platform_faces.get(key, ()),
                                       footprint=self.platform_footprints.get(key, ()))
             ceilings = self.ceiling_faces.get(key, ())
+            casing = self.platform_faces.get(key)
+            grounded = casing if casing is not None else grounded_solids(solids, room[1])
             for bounds in solids:
                 if not intersects(bounds, transform.bounds):
                     continue
                 if bounds in ceilings:
-                    self._tiles(self.image('wall'), bounds, 320, 140, transform, opacity)
+                    draw_rect(transform, bounds, (27,33,40), opacity)
+                elif bounds in grounded:
+                    left, bottom, right, top = bounds
+                    draw_rect(transform, bounds, (26,33,40), opacity)
+                    if self.region in ('storage','cooling') or right-left >= 1.15*(top-bottom):
+                        cap = min(19, top-bottom)
+                        self._tiles(self.image('terrain'), (left,top-cap,right,top), 255, cap, transform, opacity)
                 else:
                     self.draw_terrain(bounds, transform, opacity, surface=self.region in ('storage', 'cooling'))
+            draw_sections(solids, room, self.image, transform, opacity,
+                          rim=self.platform_faces.get(key, ()), footprint=self.platform_footprints.get(key, ()),
+                          doorways=self.doors.get(key, ()))
         else:
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
@@ -132,6 +147,26 @@ class LayeredEnvironment:
                     self._draw_bay(room_key, transform, opacity)
                 else:
                     self._draw_front(room_key, transform, opacity)
+            if layer == 'mid':
+                self._draw_shade(key, transform, opacity)
+
+    def _draw_shade(self, key, transform, opacity):
+        l, b, r, t = self.rooms[key]
+        bay = self.compositions[key]
+        x = l + (r-l)*max(.22, min(.59, bay.center-.08))
+        y = b + (t-b)*.61
+        origin = ((l+r)/2, (b+t)/2)
+        if self.region == 'training':
+            # 긴 정비대의 등은 구간을 건널 때도 같은 자리에 있다.
+            x, origin = -280, (0, (b+t)/2)
+            width = 4320
+        else:
+            width = max(1350, (r-l)*1.31)
+        field = centered(x, y, width, max(810, (t-b)*1.46))
+        bounds = parallax_bounds(field, transform.center, origin, 'mid')
+        draw_image(self.shade, transform, bounds, opacity)
+        for exterior in outside_rects(transform.bounds, (bounds,)):
+            draw_rect(transform, exterior, (11,19,29), opacity * (122/255))
 
     def bay_bounds(self, key):
         """후판 밑틀의 월드 좌표는 방 바닥에서 정하고 부품 폭은 방마다 지정한다."""
@@ -173,6 +208,13 @@ class LayeredEnvironment:
         name, u, v, height = self.compositions[key].front
         image = self.image(name)
         origin = ((l+r)/2, (b+t)/2)
+        cover = COVERS.get((self.region, key))
+        if cover:
+            start, end, drop = cover
+            soffit = (l+(r-l)*start, t-drop, l+(r-l)*end, t+34)
+            soffit = parallax_bounds(soffit, transform.center, origin, 'front')
+            if intersects(soffit, transform.bounds):
+                draw_image(self.image('section-roof'), transform, soffit, opacity)
         bounds = centered(l+(r-l)*u, b+(t-b)*v, height*image.w/image.h, height)
         left, base, right, top = parallax_bounds(bounds, transform.center, origin, 'front')
         vl, _, _, vt = transform.bounds

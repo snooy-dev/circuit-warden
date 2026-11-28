@@ -71,11 +71,14 @@ class PowerSupplyMap(GameObject):
             for key, rims in self.rims.items()}
         self.scenery.platform_footprints = self.footprints
         self.scenery.openings = {key: list(parts) for key, parts in self.footprints.items()}
+        self.scenery.doors = {key: [] for key in self.rooms}
         for first, second, _, map_x, map_y, axis in self.passages:
             x, y = self._point(map_x, map_y)
             dx, dy = (184, 95) if axis == 'v' else (90, 154)
             for key in (first, second):
-                self.scenery.openings[key].append((x-dx, y-dy, x+dx, y+dy))
+                doorway = (x-dx, y-dy, x+dx, y+dy)
+                self.scenery.doors[key].append(doorway)
+                self.scenery.openings[key].append(doorway)
         rotor = data['layers'][0]['rotor']
         self.rotor = self.scenery.image('rotor')
         self.rotor_speed = rotor['degrees_per_second']
