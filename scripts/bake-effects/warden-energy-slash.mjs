@@ -17,7 +17,7 @@ const dischargeColors = [
 ].map(colors=>{const ramp=[...C];[2,4,5,7].forEach((slot,i)=>ramp[slot]=hex(colors[i]));return ramp;});
 // The effect fits 480px; bake() pads the right edge to the project's 512px cell.
 export const meta = { name:'Warden electric energy slash',size:[480,448],origin:[0,0],
-  duration:.24,loop:false,fps:50,bg:'dark',tags:['electric','melee','directional'],
+  duration:.30,loop:false,fps:40,bg:'dark',tags:['electric','melee','directional'],
   desc:'A translucent blue energy blade with a hot cyan edge and discharges rooted in its leading face.',
   options:{motion:'ground',seed:31} };
 
@@ -51,7 +51,7 @@ function surfaceBolt(random,shape,start,span,lane) {
 }
 
 export function draw(p,time,options) {
-  const frameIndex=Math.floor(time*50+1e-6);
+  const frameIndex=Math.floor(time*40+1e-6);
   const shape=shapes[options.motion][frameIndex];
   if(!shape) return;
   const stage=frameIndex-2;
@@ -83,6 +83,16 @@ export function draw(p,time,options) {
     if(index%2===frameIndex%2) {
       const branch=surfaceBolt(random,shape,start+span*.32,span*.68,.28+(index%2)*.12);
       branch[0]=points[2];
+      // Only a few branches peel off; they still follow the curved edge instead of flying tangent to it.
+      if(index%4===frameIndex%4) {
+        for(let j=1;j<branch.length;j++) {
+          const u=Math.min(.985,start+span*(.32+.68*j/(branch.length-1)));
+          const edge=surfacePoint(shape,u,.98), inside=surfacePoint(shape,u,.65);
+          const dx=edge[0]-inside[0],dy=edge[1]-inside[1],length=Math.hypot(dx,dy)||1;
+          const lift=Math.sin(j/(branch.length-1)*Math.PI*.8)*(residual?3:6);
+          branch[j]=[edge[0]+dx/length*lift,edge[1]+dy/length*lift];
+        }
+      }
       stroke(p,{paths:[{pts:branch,w:1}]},.7,dischargeColors[(index+1)%3],.24,{light:.02,a:1});
     }
   }
@@ -94,7 +104,7 @@ export function bake() {
     const width=512*12, sheet=new Uint8Array(width*448*4);
     for(let i=0;i<12;i++) {
       const frame=createFrame(512,448), pixels=new Uint8Array(512*448*4);
-      draw(painterFor(frame),i/50,{motion,seed:31});
+      draw(painterFor(frame),i/40,{motion,seed:31});
       composite(frame,pixels,null);
       for(let y=0;y<448;y++) sheet.set(pixels.subarray(y*512*4,(y+1)*512*4),(y*width+i*512)*4);
     }

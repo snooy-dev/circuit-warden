@@ -78,7 +78,7 @@ def build():
             effect=sheets[motion].crop((i*512,0,(i+1)*512,448))
             # Registered character motion is context for size and direction, using the existing preview offset.
             clip=actor_meta[motion]
-            age=i*20+(20 if motion=='down' else 41)
+            age=i*25+(20 if motion=='down' else 41)
             elapsed=0; pose=len(clip['durationsMs'])-1
             for k,duration in enumerate(clip['durationsMs']):
                 elapsed+=duration
@@ -92,7 +92,7 @@ def build():
             thumbnail=source.display(effect.crop(source.CROP))
             thumbnail.thumbnail((120,118),Image.Resampling.LANCZOS)
             contact.paste(thumbnail,(i*120,col*140+20))
-            ImageDraw.Draw(contact).text((i*120+5,col*140+3),f'{motion} {i*20}ms',fill='white')
+            ImageDraw.Draw(contact).text((i*120+5,col*140+3),f'{motion} {i*25}ms',fill='white')
         sequences.append(scene)
     contact.save(OUT/'frames.png')
     comparison=Image.new('RGB',(1280,840),'#101c2c')
@@ -113,7 +113,7 @@ def build():
     sequences[3].save(OUT/'character-preview.png')
     for name,speed in [('preview',1),('slow',3)]:
         sequences[0].save(OUT/f'{name}.gif',save_all=True,append_images=sequences[1:],
-                          duration=[20*speed]*11+[650],loop=0,disposal=2)
+                          duration=([20,30]*5+[20,650] if speed==1 else [70,80]*5+[70,650]),loop=0,disposal=2)
     def data(path,mime='image/png'):
         return f'data:{mime};base64,'+base64.b64encode(path.read_bytes()).decode()
     payload={m:data(OUT/f'{m}.png') for m in MOTIONS}
@@ -121,14 +121,14 @@ def build():
 <style>body{background:#101c2c;color:#dafaff;font-family:system-ui;margin:30px auto;max-width:1100px;padding:16px}h1{font-size:26px}p{color:#99b5c7}img{display:block;width:100%;margin:20px 0}button{background:#234256;color:#dafaff;border:1px solid #47839a;padding:8px 14px;cursor:pointer}canvas{width:100%;image-rendering:pixelated}a{color:#6fefff}input{width:320px;accent-color:#6fefff}</style>
 <h1>전기 에너지 검광 + 방전</h1><p>원본 검광의 등장·잔상·소멸 순서에 가는 방전을 더했습니다. 캐릭터 합성은 크기와 방향 검토용입니다.</p>
 <button id="normal">1배속</button> <button id="slow">1/3배속</button><img id="animation" src="__GIF__">
-<p>프레임별 검토 <input id="frame" type="range" min="0" max="11" value="3"><output id="time">60ms</output></p><canvas id="view" width="960" height="310"></canvas>
+<p>프레임별 검토 <input id="frame" type="range" min="0" max="11" value="3"><output id="time">75ms</output></p><canvas id="view" width="960" height="310"></canvas>
 <p><a href="ground.png">지상 시트</a> · <a href="air.png">공중 시트</a> · <a href="down.png">아래 시트</a> · <a href="frames.png">전체 프레임</a> · <a href="source-comparison.png">원본과 비교</a></p>
 <script>const sources=__DATA__,images={},canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),slider=document.getElementById('frame');
-function draw(){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,960,310);ctx.imageSmoothingEnabled=false;let i=0;for(const m of ['ground','air','down']){if(images[m]?.complete)ctx.drawImage(images[m],Number(slider.value)*512+134,120,320,288,i*320,15,320,288);i++;}document.getElementById('time').value=Number(slider.value)*20+'ms';}
+function draw(){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,960,310);ctx.imageSmoothingEnabled=false;let i=0;for(const m of ['ground','air','down']){if(images[m]?.complete)ctx.drawImage(images[m],Number(slider.value)*512+134,120,320,288,i*320,15,320,288);i++;}document.getElementById('time').value=Number(slider.value)*25+'ms';}
 for(const [m,s] of Object.entries(sources)){images[m]=new Image();images[m].onload=draw;images[m].src=s;}slider.oninput=draw;
 document.getElementById('normal').onclick=()=>document.getElementById('animation').src='__GIF__';document.getElementById('slow').onclick=()=>document.getElementById('animation').src='__SLOW__';</script></html>'''
     (OUT/'review.html').write_text(page.replace('__GIF__',data(OUT/'preview.gif','image/gif')).replace('__SLOW__',data(OUT/'slow.gif','image/gif')).replace('__DATA__',json.dumps(payload)),encoding='utf-8')
-    (OUT/'animations.json').write_text(json.dumps(dict(frameSize=[512,448],pivot=[128,136],columns=12,durationsMs=[20]*12,motions=MOTIONS,sourceFrameMap=[0,1,2,3,4,5]+[None]*6,timingNote='원본 6프레임 순서·잔상 형태 유지. 20ms/프레임은 검토용 재생값. 게임 미적용.'),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (OUT/'animations.json').write_text(json.dumps(dict(frameSize=[512,448],pivot=[128,136],columns=12,durationsMs=[25]*12,motions=MOTIONS,sourceFrameMap=[0,1,2,3,4,5]+[None]*6,timingNote='설치된 원작 SlashEffect/DownSlashEffect의 6프레임 순서와 40fps 확인. GIF는 20/30ms 교대로 25ms 평균을 표시. 이미지의 원작 픽셀 일치는 미확인. 게임 미적용.'),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'Created energy blade draft: {OUT}')
 
 
