@@ -4,9 +4,7 @@ import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
 const cellWidth = 512;
 const cellHeight = 448;
-const study = process.argv.includes('--study');
-const output = new URL(study ? '../../art/warden/nail-shape-study/base/' : '../../assets/warden-fx/', import.meta.url);
-const paper = hex('#ffffff');
+const output = new URL('../../assets/warden-fx/', import.meta.url);
 const white = hex('#efffff');
 const ice = hex('#b5f9ff');
 const cyan = hex('#38deed');
@@ -75,12 +73,11 @@ function render(name, index) {
       [[12,79],[42,84],[82,80],[54,86],[31,86]],
       [[82,77],[105,69],[124,60],[109,71]],
     ];
-    for (const stroke of streaks) painter.poly(map(stroke), study ? paper : ice);
+    for (const stroke of streaks) painter.poly(map(stroke), ice);
     return frame;
   }
 
-  painter.poly(map(flatten(vertical ? down : side)), study ? paper : white);
-  if (study) return frame;
+  painter.poly(map(flatten(vertical ? down : side)), white);
 
   // 흰 원형 안에서만 색을 입혀 붓끝과 안쪽 빈 공간을 그대로 둔다.
   const silhouette = frame.color.slice();
@@ -106,18 +103,27 @@ function render(name, index) {
   return frame;
 }
 
-mkdirSync(output, {recursive: true});
-for (const name of ['ground','air','down']) {
-  const sheetWidth = 5*cellWidth;
-  const sheet = new Uint8Array(sheetWidth*cellHeight*4);
-  for (const index of [1,2,3]) {
-    const frame = render(name, index);
-    const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
-    composite(frame, rgba, null);
-    for (let y=0; y<cellHeight; y++) for (let x=0; x<cellWidth; x++) {
-      const src = (Math.floor(y/2)*frame.w + Math.floor(x/2))*4;
-      sheet.set(rgba.subarray(src,src+4), (y*sheetWidth+index*cellWidth+x)*4);
+function bakeGameSheets() {
+  mkdirSync(output, {recursive: true});
+  for (const name of ['ground','air','down']) {
+    const sheetWidth = 5*cellWidth;
+    const sheet = new Uint8Array(sheetWidth*cellHeight*4);
+    for (const index of [1,2,3]) {
+      const frame = render(name, index);
+      const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
+      composite(frame, rgba, null);
+      for (let y=0; y<cellHeight; y++) for (let x=0; x<cellWidth; x++) {
+        const src = (Math.floor(y/2)*frame.w + Math.floor(x/2))*4;
+        sheet.set(rgba.subarray(src,src+4), (y*sheetWidth+index*cellWidth+x)*4);
+      }
     }
+    writeFileSync(new URL(name+'.png',output), encodePNG(sheetWidth,cellHeight,sheet));
   }
-  writeFileSync(new URL(name+'.png',output), encodePNG(sheetWidth,cellHeight,sheet));
+}
+
+if (process.argv.includes('--study')) {
+  const { bakeSequenceStudy } = await import('./warden-sequence-study.mjs');
+  bakeSequenceStudy();
+} else {
+  bakeGameSheets();
 }
