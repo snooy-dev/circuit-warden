@@ -2,7 +2,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { composite, createFrame, fit, painterFor, rng } from '../../.local-tools/pixelfx/src/core/index.js';
 
-const motion = process.argv[2];
+import { drawCurrent } from './warden-current-styles.mjs';
+
+const [motion, style = 'filaments'] = process.argv.slice(2);
 const down = motion === 'down';
 const width = 512, height = 448, area = width * height;
 const masks = readFileSync(0);
@@ -41,12 +43,7 @@ function sections(mask, tail) {
   return result;
 }
 
-for (let index = 2; index < 6; index++) {
-  const mask = masks.subarray(index*area, (index+1)*area);
-  const frame = createFrame(width,height);
-  const p = painterFor(frame).place(0,0);
-  const tail = index >= 4;
-  const cuts = sections(mask, tail);
+function drawFilaments(p, cuts, index, tail) {
   const exposure = index % 2;
   const lanes = tail ? (exposure ? 1 : 2) : 5;
   for (let lane = 0; lane < lanes; lane++) {
@@ -78,6 +75,16 @@ for (let index = 2; index < 6; index++) {
       last = [x,y,nx,ny];
     }
   }
+}
+
+for (let index = 2; index < 6; index++) {
+  const mask = masks.subarray(index*area, (index+1)*area);
+  const frame = createFrame(width,height);
+  const p = painterFor(frame).place(0,0);
+  const tail = index >= 4;
+  const cuts = sections(mask, tail);
+  if (style === 'filaments') drawFilaments(p, cuts, index, tail);
+  else drawCurrent(p, cuts, index, style, colors);
   const pixels = output.subarray(index*area*4,(index+1)*area*4);
   composite(frame,pixels,null);
   for (let i=0;i<area;i++) {

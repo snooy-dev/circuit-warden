@@ -1,9 +1,10 @@
 """Bake the pixelfx current filaments and play them over the Warden's attack poses."""
 from pathlib import Path
+import argparse
 import runpy
 import subprocess
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -12,15 +13,15 @@ MOTIONS = {"ground": "ground-attack", "air": "air-attack", "down": "downstrike"}
 SIZE = (512, 448)
 
 
-def build():
-    output = STUDY / "pixelfx" / "filaments"
+def build(style):
+    output = STUDY / "pixelfx" / style
     output.mkdir(parents=True, exist_ok=True)
     poses = [Image.new("RGB", (750, 248), "#152431") for _ in range(7)]
     for col, (motion, clip) in enumerate(MOTIONS.items()):
         white = Image.open(STUDY / f"{motion}.png").getchannel("A")
         boxes = [(i*512, 0, (i+1)*512, 448) for i in range(6)]
         masks = b"".join(white.crop(box).tobytes() for box in boxes)
-        pixels = subprocess.run(["node", HERE / "warden-pixelfx.mjs", motion],
+        pixels = subprocess.run(["node", HERE / "warden-pixelfx.mjs", motion, style],
                                 input=masks, capture_output=True, check=True).stdout
         frames = Image.frombytes("RGBA", (512, 6*448), pixels)
         sheet = Image.new("RGBA", white.size)
@@ -39,7 +40,34 @@ def build():
                   duration=[85, 65, 60, 60, 55, 55, 390], loop=0)
 
 
+def compare_styles():
+    variants = [("core", "단일 맥동"), ("braid", "교차 전류"), ("pulse", "연속 펄스"),
+                ("fork", "분기 방전"), ("corona", "코로나 방전")]
+    panels = [Image.new("RGB", (682, 900), "#152431") for _ in range(7)]
+    font = ImageFont.truetype("C:/Windows/Fonts/malgun.ttf", 17)
+    for row, (style, label) in enumerate(variants):
+        build(style)
+        with Image.open(STUDY / "pixelfx" / style / "poses.gif") as clip:
+            for i, panel in enumerate(panels):
+                clip.seek(i)
+                frame = clip.convert("RGB")
+                frame.thumbnail((540, 179), Image.Resampling.LANCZOS)
+                panel.paste(frame, (136, row*180))
+                draw = ImageDraw.Draw(panel)
+                draw.text((10, row*180+65), f"{row+1}. {label}", font=font, fill="#e4f8ff")
+                draw.line((0,row*180+179,681,row*180+179), fill="#30404a")
+    out = STUDY / "pixelfx"
+    panels[2].save(out / "five-styles.png")
+    panels[0].save(out / "five-styles.gif", save_all=True, append_images=panels[1:],
+                   duration=[85,65,60,60,55,55,390],loop=0)
+
+
 if __name__ == "__main__":
     if not all((STUDY / f"{motion}.png").exists() for motion in MOTIONS):
         runpy.run_path(str(HERE / "warden-sprite-study.py"), run_name="__main__")
-    build()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--styles", action="store_true")
+    if parser.parse_args().styles:
+        compare_styles()
+    else:
+        build("filaments")
