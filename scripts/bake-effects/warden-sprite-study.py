@@ -33,7 +33,7 @@ DISCHARGES = {
 }
 
 
-def electrify(frame, motion, index):
+def electrify(frame, motion, index, core_width=5):
     alpha = frame.getchannel("A")
     box = alpha.getbbox()
     if box is None:
@@ -48,7 +48,7 @@ def electrify(frame, motion, index):
     # A tapered white arc is both the light source and the brightest shape in the blade.
     arc = Image.new("L", mask.size)
     pen = ImageDraw.Draw(arc)
-    for path, width in [(trunk, 2 if tail else 5), (branch, 2)]:
+    for path, width in [(trunk, 2 if tail else core_width), (branch, 2)]:
         for j, (a, b) in enumerate(zip(path, path[1:])):
             pen.line((a, b), fill=255, width=1 if j in (0, len(path)-2) else width)
     glow = arc.filter(ImageFilter.GaussianBlur(3))

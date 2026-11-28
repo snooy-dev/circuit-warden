@@ -20,13 +20,23 @@ def build(style):
     count = len(body_indices)-1
     renderer = "warden-edge-bridge.mjs" if style in ("edge-plus", "bridge-plus", "surface") else "warden-pixelfx.mjs"
     poses = [Image.new("RGB", (750, 248), "#152431") for _ in body_indices]
+    if style == "hibit":
+        electrify = runpy.run_path(str(HERE / "warden-sprite-study.py"))["electrify"]
     for col, (motion, clip) in enumerate(MOTIONS.items()):
         white = Image.open(STUDY / f"{motion}.png").getchannel("A")
         boxes = [(i*512, 0, (i+1)*512, 448) for i in range(6)]
-        masks = b"".join(white.crop(box).tobytes() for box in boxes)
-        pixels = subprocess.run(["node", HERE / renderer, motion, style],
-                                input=masks, capture_output=True, check=True).stdout
-        frames = Image.frombytes("RGBA", (512, count*448), pixels)
+        if style == "hibit":
+            source = Image.open(STUDY / f"{motion}.png")
+            frames = Image.new("RGBA", (512, count*448))
+            for i, box in enumerate(boxes):
+                arc = electrify(source.crop(box), motion, i, core_width=3)
+                logical = arc.resize((256, 224), Image.Resampling.BOX)
+                frames.paste(logical.resize(SIZE, Image.Resampling.NEAREST), (0, i*448))
+        else:
+            masks = b"".join(white.crop(box).tobytes() for box in boxes)
+            pixels = subprocess.run(["node", HERE / renderer, motion, style],
+                                    input=masks, capture_output=True, check=True).stdout
+            frames = Image.frombytes("RGBA", (512, count*448), pixels)
         sheet = Image.new("RGBA", (512*count,448))
         body = Image.open(ROOT / f"art/game-ready/warden/combat/{clip}.png").convert("RGBA")
         for i, body_index in enumerate(body_indices):
@@ -76,8 +86,11 @@ if __name__ == "__main__":
     group.add_argument("--surge-arcs", action="store_true")
     group.add_argument("--edge-bridge", action="store_true")
     group.add_argument("--surface", action="store_true")
+    group.add_argument("--hibit", action="store_true")
     args = parser.parse_args()
-    if args.surface:
+    if args.hibit:
+        build("hibit")
+    elif args.surface:
         build("surface")
     elif args.edge_bridge:
         build("edge-plus")
