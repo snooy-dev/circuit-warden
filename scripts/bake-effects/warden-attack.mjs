@@ -1,125 +1,123 @@
-import { writeFileSync } from 'node:fs';
-import { createFrame, composite, hex, painterFor } from '../../.local-tools/pixelfx/src/core/index.js';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { composite, createFrame, hex, painterFor } from '../../.local-tools/pixelfx/src/core/index.js';
 import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
-const width = 512, height = 448, columns = 5;
-const output = new URL('../../assets/warden-fx/', import.meta.url);
-const [blue, cyan, ice, white] = ['#178ad0','#27cce9','#a2f7ff','#f0ffff'].map(hex);
+const cellWidth = 512;
+const cellHeight = 448;
+const study = process.argv.includes('--study');
+const output = new URL(study ? '../../art/warden/nail-shape-study/base/' : '../../assets/warden-fx/', import.meta.url);
+const paper = hex('#ffffff');
+const white = hex('#efffff');
+const ice = hex('#b5f9ff');
+const cyan = hex('#38deed');
+const blue = hex('#148ac1');
 
-// 검이 몸 뒤로 빠지는 세 번째 포즈에서 아래쪽 궤적이 검끝과 연결된다.
-// 도형은 검을 기준으로 그린 닫힌 베지에 윤곽이다.
-const sideFan = [
-  [76,102], [125,119,195,124,224,113], [252,102,234,85,169,69],
-  [227,68,310,79,324,101], [340,127,303,145,254,145],
-  [188,146,134,129,87,114], [123,123,155,126,177,127],
-  [140,120,94,112,76,102],
+// 각 경로는 시작점과 3차 베지에 구간들이다. 좌표 단위는 월드 픽셀이다.
+// 옆베기의 윗자락은 길고 날카롭고, 아랫자락은 바닥에 눕듯 넓게 풀린다.
+const side = [
+  [0, 0], [29, 1, 71, 7, 95, 21], [114, 31, 130, 45, 133, 59],
+  [136, 78, 93, 88, 52, 88], [41, 88, 29, 88, 19, 86],
+  [38, 80, 58, 72, 70, 63], [83, 53, 79, 42, 65, 34],
+  [49, 25, 35, 22, 19, 18], [29, 18, 37, 19, 45, 20],
+  [31, 13, 16, 10, 6, 8], [19, 9, 27, 10, 35, 11],
+  [24, 6, 10, 3, 0, 0],
 ];
-const downFan = [
-  [76,93], [79,139,91,175,114,188], [140,203,169,177,191,136],
-  [188,192,168,239,137,245], [102,251,76,221,69,179],
-  [63,144,66,109,76,93],
-];
-const sideLoad = [
-  [154,105], [173,98,193,99,210,84], [209,93,199,100,184,102],
-  [174,104,162,104,154,105],
-];
-const downLoad = [
-  [70,102], [78,151,92,175,119,182], [145,188,163,167,180,142],
-  [170,194,153,219,130,221], [102,224,80,201,72,168],
-  [67,145,67,120,70,102],
-];
-const sideStreaks = [
-  [[162,121],[210,125],[247,124],[214,128]],
-  [[251,123],[275,120],[300,117],[277,122]],
-  [[232,134],[250,131],[270,130]],
-];
-const downStreaks = [
-  [[88,211],[101,229],[116,235],[102,231]],
-  [[125,240],[144,238],[155,231],[144,240]],
-  [[162,222],[169,213],[175,201]],
+// 아래 베기는 검 쪽 끝이 높이 서고, 반대편 짧은 붓끝이 안으로 말린다.
+const down = [
+  [19, 0], [13, 28, 12, 63, 28, 87], [39, 102, 55, 107, 69, 101],
+  [81, 96, 84, 84, 78, 77], [71, 70, 59, 74, 48, 81],
+  [55, 72, 59, 68, 60, 64], [68, 68, 74, 67, 80, 63],
+  [84, 67, 87, 69, 90, 67], [98, 61, 101, 53, 103, 46],
+  [106, 52, 106, 59, 106, 62], [115, 57, 120, 47, 123, 39],
+  [125, 76, 114, 112, 91, 136], [67, 161, 43, 157, 26, 139],
+  [3, 116, -3, 70, 2, 42], [5, 23, 13, 9, 19, 0],
 ];
 
-function contour(points) {
-  const result = [points[0]];
-  for (const [cx,cy,dx,dy,x,y] of points.slice(1)) {
-    const [ax,ay] = result.at(-1);
-    for (let step=1; step<=20; step++) {
-      const t=step/20, s=1-t;
-      result.push([s**3*ax+3*s*s*t*cx+3*s*t*t*dx+t**3*x,
-                   s**3*ay+3*s*s*t*cy+3*s*t*t*dy+t**3*y]);
+function flatten(path) {
+  const points = [path[0]];
+  for (const [cx, cy, dx, dy, x, y] of path.slice(1)) {
+    const [ax, ay] = points.at(-1);
+    for (let step = 1; step <= 20; step++) {
+      const t = step / 20, u = 1 - t;
+      points.push([u**3*ax + 3*u*u*t*cx + 3*u*t*t*dx + t**3*x,
+                   u**3*ay + 3*u*u*t*cy + 3*u*t*t*dy + t**3*y]);
     }
   }
-  return result;
+  return points;
+}
+
+function project(name, index, x, y) {
+  // 512×448 셀에서 몸체의 (0,0)은 (128,136), 논리 픽셀은 2×2다.
+  if (name === 'down') {
+    const early = index === 1;
+    return [(128 + (early ? 67 + x*.88 : 66 + x))/2,
+            (136 + (early ? 101 + y*.78 : 90 + y*1.025))/2];
+  }
+  const air = name === 'air';
+  if (index === 1) {
+    return [(128 + (air ? 161 : 154) + x*.24)/2,
+            (136 + (air ? 86 : 91) + y*.17)/2];
+  }
+  return [(128 + (air ? 127 + x*.965 : 120 + x*1.06))/2,
+          (136 + (air ? 47 + y*1.05 - x*.055 : 45 + y*1.025))/2];
 }
 
 function render(name, index) {
-  const down = name === 'down', air = name === 'air';
-  const frame = createFrame(width/2,height/2);
-  const painter = painterFor(frame).place(64,68);
-  function project(points) {
-    return points.map(([x,y]) => {
-      if (air && index === 1) { x += 7; y -= 5; }
-      else if (air) {
-        y = 103+(y-103)*1.12-(x-76)*.145;
-        x = 82+(x-76)*.94;
-      }
-      // 실제 옆베기의 밝은 면은 기사 키의 약 1.6×1.1배다.
-      // 워든의 발높이와 검을 쥔 앞손을 기준으로 같은 비율을 잡는다.
-      if (!down && index === 1) {
-        const gripX = air ? 161 : 154;
-        const gripY = air ? 100 : 105;
-        x = gripX + (x-gripX)*.53;
-        y = gripY + (y-gripY)*.85;
-      } else if (!down) {
-        x = air ? 128 + (x-82)*.55 : 128 + (x-76)*.53;
-        y = air ? 137 + (y-128)*1.10 : 136 + (y-146)*1.18;
-      }
-      return [x/2,y/2];
-    });
-  }
+  const vertical = name === 'down';
+  const frame = createFrame(cellWidth/2, cellHeight/2);
+  const painter = painterFor(frame).place(0, 0);
+  const map = points => points.map(([x,y]) => project(name, index, x, y));
   if (index === 3) {
-    for (const [i, streak] of (down ? downStreaks : sideStreaks).entries()) {
-      painter.poly(project(streak),i === 0 ? ice : cyan);
-      painter.polyline(project(streak.slice(0,2)),i === 0 ? white : blue);
-    }
-  } else {
-    const load = index === 1;
-    const shape = down ? (load ? downLoad : downFan) : (load ? sideLoad : sideFan);
-    const boundary = project(contour(shape));
-    painter.poly(boundary,white);
-    // 아래와 바깥쪽 가장자리만 식는다. 밝은 면은 넓게 남긴다.
-    painter.polyline(boundary.slice(0,7),ice);
-    const mask = frame.color.slice();
-    const pixel = (x,y) => mask[y*frame.w+x] || 0;
-    for (let y=2; y<frame.h-2; y++) for (let x=2; x<frame.w-2; x++) {
-      if (!pixel(x,y)) continue;
-      const inward = down ? -1 : 1;
-      if (!pixel(x+inward,y+1)) frame.color[y*frame.w+x]=blue;
-      else if (!pixel(x+2*inward,y+2)) frame.color[y*frame.w+x]=cyan;
-      else if (!pixel(x+2*inward,y+4)) frame.color[y*frame.w+x]=ice;
-    }
-    if (!load) {
-      const seam = down
-        ? [[89,192],[102,209],[99,199],[117,217],[114,208],[131,219]]
-        : [[247,131],[272,121],[266,127],[286,118],[282,124],[299,115]];
-      painter.polyline(project(seam),cyan);
-      painter.polyline(project(seam.slice(2,4)),ice);
+    const streaks = vertical ? [
+      [[18,112],[29,132],[44,143],[31,137]], [[57,150],[77,143],[90,134],[76,147]],
+      [[100,121],[109,108],[113,98],[108,115]],
+    ] : [
+      [[12,79],[42,84],[82,80],[54,86],[31,86]],
+      [[82,77],[105,69],[124,60],[109,71]],
+    ];
+    for (const stroke of streaks) painter.poly(map(stroke), study ? paper : ice);
+    return frame;
+  }
+
+  painter.poly(map(flatten(vertical ? down : side)), study ? paper : white);
+  if (study) return frame;
+
+  // 흰 원형 안에서만 색을 입혀 붓끝과 안쪽 빈 공간을 그대로 둔다.
+  const silhouette = frame.color.slice();
+  for (let y = 4; y < frame.h-4; y++) {
+    for (let x = 4; x < frame.w-4; x++) {
+      const i = y*frame.w + x;
+      if (!silhouette[i]) continue;
+      const offset = vertical ? -1 : 1;
+      if (!silhouette[i + frame.w + offset]) frame.color[i] = blue;
+      else if (!silhouette[i + 2*frame.w + 2*offset]) frame.color[i] = cyan;
+      else if (!silhouette[i + 4*frame.w + 2*offset]) frame.color[i] = ice;
     }
   }
-  const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
-  composite(frame,rgba,null);
-  return rgba;
+  if (index !== 2) return frame;
+  const current = vertical
+    ? [[25,111],[41,128],[40,122],[56,137],[67,140],[65,136],[79,135]]
+    : [[84,72],[97,65],[94,70],[109,62],[107,65],[119,58]];
+  const filament = createFrame(frame.w, frame.h);
+  painterFor(filament).place(0, 0).polyline(map(current), cyan);
+  for (let i=0; i<silhouette.length; i++) {
+    if (silhouette[i] && filament.color[i]) frame.color[i] = filament.color[i];
+  }
+  return frame;
 }
 
+mkdirSync(output, {recursive: true});
 for (const name of ['ground','air','down']) {
-  const sheetWidth = columns*width;
-  const sheet = new Uint8Array(sheetWidth*height*4);
+  const sheetWidth = 5*cellWidth;
+  const sheet = new Uint8Array(sheetWidth*cellHeight*4);
   for (const index of [1,2,3]) {
-    const rgba = render(name,index);
-    for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
-      const src = (Math.floor(y/2)*width/2+Math.floor(x/2))*4;
-      sheet.set(rgba.subarray(src,src+4),(y*sheetWidth+index*width+x)*4);
+    const frame = render(name, index);
+    const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
+    composite(frame, rgba, null);
+    for (let y=0; y<cellHeight; y++) for (let x=0; x<cellWidth; x++) {
+      const src = (Math.floor(y/2)*frame.w + Math.floor(x/2))*4;
+      sheet.set(rgba.subarray(src,src+4), (y*sheetWidth+index*cellWidth+x)*4);
     }
   }
-  writeFileSync(new URL(name+'.png',output),encodePNG(sheetWidth,height,sheet));
+  writeFileSync(new URL(name+'.png',output), encodePNG(sheetWidth,cellHeight,sheet));
 }
