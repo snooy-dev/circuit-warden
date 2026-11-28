@@ -103,9 +103,9 @@ function ivory(p,at,k) {
 }
 
 const [substrate, cobalt, plasma, ultraviolet, charged, flare] =
-  ['#8da2bc','#b3c6d6','#c9dbea','#bbb6d8','#63d5e9','#fff2ce'].map(hex);
+  ['#508ee2','#63baff','#a0d9ff','#86abff','#83e7ff','#fff2ce'].map(hex);
 // Straight alpha lets the stage show through the blade while the moving charge stays crisp.
-const faceAlpha=new Map([[substrate,112],[cobalt,144],[plasma,178],[ultraviolet,165]]
+const faceAlpha=new Map([[substrate,112],[cobalt,165],[plasma,192],[ultraviolet,165]]
   .map(([color,alpha])=>[color>>>0,alpha]));
 
 function chargedIvory(p,at,k) {
@@ -135,6 +135,20 @@ function chargedIvory(p,at,k) {
   stroke(p,tracks,1.25,substrate);
   p.polyline(tracks,charged);
   p.polyline(route.filter(([u])=>Math.abs(u-front)<.22).map(([u,z])=>face(u,z)),core);
+  // A fine luminous spine follows the middle of the sheet, ending at both brush tips.
+  // Only the section passing the wavefront reaches white.
+  const centerline=Array.from({length:25},(_,i)=>{
+    const t=.04+.92*i/24;
+    return face(t,.52+.06*Math.sin(2*Math.PI*t));
+  });
+  stroke(p,centerline,1.15,charged);
+  p.polyline(centerline,core);
+  for(let i=1;i<centerline.length;i++){
+    const t=.04+.92*(i-.5)/24;
+    const heat=Math.max(0,1-Math.abs(t-front)/.28);
+    p.glowLine(...centerline[i-1],...centerline[i],3.4,charged,.06+.21*heat);
+    if(heat>.45) p.line(...centerline[i-1],...centerline[i],milk);
+  }
   const junction=electrode(.03);
   p.glow(...junction,5,charged,.6);
   p.line(...electrode(.13),...junction,flare);
