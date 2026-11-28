@@ -36,11 +36,24 @@ function makeShape(pixels) {
 // The source supplies the sweep envelope; electrical channels define the visible blade.
 for(const [motion,frames] of Object.entries(materials)) shapes[motion]=frames.map(makeShape);
 const zig = t => 1-4*Math.abs(Math.round(t)-t);
+// Uneven junctions replace periodic waves; forks return to the same parent current.
+const knots=[[0,.61],[.11,.73],[.23,.64],[.29,.82],[.43,.69],[.56,.76],[.64,.59],[.78,.79],[.87,.68],[1,.72]];
+function trunk(u) {
+  for(let i=1;i<knots.length;i++) if(u<=knots[i][0]) {
+    const [a,x]=knots[i-1],[b,y]=knots[i];return x+(y-x)*clamp((u-a)/(b-a));
+  }
+  return knots.at(-1)[1];
+}
+function split(u,a,b,depth) {
+  if(u<=a || u>=b) return 0;
+  const t=(u-a)/(b-a);
+  const shape=t<.26?t/.26:t<.43?1-(t-.26)*2.1:t<.66?.643+(t-.43)*1.05:(1-t)/.34*.8845;
+  return depth*shape;
+}
 function channels(u,stage) {
-  const drift=stage*.055;
-  return [.70+.11*zig(u*3.3+drift),
-          .46+.30*zig(u*2.7+.32+drift),
-          .26+.22*zig(u*4.1+.62+drift)];
+  const v=clamp(u-stage*.009),main=trunk(v);
+  return [main,main-split(v,.12,.58,.47)-split(v,.65,.95,.36),
+          main-split(v,.29,.76,.60)];
 }
 
 function surfacePoint(shape,u,lane) {
@@ -55,7 +68,7 @@ function surfacePoint(shape,u,lane) {
 
 function surfaceBolt(random,shape,start,span,lane) {
   return [0,.17,.32,.48,.63,.81,1].map((t,i)=>surfacePoint(shape,
-    Math.min(.985,start+span*t),lane+(i===0?0:random.range(-.12,.12))));
+    Math.min(.985,start+span*t),(typeof lane==='function'?lane(Math.min(.985,start+span*t)):lane)+(i===0?0:random.range(-.055,.055))));
 }
 
 export function draw(p,time,options) {
@@ -69,12 +82,12 @@ export function draw(p,time,options) {
     if(!edge) continue;
     const across=clamp((d-edge.low)/Math.max(2,edge.high-edge.low));
     const lanes=channels(u,stage);
-    const distances=lanes.map((lane,i)=>Math.abs(across-lane)/(i===0?(.18+.065*Math.max(0,zig(u*2.2+.15))):i===1?.09:.045));
+    const distances=lanes.map((lane,i)=>Math.abs(across-lane)/(i===0?(.14+.065*Math.max(0,zig(u*2.2+.15))):i===1?.065:.035));
     if(u<.19 || u>.76) distances[2]=99;
     const distance=Math.min(...distances);
     const primary=distances.indexOf(distance)===0;
     const color=distance<.23 ? (primary?C[6]:C[5]) : distance<.48 ? (primary?C[4]:C[3]) : distance<1 ? (primary?C[3]:C[2]) : C[1];
-    const opacity=alpha/255*(distance<1 ? .95 : .055);
+    const opacity=alpha/255*(distance<1 ? .95 : .035);
     p.blend(x,y,color,opacity);
     if(distance<.5 && alpha>130 && x%8===0 && y%8===0) p.glow(x,y,8,C[3],.07);
   }
@@ -85,7 +98,7 @@ export function draw(p,time,options) {
   for(const [index,anchor] of starts.entries()) {
     const start=clamp(anchor+(frameIndex%2)*.018+random.range(-.006,.006));
     const span=(residual?.18:.15)+(index%4)*.025;
-    const lane=channels(start,stage)[index%3];
+    const lane=u=>channels(u,stage)[index%3];
     const points=surfaceBolt(random,shape,start,span,lane);
     const colors=dischargeColors[(index+frameIndex)%dischargeColors.length];
     stroke(p,{paths:[{pts:points,w:1}]},.88,colors,.30,{light:.025,a:1});
@@ -111,7 +124,7 @@ export function draw(p,time,options) {
   for(let i=0;i<(residual?2:5);i++) {
     const u=.12+i*(residual?.35:.16)+crackleRandom.range(-.035,.035);
     const outer=i%2===frameIndex%2;
-    const lane=outer?.96:crackleRandom.range(.3,.65);
+    const lane=channels(u,stage)[i%3];
     const root=surfacePoint(shape,u,lane), next=surfacePoint(shape,u+.055,lane);
     const dx=next[0]-root[0],dy=next[1]-root[1],distance=Math.hypot(dx,dy);
     if(distance<1) continue;
