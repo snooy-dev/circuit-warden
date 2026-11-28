@@ -10,165 +10,127 @@ const height = 48;
 const pivot = [32, 36];
 const scale = 2;
 const frameMs = 25;
-const wind = ['#596975', '#93a7ae', '#cad6d4', '#f2f5e9'].map(hex);
-const dust = ['#767681', '#a8a5a5', '#d8d1c2'].map(hex);
+const current = ['#1a438c', '#237abd', '#40b2db', '#7be0ef', '#d9faff', '#f9ffff'].map(hex);
 const opacity = (color, alpha) => (color & 0xffffff) | (Math.round(255 * alpha) << 24);
 
-// 끝이 가늘고 중앙의 두께가 다른 바람 띠. 진행 곡선의 양쪽을 채운다.
-function ribbon(p, from, bend, to, breadth, shade, alpha) {
-  const positive = [];
-  const negative = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12;
-    const s = 1 - t;
-    const x = s * s * from[0] + 2 * s * t * bend[0] + t * t * to[0];
-    const y = s * s * from[1] + 2 * s * t * bend[1] + t * t * to[1];
-    const dx = s * (bend[0] - from[0]) + t * (to[0] - bend[0]);
-    const dy = s * (bend[1] - from[1]) + t * (to[1] - bend[1]);
-    const radius = breadth * Math.sin(Math.PI * t) * (0.4 + 0.6 * t);
-    const length = Math.hypot(dx, dy) || 1;
-    positive.push([x - dy * radius / length, y + dx * radius / length]);
-    negative.push([x + dy * radius / length, y - dx * radius / length]);
+function trace(p, points, age, strong = false) {
+  if (age >= 1) return;
+  const fade = (1 - age) ** .78;
+  if (strong && age < .55) {
+    const edge = points.map(([x, y]) => [x, y + 1]);
+    p.polyline(edge, opacity(current[age < .27 ? 2 : 1], fade * .85));
   }
-  p.poly(positive.concat(negative.reverse()), opacity(shade, alpha));
+  const color = strong
+    ? current[age < .22 ? 5 : age < .56 ? 4 : 2]
+    : current[age < .42 ? 3 : 1];
+  p.polyline(points, opacity(color, fade));
 }
 
-function makeDust(seed, count, mode) {
+function makeSparks(seed, count, { center, spread, height, travel, lifetime }) {
   const random = new Rng(seed);
-  return Array.from({ length: count }, (_, index) => {
-    const side = index % 2 ? -1 : 1;
-    return {
-      x: random.range(1, 5) * side + (mode === 'jump' ? -4 : 0),
-      y: -random.range(.4, 1.4),
-      travel: random.range(6, mode === 'land' ? 24 : 15) * side,
-      lift: random.range(2, mode === 'land' ? 6 : 8),
-      radius: random.range(1.25, mode === 'land' ? 3.5 : 2.8),
-      start: index < 3 ? 0 : random.range(0, 42),
-      life: random.range(95, mode === 'land' ? 182 : 155),
-    };
-  });
+  return Array.from({ length: count }, (_, index) => ({
+    x: center[0] + random.range(-spread, spread),
+    y: center[1] + random.range(-2, 2),
+    start: index < 3 ? 0 : random.range(18, 62),
+    drift: random.range(...travel) * (index % 2 ? -1 : 1),
+    rise: random.range(...height),
+    life: random.range(...lifetime),
+  }));
 }
 
-const takeoffDust = makeDust(67, 10, 'jump');
-const landingDust = makeDust(99, 15, 'land');
-
-function drawDust(p, t, clouds, strength) {
-  for (const { x, y, travel, lift, radius, start, life } of clouds) {
+function sparks(p, t, points, grounded = false) {
+  for (const { x, y, start, drift, rise, life } of points) {
     const age = (t - start) / life;
     if (age < 0 || age >= 1) continue;
     const progress = ease.outQuad(age);
-    const cx = x + travel * progress;
-    const cy = y - lift * progress;
-    const size = radius * (.7 + progress * .7);
-    const alpha = strength * (1 - age) * Math.min(1, .55 + age * 5);
-    p.disc(cx, cy, size, (distance, angle) => {
-      if (distance > .8) return dust[0];
-      return Math.sin(angle) < -.2 ? dust[2] : dust[1];
-    }, distance => alpha * (distance > .82 ? .55 : 1));
+    const headX = x + drift * progress;
+    const headY = y - rise * progress + (grounded ? rise * age ** 2 : 0);
+    const tailX = headX - drift * .18 * (1 - age);
+    const tailY = headY + rise * .15 * (1 - age);
+    const alpha = 1 - age;
+    if (age < .56) p.line(tailX, tailY, headX, headY, opacity(current[2], alpha));
+    p.blend(headX, headY, current[age < .35 ? 4 : 2], alpha);
   }
 }
 
-const dashStreaks = [
-  { start: 0, y: -24, shift: 3, stretch: 20, arch: -4.2, width: 2.9, life: 148 },
-  { start: 0, y: -15, shift: -9, stretch: 23, arch: 5, width: 3.1, life: 176 },
-  { start: 25, y: -8, shift: -3, stretch: 16, arch: -2.8, width: 1.65, life: 158 },
-  { start: 0, y: -29.5, shift: -9, stretch: 15, arch: -2.9, width: 1.8, life: 142 },
-  { start: 52, y: -20, shift: 4, stretch: 15, arch: 1.3, width: 1.05, life: 169 },
+const dashSparks = makeSparks(714, 10, {
+  center: [-7, -17], spread: 11, height: [-6, 8], travel: [4, 9], lifetime: [85, 162],
+});
+const jumpSparks = makeSparks(67, 8, {
+  center: [0, -2], spread: 7, height: [8, 21], travel: [4, 12], lifetime: [72, 121],
+});
+const landSparks = makeSparks(99, 11, {
+  center: [0, -1], spread: 5, height: [4, 15], travel: [13, 24], lifetime: [96, 157],
+});
+
+const dashBranches = [
+  { line: [[15, -22], [7, -24], [1, -19], [-5, -20], [-12, -15], [-18, -17], [-26, -12]], start: 0, life: 146 },
+  { line: [[7, -24], [4, -29], [-3, -28], [-10, -32], [-17, -29], [-23, -30]], start: 25, life: 126 },
+  { line: [[1, -19], [-3, -13], [-8, -14], [-14, -8], [-21, -8], [-26, -5]], start: 0, life: 127 },
+  { line: [[-5, -20], [-7, -24], [-13, -24], [-19, -27]], start: 25, life: 93 },
+  { line: [[-12, -15], [-15, -20], [-19, -21], [-24, -20]], start: 0, life: 95 },
+  { line: [[-14, -8], [-17, -11], [-25, -10], [-28, -7]], start: 25, life: 95 },
 ];
 
 function dash(p, t) {
-  for (const { start, y, shift, stretch, arch, width, life } of dashStreaks) {
+  const flicker = Math.floor(t / frameMs) % 2;
+  for (const [index, { line, start, life }] of dashBranches.entries()) {
     const age = (t - start) / life;
     if (age < 0 || age >= 1) continue;
-    const progress = ease.outQuad(age);
-    const front = 16 + shift + 9 * progress - 11 * age ** 2;
-    const back = Math.max(-31, front - stretch * (.99 + .96 * progress));
-    const level = y + arch * age * .63;
-    const under = age < .38 ? wind[1] : wind[0];
-    const color = age < .32 ? wind[3] : wind[2];
-    const strength = (1 - age) ** .65;
-    const startCut = back + 3;
-    const endCut = front - 2;
-    ribbon(p, [back, level + 1], [front - 10, level + arch], [front, level - 1],
-      width * (1 - age * .6), under, .8 * strength);
-    ribbon(p, [startCut, level + .4], [front - 9, level + arch - .7], [endCut, level - 1.45],
-      width * .58 * (1 - age * .6), color, strength);
+    const breakAt = Math.floor(age * 3.3);
+    const branch = line.slice(breakAt).map(([x, y]) => [
+      x - age * 3 + (x > 0 ? (1 - age) * flicker * 4 : 0),
+      y + ((x + y) % 2 ? flicker : -flicker) + age * (index === 1 ? -2 : 1),
+    ]);
+    if (branch.length > 1) trace(p, branch, index < 2 ? age : age + .17, index < 2);
   }
-  if (t < 101) {
-    const age = t / 101;
-    const x = -19 - 7 * ease.outQuad(age);
-    ribbon(p, [x - 4, -22], [x - 3, -17], [x + 9, -18 - 2 * age],
-      1.8, wind[2], .74 * (1 - age));
-    ribbon(p, [x - 2, -10], [x + 1, -8], [x + 9, -9], 1.2, wind[1], .74 * (1 - age));
+  if (t < 75) {
+    p.glow(7 - t * .08, -22, 10, current[2], .22 * (1 - t / 75));
   }
-  for (let i = 0; i < 9; i++) {
-    const age = (t - i * 6) / (161 + i * 5);
-    if (age < .08 || age >= 1) continue;
-    const x = 12 - (13 + i * 2.8) * ease.outQuad(age);
-    const y = -6 - i * 2.7 + Math.sin(i * 2) * 3 + (i % 2 ? -3 : 3) * age;
-    const length = (i % 3 + 2) * (1 - age * .7);
-    p.line(x - length, y, x + .5, y - .4, opacity(wind[i % 3 + 1], .64 * (1 - age)));
-  }
+  sparks(p, t, dashSparks);
 }
 
 function jump(p, t) {
-  drawDust(p, t, takeoffDust, .63);
-  const age = t / 127;
-  if (age < 1) {
-    const progress = ease.outQuad(age);
-    const fade = (1 - age) ** .75;
-    const rise = progress * 9;
-    const spread = progress * 8;
-    // 발 아래 좁은 공기줄기가 양옆으로 풀리며 갈라진다.
-    ribbon(p, [-14 - spread, -2], [-8 - spread, 1 - rise], [-4 - spread * .38, -12 - rise],
-      3.5 * (1 - age * .58), wind[1], .87 * fade);
-    ribbon(p, [-13 - spread, -2], [-8 - spread, -.6 - rise], [-4 - spread * .38, -11.5 - rise],
-      2.15 * (1 - age * .68), age < .35 ? wind[3] : wind[2], fade);
-    ribbon(p, [-3 + spread, -1], [4 + spread, 1 - rise * .66], [1 + spread * .5, -10 - rise],
-      2.2 * (1 - age * .54), wind[2], .92 * fade);
-    ribbon(p, [3 + spread, -1], [8 + spread, -1.2], [10 + spread, -4.5 - rise * .53],
-      1.25 * (1 - age * .4), wind[1], .72 * fade);
+  if (t < 106) {
+    const age = t / 106;
+    const lift = ease.outQuad(age) * 6;
+    const flicker = Math.floor(t / frameMs) % 2;
+    trace(p, [[-3, -lift], [-2, -5 - lift], [-5 + flicker, -8 - lift],
+      [-4, -12 - lift], [-7, -15 - lift]].slice(age < .52 ? 0 : 2), age, true);
+    trace(p, [[2, -lift * .45], [5, -4 - lift], [4, -7 - lift],
+      [8 + flicker, -11 - lift]].slice(age < .47 ? 0 : 1), age, true);
+    if (t < 65) {
+      trace(p, [[-5 + flicker, -8 - lift], [-9, -9 - lift], [-11, -12 - lift]], age);
+      trace(p, [[-12, 0], [-7, 1], [-4, -1], [1, 0], [4, -2], [9, -1]], t / 65, true);
+      p.glow(-1, -3 - lift, 8, current[2], .24 * (1 - t / 65));
+    }
   }
-  for (let i = 0; i < 6; i++) {
-    const progress = (t - i * 6) / (122 + i * 8);
-    if (progress < 0 || progress >= 1) continue;
-    const side = i % 2 ? 1 : -1;
-    const x = -2 + side * (5 + i + 6 * progress);
-    const y = -2 - (9 + i * .9) * ease.outQuad(progress);
-    p.line(x, y, x - side * .7, y + (1.5 - progress), opacity(dust[2], .72 * (1 - progress)));
-  }
+  sparks(p, t, jumpSparks);
 }
 
+const groundPaths = [
+  [[0, 0], [-5, 1], [-10, -1], [-14, 0], [-18, -2], [-21, -1], [-25, -3]],
+  [[0, 0], [4, -1], [10, 1], [14, -2], [17, -1], [21, -4], [24, -4]],
+];
+
 function land(p, t) {
-  drawDust(p, t, landingDust, .84);
-  for (const side of [-1, 1]) {
-    const age = (t + (side > 0 ? 8 : 0)) / 139;
-    if (age >= 1) continue;
-    const progress = ease.outQuad(age);
-    const alpha = (1 - age) ** .74;
-    const lip = 14 + 13 * progress;
-    const heel = 4 + 11 * progress;
-    const crown = -(side > 0 ? 6 : 7) - 4 * progress;
-    // 낮은 먼지 가장자리가 바깥으로 밀리며 끝만 위로 말린다.
-    ribbon(p, [side * heel, -.25], [side * (lip + 5), -.3], [side * (lip - 2), crown],
-      4.4 * (1 - age * .68), dust[0], .95 * alpha);
-    ribbon(p, [side * (heel + 1), -.4], [side * (lip + 4), -.85], [side * (lip - 2), crown],
-      2.8 * (1 - age * .76), age < .26 ? wind[3] : dust[2], .98 * alpha);
-    ribbon(p, [side * (lip - 3), -1], [side * (lip + 2), -1.3], [side * (lip + 3), crown * .64],
-      1.5 * (1 - age * .45), dust[1], .8 * alpha);
+  if (t < 147) {
+    const age = t / 147;
+    const reach = .48 + .71 * ease.outQuad(age);
+    const flicker = Math.floor(t / frameMs) % 2;
+    for (const line of groundPaths) {
+      const points = line.map(([x, y], i) => [x * reach, y + (i % 2 ? flicker : 0)]);
+      trace(p, points.slice(Math.floor(age * 4)), age, true);
+      const [[forkX, forkY], [tipX]] = points.slice(3, 5);
+      trace(p, [[forkX, forkY], [tipX + Math.sign(tipX), forkY - 4 - age * 2],
+        [tipX + Math.sign(tipX) * 3, forkY - 6]], age);
+    }
+    if (t < 75) {
+      trace(p, [[-9 * reach, 3], [-4, 4], [2, 3], [6, 4], [13 * reach, 2]], t / 75);
+      p.glow(0, 0, 9, current[2], .3 * (1 - t / 75));
+    }
   }
-  if (t < 52) {
-    const fade = 1 - t / 52;
-    ribbon(p, [-12 - t * .08, -.1], [-1, -2.5], [13 + t * .08, -.1], 1.9, wind[3], .85 * fade);
-  }
-  for (let i = 0; i < 10; i++) {
-    const age = (t - i * 3) / (130 + i * 4);
-    if (age < 0 || age >= 1) continue;
-    const side = i % 2 ? 1 : -1;
-    const x = side * (6 + i * .7 + (8 + i * .95) * ease.outQuad(age));
-    const y = -1 - (3.5 + i * .53) * 4 * age * (1 - age);
-    p.line(x, y, x + side * (1 - age), y - .3, opacity(dust[i % 2 + 1], .74 * (1 - age)));
-  }
+  sparks(p, t, landSparks, true);
 }
 
 function bake(name, count, draw) {

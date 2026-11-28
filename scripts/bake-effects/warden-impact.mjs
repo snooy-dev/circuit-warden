@@ -7,117 +7,128 @@ import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 const out = new URL('../../assets/warden-fx/', import.meta.url);
 const size = 96;
 const pivot = size / 2;
-const cold = ['#075197', '#008de5', '#00c3ed', '#52efff', '#dcffff', '#ffffff'].map(hex);
-const warm = ['#691e4b', '#a92953', '#ef4367', '#ff7881', '#ffd2be', '#fff8ec'].map(hex);
+const blade = ['#145099', '#178bbf', '#43c9e4', '#9cebf7', '#ecffff', '#ffffff'].map(hex);
+const body = ['#243575', '#4556b0', '#5a80d6', '#91b3f9', '#d9e8ff', '#f7f8ff'].map(hex);
+const opacity = (color, alpha) => (color & 0xffffff) | (Math.round(255 * alpha) << 24);
 
-// 접점을 중심으로 향하는 짧은 쐐기와 바깥으로 움직이는 빛 파편을 그린다.
-function wedge(p, x, y, angle, length, width, edge, core) {
-  const dx = Math.cos(angle);
-  const dy = Math.sin(angle);
-  const silhouette = (end, w) => [[x - dx, y - dy], [x + dx * length * .24 - dy * w, y + dy * length * .24 + dx * w],
-    [x + dx * end, y + dy * end], [x + dx * length * .24 + dy * w, y + dy * length * .24 - dx * w]];
-  p.poly(silhouette(length, width), edge);
-  p.poly(silhouette(length * .77, width * .58), core);
+function channel(p, points, ramp, alpha, stroke, hot) {
+  if (stroke > 1) {
+    for (let i = 1; i < points.length; i++) {
+      const [x0, y0] = points[i - 1];
+      const [x1, y1] = points[i];
+      p.beam(x0, y0, x1, y1, stroke, opacity(ramp[hot ? 2 : 1], alpha * .92));
+    }
+  }
+  p.polyline(points, opacity(ramp[hot ? 5 : 3], alpha));
 }
 
-function castFragments(seed, count, spread, minSpeed, maxSpeed, axis) {
+function makeSparks(seed, count, axis, cone, minReach, maxReach, originSpread) {
   const random = new Rng(seed);
-  return Array.from({ length: count }, (_, i) => ({
-    angle: axis + spread * ((i + random.range(.1, .9)) / count * 2 - 1),
-    reach: random.range(minSpeed, maxSpeed),
-    starts: random.range(.1, 1.4),
-    ends: random.range(4.7, 8.7),
-    length: random.range(3, 9),
-    width: random.range(.6, 1.8),
-  }));
+  return Array.from({ length: count }, (_, i) => {
+    const angle = axis + cone * ((i + random.range(.15, .85)) * 2 / count - 1);
+    return {
+      dx: Math.cos(angle),
+      dy: Math.sin(angle),
+      x: random.range(-3, 3),
+      y: random.range(-originSpread, originSpread),
+      reach: random.range(minReach, maxReach),
+      start: random.range(.15, 1.45),
+      life: random.range(4.4, 7.1),
+      length: random.range(2.5, 6),
+    };
+  });
 }
 
-function drawFragments(p, index, fragments, ramp, origin = 0) {
-  for (const { angle, reach, starts, ends, length, width } of fragments) {
-    const life = (index - starts) / (ends - starts);
-    if (life < 0 || life >= 1) continue;
-    const distance = 6 + ease.outCubic(life) * reach;
-    const x = origin + Math.cos(angle) * distance;
-    const y = Math.sin(angle) * distance + life * life * 3;
-    const streak = Math.max(2, length * (1 - life));
-    const color = ramp[life < .38 ? 4 : life < .65 ? 3 : 2];
-    const tail = ramp[life < .57 ? 2 : 1];
-    if (life < .67) wedge(p, x, y, angle + Math.PI, streak, width * (1 - life / 2), tail, color);
-    p.blend(x, y, color, 1 - life * life);
-    p.glow(x, y, 4, color, .17 * (1 - life));
+function drawSparks(p, index, sparks, palette) {
+  for (const { x, y, dx, dy, reach, start, life, length } of sparks) {
+    const age = (index - start) / life;
+    if (age < 0 || age >= 1) continue;
+    const move = 5 + ease.outCubic(age) * reach;
+    const headX = x + dx * move;
+    const headY = y + dy * move + 3 * age * age;
+    const tail = length * (1 - age);
+    const alpha = (1 - age) ** 1.4;
+    if (age < .57) p.line(headX - dx * tail, headY - dy * tail, headX, headY,
+      opacity(palette[2], alpha));
+    p.blend(headX, headY, palette[age < .35 ? 4 : 2], alpha);
   }
 }
 
-const hitRays = [[-.12, 32, 3.4], [-.67, 22, 2.3], [-1.44, 21, 2.2], [1.07, 17, 2.6],
-  [2.28, 19, 2], [3.15, 21, 2.6], [-2.45, 13, 1.5]];
-const hitFragments = castFragments(67, 13, 1.27, 17, 34, -.12);
-const hitBackFragments = castFragments(11, 4, .76, 10, 23, Math.PI);
+const hitBranches = [
+  [[-8, 0], [0, 0], [7, -4], [14, -2], [22, -7], [29, -5], [37, -10]],
+  [[0, 0], [6, 3], [11, 3], [15, 9], [25, 8], [31, 15]],
+  [[4, -2], [7, -10], [13, -13], [16, -20], [22, -21]],
+  [[14, -2], [17, -10], [23, -12], [24, -16]],
+  [[15, 9], [16, 14], [22, 17]],
+  [[0, 0], [-4, 6], [-10, 5], [-15, 11]],
+];
+const hitSparks = makeSparks(67, 12, -.12, 1.16, 20, 33, 3);
+const hitReturn = makeSparks(11, 3, Math.PI, .88, 12, 20, 1);
 
 function hit(p, index) {
-  drawFragments(p, index, hitFragments, cold);
-  drawFragments(p, index, hitBackFragments, cold);
-  if (index >= 4) return;
-  const lengthScale = [1, 1.18, 1.1, .98][index];
-  const widthScale = [1, .8, .53, .33][index];
-  for (const [angle, length, width] of hitRays) {
-    if ((index === 2 && length < 19) || (index === 3 && length < 21)) continue;
-    const shift = [0, 2, 7, 17][index];
-    wedge(p, Math.cos(angle) * shift, Math.sin(angle) * shift, angle,
-      length * lengthScale - shift, width * widthScale, cold[index < 2 ? 2 : 1], cold[5 - index]);
+  if (index < 5) {
+    const scale = [.61, .96, 1.03, 1.07, 1.11][index];
+    const alpha = [1, .96, .76, .42, .23][index];
+    p.glow(4, -1, 18, blade[2], alpha * .3);
+    for (const [arm, line] of hitBranches.entries()) {
+      // 중심에서 떨어져 나간 갈래는 끝쪽 두세 마디만 남는다.
+      const tailStart = index < 2 ? 0 : Math.min(index - 1, line.length - 2);
+      const points = line.slice(tailStart).map(([x, y], i) => [
+        x * scale,
+        y * scale + (i % 2 ? index % 2 * 1.6 : 0),
+      ]);
+      const stroke = arm === 0 ? Math.max(1, 4.1 - index) : index < 3 && arm < 3 ? 2.25 : 1;
+      channel(p, points, blade, alpha * (arm < 3 ? 1 : .82), stroke, index < 2 && arm < 3);
+    }
+    if (index < 2) {
+      p.poly([[-5, 0], [0, -4], [9, -2], [4, 3], [0, 4]], blade[3]);
+      p.poly([[-3, 0], [0, -2], [6, -1], [2, 2], [0, 2]], blade[5]);
+    }
   }
-  p.glow(2, 0, 23, cold[3], [.51, .32, .16, .07][index]);
-  if (index < 2) {
-    p.poly([[-11, 0], [-2, -6], [13, -1], [1, 6]], cold[4]);
-    p.poly([[-7, 0], [0, -4], [10, -1], [1, 4]], cold[5]);
-    wedge(p, 14 + index * 3, -10, -.34, 19, 1.15, cold[1], cold[4]);
-    wedge(p, 11 + index * 3, 8, .25, 17, .95, cold[1], cold[3]);
-  }
+  drawSparks(p, index, hitSparks, blade);
+  drawSparks(p, index, hitReturn, blade);
 }
 
-const cracks = [
-  [[-29, -25], [-16, -22], [-19, -15], [-6, -12], [-2, -4]],
-  [[-36, -3], [-23, -9], [-21, -4], [-9, -7], [-1, -1]],
-  [[-29, 23], [-17, 17], [-20, 11], [-9, 11], [-2, 3]],
-  [[23, -27], [10, -22], [16, -16], [6, -11], [3, -4]],
-  [[27, 25], [14, 19], [19, 14], [10, 9], [5, 3]],
+const breaks = [
+  { line: [[-11, 9], [-18, 3], [-20, -6], [-14, -9], [-18, -17], [-10, -26], [-9, -35]], drift: [-8, -4] },
+  { line: [[17, -32], [22, -25], [18, -17], [23, -11], [17, -5], [22, 4]], drift: [9, -5] },
+  { line: [[-12, 30], [-9, 22], [-15, 16], [-8, 12], [-6, 5], [0, 0]], drift: [-12, 6] },
+  { line: [[28, 21], [19, 21], [16, 25], [7, 22], [4, 28], [-4, 29]], drift: [7, 6] },
+  { line: [[-15, -12], [-7, -10], [-5, -3], [0, 0], [7, -2], [11, 5]], drift: [-1, -2] },
+  { line: [[18, -17], [12, -15], [9, -8], [4, -10]], drift: [4, -7] },
+  { line: [[21, 5], [17, 7], [20, 13], [15, 18]], drift: [11, 7] },
 ];
-const hurtFragments = castFragments(301, 11, 2.64, 16, 33, -.08);
-const hurtBackFragments = castFragments(19, 4, .6, 13, 25, Math.PI);
+const hurtUp = makeSparks(301, 7, -Math.PI / 2, 1.34, 16, 28, 10);
+const hurtDown = makeSparks(19, 6, Math.PI / 2, 1.28, 15, 28, 9);
 
 function hurt(p, index) {
-  const recoil = Math.min(index * 1.7, 7);
-  drawFragments(p, index, hurtFragments, warm, recoil);
-  drawFragments(p, index, hurtBackFragments, warm, recoil);
-  if (index >= 6) return;
-  const expand = [1, 1.13, 1.16, 1.19, 1.24, 1.29][index];
-  for (const [i, crack] of cracks.entries()) {
-    if (index >= 4 && (i + index) % 3 === 0) continue;
-    const project = ([x, y]) => [x * expand + recoil, y * expand];
-    const points = crack.map(project);
-    const arm = index < 3 ? points : points.slice(0, 3);
-    if (index < 3) {
-      p.polyline(arm.map(([x, y]) => [x, y + 1]), warm[index < 2 ? 1 : 0]);
-      p.polyline(arm.map(([x, y]) => [x + 1, y]), warm[index < 2 ? 2 : 1]);
+  if (index < 7) {
+    const recoil = ease.outQuad(index / 7);
+    const alpha = [1, 1, .81, .59, .41, .23, .13][index];
+    p.glow(0, 0, 20, body[2], alpha * .23);
+    for (const [arm, { line, drift }] of breaks.entries()) {
+      const points = line.map(([x, y], i) => [
+        x + drift[0] * recoil + (i % 2 ? index % 2 * 2 : 0),
+        y + drift[1] * recoil,
+      ]);
+      const hot = index < 2 && arm < 5;
+      const stroke = index < 3 && arm < 4 ? 3 : index < 5 && arm < 4 ? 1.6 : 1;
+      if (index < 2) channel(p, points, body, alpha, stroke, hot);
+      else {
+        channel(p, points.slice(0, index < 5 ? 3 : 2), body, alpha, stroke, hot);
+        if (index < 5 && points.length >= 5) {
+          channel(p, points.slice(-2), body, alpha * .71, 1, false);
+        }
+      }
     }
-    p.polyline(arm, warm[[4, 4, 3, 3, 2, 1][index]]);
-    if (index < 2) {
-      const [x, y] = crack[2];
-      const fork = [[x, y], [x * 1.04, y + (y < 0 ? -6 : 6)], [x * 1.18 + 2, y + (y < 0 ? -12 : 11)]];
-      p.polyline(fork.map(project), warm[2]);
-      const [[x0, y0], [x1, y1]] = points.slice(3);
-      p.beam(x0, y0, x1, y1, 3.5 - index * .5, warm[3]);
-      p.polyline(points.slice(1), warm[5]);
+    if (index === 0) {
+      p.line(-4, -1, 3, 1, body[4]);
+      p.line(-1, -3, 1, 3, body[4]);
+      p.px(0, 0, body[5]);
     }
   }
-  if (index < 3) {
-    const scale = [1, 1.21, .88][index];
-    const burst = [[-11, -7], [-5, -5], [-4, -13], [2, -6], [10, -13], [7, -3],
-      [13, 1], [6, 3], [10, 9], [2, 6], [-2, 12], [-5, 6], [-11, 7], [-7, 1]];
-    p.poly(burst.map(([x, y]) => [x * scale + recoil, y * scale]), warm[2]);
-    p.poly(burst.map(([x, y]) => [x * scale * .72 + recoil, y * scale * .72]), warm[index ? 4 : 5]);
-    p.poly([[-5 + recoil, 0], [recoil, -3], [6 + recoil, -1], [1 + recoil, 4]], warm[5]);
-  }
-  p.glow(recoil, 0, 28, warm[3], [.55, .38, .23, .12, .06, .025][index]);
+  drawSparks(p, index, hurtUp, body);
+  drawSparks(p, index, hurtDown, body);
 }
 
 function bake(name, count, draw) {

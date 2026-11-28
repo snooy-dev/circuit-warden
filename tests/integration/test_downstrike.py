@@ -57,7 +57,10 @@ class DownstrikeTests(unittest.TestCase):
             body, trail = draw.call_args_list
             self.assertIs(body.args[0], actor.clips['downstrike'].frames[1])
             self.assertIs(trail.args[0], actor.clips['down_fx'].frames[1])
-            self.assertEqual(body.args[1:], trail.args[1:])
+            self.assertEqual(body.args[1:3], trail.args[1:3])
+            self.assertEqual(body.args[0].pivot, trail.args[0].pivot)
+            self.assertEqual((body.args[3], trail.args[3]), ((256, 224), (512, 448)))
+            self.assertEqual(body.args[4], trail.args[4])
             self.assertTrue(body.kwargs['flip_x'] and trail.kwargs['flip_x'])
         self.assertFalse(actor.air_dash_used)
         self.assertEqual((actor.hp, high.hp, low.hp), (actor.MAX_HP, 2, 3))

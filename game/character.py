@@ -125,7 +125,8 @@ def load_clips(images):
             clips[name] = clip
             if name in ATTACK_FX:
                 fx = ATTACK_FX[name]
-                clips[f'{fx}_fx'] = _load_clip(images, dict(animation, file=f'{fx}.png'), WARDEN_FX)
+                effect = dict(animation, file=f'{fx}.png', frameSize=(512, 448), pivot=(256, 272))
+                clips[f'{fx}_fx'] = _load_clip(images, effect, WARDEN_FX)
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise ValueError(f'애니메이션 설정 오류: {path} ({name}): {error}') from error
 
@@ -955,7 +956,9 @@ class Character(GameObject):
         draw_sprite(frame, transform, position, size, opacity, flip_x=flip_x)
         overlay = self.attack_overlays.get(frame)
         if overlay is not None:
-            draw_sprite(overlay, transform, position, size, opacity, flip_x=flip_x)
+            fx_width, fx_height = overlay.rect[2:]
+            draw_sprite(overlay, transform, position,
+                        (fx_width * DISPLAY_SCALE, fx_height * DISPLAY_SCALE), opacity, flip_x=flip_x)
 
     def render_items(self):
         return (RenderItem(self._draw, opacity=self.spawn_opacity),)
