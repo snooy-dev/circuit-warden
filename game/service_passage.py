@@ -37,7 +37,9 @@ class Mouth:
         return player.grounded and abs(player.y - self.feet) <= 10 and abs(player.x - self.x) <= 74
 
     def land(self, player):
-        player.arrive_at_charge((self.edge-self.side*42, self.feet+BODY_HEIGHT/2))
+        # 출발 때 닿았던 몸의 앞면과 도착 통로의 끝을 맞춘다.
+        inset = player.body.bounds[2] if self.side > 0 else -player.body.bounds[0]
+        player.arrive_at_charge((self.edge-self.side*inset, self.feet+BODY_HEIGHT/2))
         player.facing = -self.side
 
 
@@ -52,6 +54,7 @@ class ServiceRun:
     induction: bool = False
     buffer: bool = False
     held: set = field(default_factory=set)
+    screen_feet_y: float | None = None
 
     def leave(self, player):
         self.hp, self.induction = player.hp, player.induction_jump

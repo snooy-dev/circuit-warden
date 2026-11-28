@@ -230,6 +230,105 @@ class RegionSceneTests(unittest.TestCase):
                                 scene.update(1/60)
                             self.assertEqual(level.layout.room_id, mouth.destination)
 
+    def test_room_crossing_preserves_screen_feet_and_meets_the_entry_edge(self):
+        scene = self.open_scene(RegionScene('storage'))
+        scene.level.layout.opened.update(('storage', 'cooling'))
+        scene.level.layout.completed = True
+        for viewport in ((0, 0, 1280, 720), (30, 20, 800, 600)):
+            self.app.viewport = viewport
+            for rooms in REGIONS.values():
+                for room_id in rooms:
+                    scene.level.enter_room(room_id)
+                    for mouth in tuple(scene.level.layout.mouths):
+                        if mouth.destination in ('END', 'power-output'):
+                            continue
+                        with self.subTest(room=room_id, destination=mouth.destination, viewport=viewport):
+                            scene.level.enter_room(room_id)
+                            actor = scene.character
+                            mouth.land(actor)
+                            scene.active_room = None
+                            scene._follow_camera(0, actor.x)
+                            before = scene.transform.point(actor.x, actor.y)[1]
+                            scene._use_passage(mouth.destination, interact=False)
+                            scene._follow_camera(1/60, actor.x)
+                            after = scene.transform.point(actor.x, actor.y)[1]
+                            back = next(m for m in scene.level.layout.mouths if m.destination == room_id)
+                            self.assertAlmostEqual(before, after)
+                            self.assertAlmostEqual(back.distance_to_edge(actor), 0)
+                            self.assertTrue(actor.grounded and actor.can_place_center(actor.center))
+                            # 다음 프레임에도 방의 카메라 한계로 즉시 재고정하지 않는다.
+                            old_y = scene.camera_center[1]
+                            scene._follow_camera(1/60, actor.x)
+                            self.assertLess(abs(scene.camera_center[1]-old_y), 45)
+
+    def test_scene_crossing_preserves_normalized_screen_feet(self):
+        self.app.viewport = (30, 20, 800, 600)
+        def screen_feet(scene):
+            return (scene.transform.point(scene.character.x, scene.character.y)[1]-20)/600
+
+        power = self.open_scene(CharacterScene(power_supply=True))
+        power.level.finish_power_entry()
+        power.level.layout.power_restored = True
+        power.level.layout.defeat_boss()
+        power.level.layout.reached_output = True
+        for dest in ('standby', 'S01'):
+            with self.subTest(destination=dest):
+                source = next(m for m in power_mouths(power.level.layout) if m.destination == dest)
+                source.land(power.character)
+                power.active_room = None
+                power._follow_camera(0, power.character.x)
+                expected = screen_feet(power)
+                power.leaving = False
+                power._service_transfer(dest)
+                target = self.open_scene(self.app.change_scene.call_args.args[0])
+                actual = screen_feet(target)
+                self.assertAlmostEqual(expected, actual)
+                self.assertTrue(target.character.grounded)
+                if dest == 'S01':
+                    back = next(m for m in target.level.layout.mouths if m.destination == 'power-output')
+                    back.land(target.character)
+                    target._use_passage('power-output', interact=False)
+                else:
+                    standby_mouth().land(target.character)
+                    target._service_transfer('power-intake')
+                expected = target.service_run.screen_feet_y
+                returned = self.open_scene(self.app.change_scene.call_args.args[0])
+                actual = screen_feet(returned)
+                self.assertAlmostEqual(expected, actual)
+                self.assertTrue(returned.character.grounded)
+
+    def test_continuous_power_room_cut_does_not_snap_camera(self):
+        scene = self.open_scene(CharacterScene(power_supply=True))
+        scene.level.finish_power_entry()
+        layout = scene.level.layout
+        checked = 0
+        for first, second, _, _, _, axis in layout.passages:
+            l, b, r, t = layout.passage_bounds[first, second]
+            coordinate = 0 if axis == 'v' else 1
+            low_room, high_room = sorted((first, second), key=lambda key: layout.rooms[key][coordinate])
+            low_edge, high_edge = (l,r) if axis == 'v' else (b,t)
+            for previous, destination, edge, direction in ((low_room,high_room,high_edge,1),
+                                                            (high_room,low_room,low_edge,-1)):
+                with self.subTest(source=previous, destination=destination):
+                    actor = scene.character
+                    actor.x, actor.y = ((edge-direction,b) if axis == 'v' else
+                                        ((l+r)/2,edge-direction-BODY_HEIGHT/2))
+                    layout._last_room = previous
+                    scene.active_room = None
+                    scene._follow_camera(0, actor.x)
+                    camera = scene.camera_center
+                    old_x = actor.x
+                    if axis == 'v':
+                        actor.x += 2*direction
+                    else:
+                        actor.y += 2*direction
+                    scene._follow_camera(0, old_x)
+                    self.assertEqual(scene.active_room, destination)
+                    self.assertLessEqual(abs(scene.camera_center[0]-camera[0]), 2.01)
+                    self.assertLessEqual(abs(scene.camera_center[1]-camera[1]), 2.01)
+                    checked += 1
+        self.assertEqual(checked, 2*len(layout.passages))
+
     def test_standby_internal_divisions_keep_the_same_floor_and_player(self):
         scene = self.open_scene(CharacterScene())
         layout = next(obj for obj in scene.level.objects if isinstance(obj, TrainingMap))

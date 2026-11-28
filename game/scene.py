@@ -612,6 +612,23 @@ class CharacterScene(LevelScene):
                 self.opening = PowerOpening(self.level, DEFAULT_SIZE)
         self.character.view_bounds = self.transform.bounds
         self._set_title()
+        self._restore_passage_camera()
+
+    def _remember_passage_camera(self):
+        transform = self.transform
+        if not transform.valid:
+            self.service_run.screen_feet_y = None
+            return
+        _, y = transform.point(self.character.x, self.character.y)
+        _, top, _, height = transform.viewport
+        self.service_run.screen_feet_y = (y-top)/height
+
+    def _restore_passage_camera(self):
+        fraction = self.service_run.screen_feet_y
+        if self.service_entry and fraction is not None:
+            self.camera_center = (self.camera_center[0],
+                                  self.character.y+(fraction-.5)*self.view_height)
+            self.character.view_bounds = self.transform.bounds
 
     def _restore_service_entry(self):
         if self.level.power_supply:
@@ -720,7 +737,8 @@ class CharacterScene(LevelScene):
         if self.level.power_supply and self.level.layout.check_output(self.character):
             self._set_title()
         self._check_service_crossing()
-        self._follow_camera(dt, previous_x)
+        if not self.leaving:
+            self._follow_camera(dt, previous_x)
         self.character.view_bounds = self.transform.bounds
 
     def _check_service_crossing(self):
@@ -747,6 +765,7 @@ class CharacterScene(LevelScene):
             run.enemy_hp = tuple(enemy.hp for enemy in self.level.enemies)
             run.buffer = layout.buffer_cell
         run.leave(self.character)
+        self._remember_passage_camera()
         if destination == 'S01':
             from .region_scene import RegionScene
             scene = RegionScene('storage', hp=run.hp, induction_jump=run.induction, buffer_cell=run.buffer, run=run)
@@ -764,6 +783,7 @@ class CharacterScene(LevelScene):
         player = self.character
         left, bottom, right, top = self.level.world_bounds
         cut = False
+        initial = self.active_room is None
         if self.level.power_supply:
             layout = self.level.layout
             room = layout._visible_room()
@@ -775,7 +795,8 @@ class CharacterScene(LevelScene):
         view_half_width = self.view_height * width / height / 2
         half_width = min(view_half_width, (right - left) / 2)
         low, high = left + half_width, right - half_width
-        camera_x = min(max(self.camera_center[0], low), high)
+        camera_x = (self.camera_center[0] if self.level.power_supply
+                    else min(max(self.camera_center[0], low), high))
         target_x = min(max(player.x, low), high)
         if not cut and target_x != camera_x and abs(player.x - previous_x) <= CONTACT_EPSILON:
             direction = player.move_direction or (1 if target_x > camera_x else -1)
@@ -783,23 +804,24 @@ class CharacterScene(LevelScene):
             if contact is not None and contact <= CONTACT_EPSILON:
                 target_x = camera_x
         follow = -expm1(-dt / CAMERA_FOLLOW_SECONDS)
-        camera_x = target_x if cut else camera_x + (target_x - camera_x) * follow
+        camera_x = target_x if cut and initial else camera_x + (target_x - camera_x) * follow
         camera_y = self.camera_center[1]
         if self.level.power_supply:
             half_height = min(self.view_height / 2, (top - bottom) / 2)
             low, high = bottom + half_height, top - half_height
-            camera_y = min(max(camera_y, low), high)
             target_y = player.center[1]
             if room == layout.start_room:
                 intake_y = layout.player_start[1]
                 target_y = max(layout.start_camera_y, player.y) + min(0, player.y - intake_y)
             target_y = min(max(target_y, low), high)
-            camera_y = target_y if cut else camera_y + (target_y - camera_y) * follow
+            camera_y = target_y if cut and initial else camera_y + (target_y - camera_y) * follow
             # 방의 기존 구도를 유지하다가 통로 끝이나 빠른 낙하에서만 배우의 윤곽을 따라간다.
             body_left, feet, body_right, head = player.hurt_box
             margin = 24
             camera_x = min(max(camera_x, body_right+margin-view_half_width), body_left-margin+view_half_width)
             camera_y = min(max(camera_y, head+margin-self.view_height/2), feet-margin+self.view_height/2)
+        else:
+            camera_y += (0-camera_y)*follow
         self.camera_center = (camera_x, camera_y)
 
 

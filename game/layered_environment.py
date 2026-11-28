@@ -134,6 +134,13 @@ class LayeredEnvironment:
         room = self.rooms[key]
         l, b, r, t = room
         origin = ((l+r)/2, (b+t)/2)
+        if layer == 'terrain' and self.region != 'power':
+            # 전환 카메라가 입구 높이를 유지하는 동안 케이스 바깥이 비치지 않는다.
+            vl, vb, vr, vt = transform.bounds
+            if vb < b:
+                draw_rect(transform, (vl,vb,vr,b), (17,21,24), opacity)
+            if vt > t:
+                draw_rect(transform, (vl,t,vr,vt), (17,21,24), opacity)
         if layer == 'far':
             # 대기전원 회로의 세 구간은 카메라 컷 없이 같은 배경을 지난다.
             if self.region == 'training':

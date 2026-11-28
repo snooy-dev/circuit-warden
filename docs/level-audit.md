@@ -116,3 +116,18 @@ Valve의 제작 자료는 재질 세부보다 실루엣·명도·시각적 우�
 S08의 별도 검사는 게임 Python의 표준입력으로 실행했다. 실제 Character에 1/60초 A/D+Space를 넣어 `(240,126)→(376.8,265)`, `(505,265)→(657.8,374)`, `(925,374)→(1129.8,329)`, `(1370,199)→(1229.2,329)`, `(1125,329)→(944.2,374)`, `(695,374)→(474.2,265)` 착지를 확인했다. 각각 출발점을 정한 여섯 구간 검사이며 한 번의 연속 주행은 아니다.
 
 좌표 목록의 `bounds/solids/deposits/charge_centers/enemies/world_center`는 월드 좌표다. 전원 장치의 `definition`은 지도 원본 정의이며 좌상단 기준 좌표를 포함하므로 그리기에는 별도 `world_center`를 사용한다. `service_mouths`는 동적으로 추가되는 구역 사이 통로를, `closed_shutters`는 초기 잠금 상태를 포함한다. 전원 내부 25통로는 각 방의 `passages`에 양쪽 방향으로 기록한다.
+
+## 레벨 전환 위치 수정
+
+2026-11-28 사용자 피드백에 따라 플레이어의 전환 위치를 수정했다. 주 변환부는 방 소속이 바뀔 때 카메라를 새 방 중심과 경계에 즉시 고정해 플레이어가 화면에서 튀었다. 후반 방과 별도 장면은 서로 다른 입구 높이에 배치하면서 화면 높이를 보존하지 않았고, 몸체와 통로 경계에도 고정 18단위의 여백이 생겼다.
+
+주 변환부에서는 플레이어 월드 좌표를 유지하며 카메라가 새 목표로 부드럽게 이동한다. 후반 방은 도착 바닥에 접지시키면서 카메라에 같은 높이 차이를 적용한다. 별도 장면 사이에는 viewport에 대한 발 높이 비율을 전달한다. 도착 몸체는 출입구 경계에 맞추며, 카메라가 입구 높이를 유지하는 동안 드러나는 방 위·아래는 불투명 케이스 몸체로 채운다.
+
+- 자동 검사: 아래 명령의 관련 검사 15개 통과. 주 변환부 25통로의 좌우·상하 양방향 50건, 후반 38방향을 두 viewport에서 76건, 대기전원↔주 변환부↔출력부 장면 교체 네 방향의 발 높이·착지·입구 경계를 검사했다. 기존 셔터·도착 보호·점프 진입·카메라 벽 접촉도 통과했다.
+- 실제 SDL 키 입력: `.\.venv\Scripts\python.exe -B tmp/transition-native.py`로 S01→S02, C03→C04, C04→C03을 걸어서 통과했다. 전환 직전/직후 화면상 발 높이는 각각 565/565px, 285/285px, 526/526px이며 모두 접지했다. 시작 위치만 검사 코드가 배치했다. 직전·직후·0.6초 뒤 화면을 관찰했다.
+- 실제 연속 월드: `.\.venv\Scripts\python.exe -B tmp/transition-power-native.py`로 intake→rift를 걸어서 통과했다. 발의 월드 높이 168을 유지했고 카메라는 지수 보간식과 일치했다. 초기 검사 스크립트의 프레임당 45단위 고정 한계는 실제 dt에 따라 달라지는 정상 보간에도 실패해, 보간식 자체와 비교하도록 바로잡았다.
+- 화면 근거: 로컬 `tmp/transition-native/`의 전환별 before/after/settled PNG와 `contact-sheet.jpg`. 자동 검사·실제 창 관찰을 수행했으며 사용자 직접 조작감 평가는 아직 받지 않았다. 관련 없는 전투·에셋 전체 회귀는 실행하지 않았다.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest tests.integration.test_region_scene tests.integration.test_character_scene.CharacterSceneTests.test_camera_lags_motion_freezes_at_walls_and_resets_with_player tests.integration.test_character_scene.CharacterSceneTests.test_camera_freezes_at_low_wall_inside_world_bounds
+```

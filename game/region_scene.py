@@ -223,6 +223,7 @@ class RegionScene(CharacterScene):
         self.level.mode.cursor_to_world = self.cursor_to_world
         self.opening = self._pixel_target = self._pixel_size = None
         self.active_room = None
+        self._entry_camera_y = None
         self.map_open = False
         self.service_run = run or ServiceRun()
         self.service_entry = 'power-output' if run is not None else None
@@ -239,6 +240,7 @@ class RegionScene(CharacterScene):
     def enter(self, engine):
         super().enter(engine)
         self._follow_camera(0, self.character.x)
+        self._restore_passage_camera()
         self.character.view_bounds = self.transform.bounds
 
     def _restore_service_entry(self):
@@ -260,10 +262,15 @@ class RegionScene(CharacterScene):
     def _use_passage(self, destination=None, *, interact=True):
         if self.leaving:
             return
-        if self.level.use_exit(destination, interact=interact) == 'power-output':
+        room, feet, camera_y = self.level.layout.room_id, self.character.y, self.camera_center[1]
+        result = self.level.use_exit(destination, interact=interact)
+        if self.level.layout.room_id != room:
+            self._entry_camera_y = camera_y+self.character.y-feet
+        if result == 'power-output':
             self.service_run.opened = set(self.level.layout.opened)
             self.service_run.completed = self.level.layout.completed
             self.service_run.leave(self.character)
+            self._remember_passage_camera()
             self.service_run.buffer = self.level.layout.buffer_cell
             # --area로 바로 시작한 경우에도 출력 단자에서 회송 통로를 쓸 수 있다.
             if not self.service_run.power:
@@ -294,7 +301,8 @@ class RegionScene(CharacterScene):
         ty = min(max(self.character.center[1], half_h), height - half_h)
         if layout.room_id != self.active_room:
             self.active_room = layout.room_id
-            self.camera_center = tx, ty
+            self.camera_center = tx, ty if self._entry_camera_y is None else self._entry_camera_y
+            self._entry_camera_y = None
             self._set_title()
         else:
             x, y = self.camera_center
