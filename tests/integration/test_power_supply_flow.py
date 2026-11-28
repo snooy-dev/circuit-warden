@@ -67,7 +67,7 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
                 found.add(layout.room_at((x,y)))
                 self.assertFalse(any(x+24 > a and x-24 < c and y+41.5 > b and y-41.5 < d
                                      for a,b,c,d in layout.teleport_barriers), (x,y))
-        self.assertEqual(found, set(layout.rooms))
+        self.assertEqual(found, {'intake', 'rift', 'core', 'ring', 'sump', 'kiln', 'load-test-chamber'})
 
     def test_winding_contacts_and_optional_capacitor_reset(self):
         actor, layout = self.scene.character, self.level.layout

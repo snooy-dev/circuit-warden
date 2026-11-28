@@ -7,6 +7,7 @@ from math import floor
 import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
+from game_framework import draw_rect
 
 from .character import BODY_HEIGHT
 
@@ -57,7 +58,7 @@ def _strips(left, right, image, height, ends):
     return ((left, l_end, 0, lead), (l_end, r_end, lead, image.w-tail), (r_end, right, image.w-tail, image.w))
 
 
-def _draw_face(image, transform, quads, opacity):
+def _draw_face(image, transform, quads, opacity, color=(255,255,255)):
     """반해상도에서도 공유 모서리가 붙도록 세 조각을 같은 텍스처 메시로 합성한다."""
     if not quads:
         return
@@ -65,7 +66,7 @@ def _draw_face(image, transform, quads, opacity):
     scale_x, scale_y = c_float(), c_float()
     pico.SDL_RenderGetScale(pico.renderer, byref(scale_x), byref(scale_y))
     sx, sy = scale_x.value, scale_y.value
-    color = pico.SDL_Color(255, 255, 255, round(opacity*255))
+    color = pico.SDL_Color(*color, round(opacity*255))
     for left, bottom, right, top, u0, u1, v in quads:
         x0, y0 = transform.point(left, top)
         x1, y1 = transform.point(right, bottom)
@@ -117,4 +118,17 @@ def draw_walk_section(bounds, section, image_named, transform, opacity, *, solid
             u0 = (sx0 + (l-a)*sample) / image.w
             u1 = (sx0 + (r-a)*sample) / image.w
             quads.append((l, low, r, top, u0, u1, (top-low)/height))
-    _draw_face(image, transform, quads, opacity)
+    color = (205,214,213) if section.asset == 'walk-fin' else (255,255,255)
+    _draw_face(image, transform, quads, opacity, color)
+
+
+def draw_mounts(bounds, transform, opacity):
+    """얇은 선반 뒤의 후판 체결 귀. 아랫길을 막는 전면 기둥으로 보이지 않게 짧게 둔다."""
+    l,b,r,t = bounds
+    if r-l < 70 or t-b > 65:
+        return
+    for x in (l+18,r-26):
+        draw_rect(transform, (x,b-24,x+8,t-5), (38,44,47), opacity)
+        draw_rect(transform, (x,b-24,x+2,t-5), (73,77,74), opacity)
+        draw_rect(transform, (x+2,b-20,x+6,b-16), (92,91,81), opacity)
+        draw_rect(transform, (x+8,b-10,x+18,b-5), (45,50,51), opacity)

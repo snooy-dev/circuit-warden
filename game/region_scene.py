@@ -6,6 +6,7 @@ import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
 from game_framework import Canvas, Collider, GameObject, ImageStore, Label, LevelScene, RenderItem, draw_image
+from game_framework.collision import blocking_contact
 
 from .character import Character, load_clips
 from .charge import ChargeArt
@@ -48,13 +49,17 @@ class RegionMap(GameObject):
         self.set_colliders()
 
     def set_colliders(self):
-        bounds = list(self.room.terrain)
+        shutters = []
         for m in self.mouths:
-            gate = self.gate(m.destination)
-            if gate and gate not in self.opened:
+            if self.locked(self.gate(m.destination)):
                 l, r = sorted((m.x+32*m.side, m.x+44*m.side))
-                bounds.append((l,m.feet,r,m.feet+126))
-        self.colliders = tuple(Collider(rect, 'terrain', blocks={'player'}) for rect in bounds)
+                shutters.append((l,m.feet,r,m.feet+126))
+        self.closed_shutters = tuple(shutters)
+        self.colliders = tuple(Collider(rect, 'terrain', blocks={'player'})
+                               for rect in (*self.room.terrain, *shutters))
+
+    def update(self, dt):
+        self.scenery.update(dt)
 
     def room_at(self, position, from_room=None):
         x, y = position
@@ -65,7 +70,10 @@ class RegionMap(GameObject):
         return self.room_id
 
     def blocks_teleport(self, player, x, y):
-        return self.room_at((x, y)) is None
+        cx, cy = player.center
+        return self.room_at((x, y)) is None or any(
+            blocking_contact(player.hurt_box, rect, (x-cx, y-cy)) is not None
+            for rect in self.closed_shutters)
 
     def gate(self, destination):
         # 잠금·지름길은 같은 서비스 레버 상태를 공유한다.
@@ -74,7 +82,14 @@ class RegionMap(GameObject):
             return 'storage'
         if pair in ({'C02', 'C06'}, {'C06', 'C07'}):
             return 'cooling'
+        if pair == {'C01', 'C08'}:
+            return 'exhaust-return'
         return None
+
+    def locked(self, gate):
+        if gate == 'exhaust-return':
+            return not self.completed
+        return gate is not None and gate not in self.opened
 
     def service_side(self, destination):
         return (self.room_id, destination) in (('S05', 'S06'), ('C06', 'C02'), ('C06', 'C07'))
@@ -86,11 +101,13 @@ class RegionMap(GameObject):
 
     def hint(self, destination):
         gate = self.gate(destination)
-        if gate and gate not in self.opened:
+        if self.locked(gate):
+            if gate == 'exhaust-return':
+                return '배기 루버에서 열리는 정비 통로'
             device = '출력부 정비 걸쇠' if gate == 'storage' else '배기 셔터'
             return f'W  {device} 열기' if self.service_side(destination) else f'{device} 잠김'
         if destination == 'END':
-            return '배기구 도달' if self.completed else '배기구'
+            return '배기구 도달 · 방열판 입구 귀환로 열림' if self.completed else '배기구'
         if destination == 'power-output':
             return '←  DC 출력 단자'
         name = REGIONS[region_of(destination)][destination].name
@@ -102,7 +119,7 @@ class RegionMap(GameObject):
         width, height = image.w // 2, image.h
         for mouth in self.mouths:
             gate = self.gate(mouth.destination)
-            locked = gate is not None and gate not in self.opened
+            locked = self.locked(gate)
             if locked:
                 panel_width = 126*self.shutter.w/self.shutter.h
                 l,r = sorted((mouth.x+32*mouth.side, mouth.x+(32+panel_width)*mouth.side))
@@ -170,7 +187,7 @@ class RegionLevel(GameplayLevel):
         if dest is None or self.mode.teleport_link is not None or not self.player.hp:
             return
         gate = layout.gate(dest)
-        if gate and gate not in layout.opened:
+        if layout.locked(gate):
             if interact and layout.service_side(dest):
                 layout.opened.add(gate)
                 layout.set_colliders()
@@ -179,6 +196,7 @@ class RegionLevel(GameplayLevel):
             return
         if dest == 'END':
             layout.completed = True
+            layout.set_colliders()
             self.arrival = next(m for m in layout.mouths if m.destination == dest)
         elif dest == 'power-output':
             return dest
@@ -226,8 +244,8 @@ class RegionScene(CharacterScene):
     def _restore_service_entry(self):
         self.level.enter_room('S01', self.service_entry)
         self.level.layout.opened.update(self.service_run.opened)
-        self.level.layout.set_colliders()
         self.level.layout.completed = self.service_run.completed
+        self.level.layout.set_colliders()
         self.service_run.restore_player(self.character)
 
     def handle_event(self, event):

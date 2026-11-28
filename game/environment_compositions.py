@@ -15,7 +15,7 @@ COVERS = {
     ('cooling', 'C03'): (-.09, .45, 96), ('cooling', 'C04'): (.66, 1.14, 96),
     ('cooling', 'C05'): (-.12, .60, 122), ('cooling', 'C06'): (.63, 1.14, 76),
     ('cooling', 'C08'): (.58, 1.16, 105),
-    ('training', 'left'): (-.12, .48, 104), ('training', 'center'): (.69, 1.05, 100),
+    ('training', 'left'): (-.12, .48, 26), ('training', 'center'): (.69, 1.05, 100),
     ('training', 'right'): (.69, 1.16, 98),
 }
 
@@ -127,7 +127,7 @@ COMPOSITIONS = {
     ('power', 'output-terminal'): Bay('atx-socket', 'harness-guide', 800, .58, ('shroud-return', .93, 1.04, 94), -45, 'far-harness'),
 
     # 대기전원 회로의 기동 저항, 소형 변압기와 피드백, 대기전원 출력선.
-    ('training', 'left'): Bay('start-resistor', 'optocoupler', 850, .49, ('folded-rail', .13, .95, 175), lift=152),
+    ('training', 'left'): Bay('start-resistor', 'optocoupler', 850, .36, ('folded-rail', .13, .95, 105), lift=430),
     ('training', 'center'): Bay('standby-transformer', 'optocoupler', 730, .40, ('insulation-flange', .83, .83, 159), lift=140),
     ('training', 'right'): Bay('standby-leads', 'optocoupler', 870, .51, ('insulation-flange', .89, .92, 174), lift=142),
 

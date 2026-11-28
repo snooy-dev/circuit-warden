@@ -65,7 +65,10 @@ class RegionSceneTests(unittest.TestCase):
         for dest in ('S02', 'S03', 'S04', 'S05'):
             use(dest)
         use('S06', 'S05')
-        for dest in ('S06', 'S07', 'S08', 'C01', 'S08', 'C01', 'C02'):
+        for dest in ('S06', 'S07', 'S08', 'C01'):
+            use(dest)
+        use('C08', 'C01')
+        for dest in ('S08', 'C01', 'C02'):
             use(dest)
         use('C06', 'C02')
         for dest in ('C03', 'C04', 'C06'):
@@ -73,8 +76,11 @@ class RegionSceneTests(unittest.TestCase):
         use('C07', 'C06')
         for dest in ('C02', 'C03', 'C05', 'C06', 'C07', 'C08'):
             use(dest)
+        use('C01', 'C08')
         use('END', 'C08')
         self.assertTrue(layout.completed and scene.character.induction_jump and layout.buffer_cell)
+        use('C01')
+        use('C08')
         self.assertEqual(scene.character.hp, 3)
         self.key(scene, pico.SDLK_r)
         self.assertEqual(layout.room_id, 'S01')
@@ -191,9 +197,9 @@ class RegionSceneTests(unittest.TestCase):
                 level.enter_room(room_id)
                 for mouth in level.layout.mouths:
                     with self.subTest(room=room_id, destination=mouth.destination):
+                        level.layout.completed = mouth.destination != 'END'
                         level.enter_room(room_id)
                         scene.leaving = False
-                        level.layout.completed = False
                         wall = level.layout.room.size[0] if mouth.side > 0 else 0
                         self.assertEqual(mouth.edge, wall)
                         actor.pressed.clear()
@@ -204,7 +210,9 @@ class RegionSceneTests(unittest.TestCase):
                         self.assertTrue(actor.grounded)
                         scene._check_service_crossing()
                         self.assertEqual(level.layout.room_id, room_id)
-                        self.assertFalse(scene.leaving or level.layout.completed)
+                        self.assertFalse(scene.leaving)
+                        if mouth.destination == 'END':
+                            self.assertFalse(level.layout.completed)
 
                         self.walk_into(scene, mouth)
                         if mouth.destination == 'END':
@@ -323,3 +331,20 @@ class RegionSceneTests(unittest.TestCase):
                     self.assertEqual(bool(level.layout.opened), service)
                     self.walk_into(scene, mouth)
                     self.assertEqual(level.layout.room_id, destination if service else source)
+
+    def test_charge_cannot_cross_a_closed_service_shutter(self):
+        scene = self.open_scene(RegionScene('cooling'))
+        level, actor = scene.level, scene.character
+        level.enter_room('C02')
+        mouth = next(m for m in level.layout.mouths if m.destination == 'C06')
+        actor.x, actor.y = mouth.x-34, mouth.feet
+        scene._follow_camera(0, actor.x)
+        actor.view_bounds = scene.transform.bounds
+        target = mouth.x+70, actor.center[1]
+        self.assertTrue(actor.can_place_center(target))
+        level.cast_charge(target)
+        self.assertIsNone(level.skill_charge)
+        level.layout.opened.add('cooling')
+        level.layout.set_colliders()
+        level.cast_charge(target)
+        self.assertEqual(level.skill_charge.position, target)

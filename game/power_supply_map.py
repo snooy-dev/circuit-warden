@@ -164,6 +164,7 @@ class PowerSupplyMap(GameObject):
         return room
 
     def update(self, dt):
+        self.scenery.update(dt)
         self.notice_time = max(0, self.notice_time - dt)
         self.rotor_angle = (self.rotor_angle + self.rotor_speed * dt) % 360
 

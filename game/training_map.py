@@ -42,3 +42,7 @@ class TrainingMap(GameObject):
 
     def render_items(self):
         return self.art
+
+    def update(self, dt):
+        if self.art:
+            self.scenery.update(dt)

@@ -184,7 +184,8 @@ class PassageArt(GameObject):
     def draw_shadow(self, transform, opacity):
         dark = self.shadow
         if dark:
-            draw_rect(transform, transform.bounds, (6,9,14), opacity*dark*.64)
+            # 통로 자체의 그림자는 유지하되 화면 전체가 꺼져 착지면을 잃지 않게 한다.
+            draw_rect(transform, transform.bounds, (6,9,14), opacity*dark*.28)
 
     def render_items(self):
         return (RenderItem(self.draw_shell, draw_order=-4), RenderItem(self.draw, draw_order=-4),

@@ -11,10 +11,11 @@ from engine.rendering.drawing import _sdl
 from game_framework import RenderItem, draw_image, draw_rect
 
 from .environment_carriers import MOUNTED_BAYS, draw_carriers
+from .environment_atmosphere import airborne, distant, tinted
 from .environment_compositions import COMPOSITIONS, COVERS, HANGERS, walk_section_for
 from .environment_dust import deposits, draw_dust
 from .environment_edges import draw_sections, grounded_solids
-from .environment_platforms import draw_walk_section
+from .environment_platforms import draw_mounts, draw_walk_section
 
 
 ART_ROOT = Path(__file__).resolve().parents[1] / 'assets/levels/layered'
@@ -102,6 +103,7 @@ class LayeredEnvironment:
         self.shade = images.load(ART_ROOT / 'ambient-shade.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.shade.texture, pico.SDL_ScaleModeLinear))
         self.visible_layers = set(DEPTH)
+        self.elapsed = 0.
         self.items = tuple(RenderItem(partial(self._draw, layer), order)
                            for layer, order in ORDER.items())
         self.compositions = {key: COMPOSITIONS[region, key] for key in rooms}
@@ -112,6 +114,9 @@ class LayeredEnvironment:
             self.image(bay.front[0])
             for section in (bay.section, bay.adjacent):
                 self.image(section)
+
+    def update(self, dt):
+        self.elapsed += dt
 
     def image(self, name):
         if name not in self.textures:
@@ -141,23 +146,25 @@ class LayeredEnvironment:
             height = view[3] - view[1] + (t-b)*DEPTH[layer]
             scale = max(width/image.w, height/image.h)
             bounds = centered(*origin, image.w*scale, image.h*scale)
-            draw_image(image, transform, parallax_bounds(bounds, transform.center, origin, layer), opacity)
+            distant(image, transform, parallax_bounds(bounds, transform.center, origin, layer), opacity)
         elif layer == 'terrain' and (self.region, key) == ('cooling', 'C03'):
             solids = self.terrain()
             base = grounded_solids(solids, b)
             # 냉각핀 뿌리와 열확산판은 한 압출물이다. 충돌 상자 사이를 지나는 홈도 이어진다.
             body = (l, b, r, max(rect[3] for rect in base))
-            draw_image(self.image('gorge-extrusion'), transform, body, opacity)
+            self._draw_fin_bank(base, body, transform, opacity)
             for bounds in solids:
                 if bounds not in base and intersects(bounds, transform.bounds):
-                    draw_image(self.image('gorge-guide'), transform, bounds, opacity)
+                    draw_walk_section(bounds, walk_section_for('cooling','C02',bounds,room),
+                                      self.image, transform, opacity, solids=solids)
             self._draw_deposits(key, solids, (), transform, opacity)
         elif layer == 'terrain':
             draw_carriers(self.region, key, room, self.image, transform, opacity)
             if (self.region, key) in MOUNTED_BAYS:
                 mounted = self.bay_bounds(key)
                 if intersects(mounted, transform.bounds):
-                    draw_image(self.image(self.compositions[key].section), transform, mounted, opacity)
+                    color = (207,215,213) if key in ('kiln','C06') else (236,238,232)
+                    tinted(self.image(self.compositions[key].section), transform, mounted, opacity, color)
             if key in self.openings:
                 self._draw_case(key, transform, opacity)
             colliders = self.terrain() if callable(self.terrain) else self.terrain
@@ -188,7 +195,7 @@ class LayeredEnvironment:
                     section = walk_section_for(self.region, key, bounds, room)
                     skin = (left, max(bottom, top-section.height), right, top) if fixed else bounds
                     if min(skin[1], top-section.height) < view_t:
-                        walk_faces.append((skin, section))
+                        walk_faces.append((skin, section, not fixed))
                 elif intersects(bounds, transform.bounds):
                     if fixed and horizontal:
                         cap = min(19, top-bottom)
@@ -199,7 +206,9 @@ class LayeredEnvironment:
             draw_sections(solids, room, self.image, transform, opacity,
                           rim=self.platform_faces.get(key, ()), footprint=self.platform_footprints.get(key, ()),
                           doorways=doorways, region=self.region)
-            for bounds, section in walk_faces:
+            for bounds, section, suspended in walk_faces:
+                if suspended and bounds[2]-bounds[0] < 480:
+                    draw_mounts(bounds, transform, opacity)
                 draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids, doorways=doorways)
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
@@ -213,6 +222,28 @@ class LayeredEnvironment:
                     self._draw_front(room_key, transform, opacity)
             if layer == 'mid':
                 self._draw_shade(key, transform, opacity)
+                airborne(self.region, key, room, transform, self.elapsed, opacity)
+
+    def _draw_fin_bank(self, solids, body, transform, opacity):
+        # 같은 구역의 무광 압출핀을 사용한다. 다른 광원·사진 질감의 협곡 원화를 대체한다.
+        l, b, r, _ = body
+        foot = min(rect[3] for rect in solids)
+        draw_rect(transform, (l,b,r,foot), (38,47,53), opacity)
+        for left, bottom, right, top in solids:
+            if top <= foot:
+                continue
+            draw_rect(transform, (left,foot,right,top), (36,44,50), opacity)
+            count = max(1, round((right-left)/48))
+            width = (right-left)/count
+            for i in range(count):
+                x = left+i*width
+                # 원본의 첫 핀과 그 옆의 홈만 반복하고, 뿌리는 공통 열확산판 안에 묻는다.
+                tinted(self.image('sink'), transform, (x,foot-5,x+width,top), opacity,
+                       (220,223,220), source=(60,8,47,180))
+            draw_walk_section((left,top-12,right,top), walk_section_for('cooling','C02',
+                              (left,top-12,right,top), self.rooms['C03']),
+                              self.image, transform, opacity, solids=solids)
+        self._tiles(self.image('terrain'), (l,foot-18,r,foot), 255, 18, transform, opacity)
 
     def _draw_deposits(self, key, solids, ceilings, transform, opacity):
         layout = deposits(self.region, key, self.rooms[key], solids, tuple(ceilings),
@@ -290,7 +321,7 @@ class LayeredEnvironment:
             bounds = (x-width/2, y-width*fixture.h/fixture.w, x+width/2, y)
             bounds = parallax_bounds(bounds, transform.center, origin, 'mid')
             if intersects(bounds, transform.bounds):
-                draw_image(fixture, transform, bounds, opacity)
+                tinted(fixture, transform, bounds, opacity, (199,202,199))
         # 중경 PCB의 가장자리만 이어 준다. 플레이 지형과의 접점은 terrain 패스가 그린다.
         bed = self.image('bay-bed')
         if self.region == 'training':
@@ -311,7 +342,7 @@ class LayeredEnvironment:
             x = right-12 if bay.center < .5 else left-width+12
             bounds = (x, base, x+width, base+width*adjacent.h/adjacent.w)
             if intersects(bounds, transform.bounds):
-                draw_image(adjacent, transform, bounds, opacity)
+                tinted(adjacent, transform, bounds, opacity, (185,192,194))
         elif key == 'center':
             # 변압기와 출력선 사이에서 절연 슬롯을 가로지르는 광결합기.
             next_left = self.bay_bounds('right')[0]
@@ -325,7 +356,7 @@ class LayeredEnvironment:
                     draw_image(header, transform, bounds, opacity)
         bounds = (left, base, right, top)
         if (self.region, key) not in MOUNTED_BAYS and intersects(bounds, transform.bounds):
-            draw_image(self.image(bay.section), transform, bounds, opacity)
+            tinted(self.image(bay.section), transform, bounds, opacity, (207,211,209))
 
     def _draw_front(self, key, transform, opacity):
         l, b, r, t = self.rooms[key]
