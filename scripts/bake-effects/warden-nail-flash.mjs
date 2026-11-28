@@ -2,7 +2,7 @@ import {hex} from '../../.local-tools/pixelfx/src/core/index.js';
 import {bake} from './warden-forked-slash.mjs';
 
 const output=new URL('../../art/warden/nail-flash/current/',import.meta.url);
-const [rim,face,lit,ion,blue]=['#7fbff2','#bce4ff','#edfbff','#34b0da','#2776b1'].map(hex);
+const [rim,face,lit,ion,blue,glow]=['#7fbff2','#bce4ff','#edfbff','#2682a1','#18496e','#34b0da'].map(hex);
 // Hand-keyed outer and inner brush edges, following the swing around the Warden.
 const side=[
   [[0,0],[29,2],[64,13],[65,23],[65,35],[39,43],[10,44]],
@@ -61,7 +61,7 @@ function paint(p,edges,k){
   p.polyline(branch,ion);
   p.polyline(path.slice(3,6),ion);
   p.px(...path[4],face);
-  for(let i=1;i<path.length;i++) p.glowLine(...path[i-1],...path[i],2,ion,.18);
+  for(let i=1;i<path.length;i++) p.glowLine(...path[i-1],...path[i],2,glow,.18);
   // Alternate the electrodes between lips. Each filament is a single logical
   // pixel; the glow is concentrated at the kink and never widens the stroke.
   const filaments=entry
@@ -74,7 +74,8 @@ function paint(p,edges,k){
     const wire=[tip(0,0),tip(.26,.62),tip(.39,.28),tip(.61,1),tip(.72,.53),tip(1,0)];
     p.polyline(wire,lift>0?blue:ion);
     p.line(...wire[2],...wire[3],lift>0?ion:blue);
-    p.glowLine(...wire[2],...wire[3],1.9,ion,.20);
+    p.px(...wire[3],glow);
+    p.glowLine(...wire[2],...wire[3],1.9,glow,.20);
   }
 }
 for(const motion of ['ground','air','down']){
