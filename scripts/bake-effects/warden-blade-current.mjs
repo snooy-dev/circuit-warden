@@ -1,88 +1,95 @@
-// Paint current in local coordinates on the existing white study's coverage mask.
-import { readFileSync } from 'node:fs';
-import { composite, createFrame, hex, mix, painterFor } from '../../.local-tools/pixelfx/src/core/index.js';
+// Draw the entire sword wake in pixelfx. Points describe its spine in Warden
+// pixels, from the entering brush tip to the exit, with a half-width per point.
+import { composite, createFrame, hex, painterFor } from '../../.local-tools/pixelfx/src/core/index.js';
 import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
-const [direction, step, w, h] = process.argv.slice(2);
-const width = Number(w), height = Number(h), phase = Number(step);
-const mask = readFileSync(0);
-if (mask.length !== width * height) throw new Error('Unexpected blade mask dimensions');
-const frame = createFrame(width, height);
-const p = painterFor(frame).place(0, 0);
-const tail = phase >= 4;
-const last = phase === 5;
+const [motion, step] = process.argv.slice(2);
+const phase = Number(step);
 const side = [
-  [[12,6],[49,15],[43,10],[79,25],[73,15],[105,31],[99,23],[122,41],[116,40],[123,49]],
-  [[99,25],[120,42],[113,38],[124,51],[105,56],[111,49],[82,66],[88,58],[58,74],[35,79]],
-  [[97,20],[78,28],[80,25],[65,31],[67,28],[45,37],[25,40]],
-  [[65,31],[47,37],[50,34],[32,39],[20,40]],
+  [0,0,0],[38,9,3],[78,21,7],[107,36,11],[116,49,14],
+  [106,60,15],[81,70,10],[55,76,5],[26,80,0],
 ];
 const down = [
-  [[120,47],[104,84],[111,76],[91,104],[94,92],[70,119],[73,108],[52,130],[43,126]],
-  [[78,112],[60,134],[61,122],[41,130],[46,121],[26,115],[28,107],[16,94],[19,100],[11,65],[15,78],[15,54]],
-  [[30,96],[22,78],[25,81],[19,61],[22,65],[21,43],[27,27]],
-  [[21,60],[20,44],[22,49],[23,33],[26,24]],
+  [123,42,0],[111,76,5],[94,101,10],[76,120,15],[51,127,18],
+  [31,115,15],[18,90,10],[13,58,5],[18,4,0],
 ];
-const points = (direction === 'down' ? down : side)[phase - 2];
-const indigo = hex('#12467b'), teal = hex('#169cbf'), ice = hex('#b9fff6');
-const white = hex('#f5fff9'), cyan = hex('#54f4ff');
-// A broad reflection travels under the angular arc. It reads at gameplay speed.
-const flare = points[Math.floor(points.length * .65)];
-for (let y = 0; y < height; y++) {
-  for (let x = 0; x < width; x++) {
-    const i = y * width + x, coverage = mask[i] / 255;
-    // A strip of cool steel beside the lit lip gives the discharge room to read.
-    const inside = mask[Math.max(0, y - 3) * width + Math.max(0, x - 2)] / 255;
-    const heat = Math.max(0, 1 - Math.hypot((x - flare[0]) / 39, (y - flare[1]) / 28));
-    const sweep = direction === 'down' ? (height - y) / height : x / width;
-    const blade = mix(indigo, teal, .18 + .72 * inside);
-    const reflection = coverage * inside * (tail ? .16 : .19 + .21*sweep);
-    frame.color[i] = mix(blade, ice, Math.min(1, reflection + heat * .48));
-  }
+const vertical = motion === 'down';
+const spine = vertical ? down : side;
+const frame = createFrame(512,448);
+if (![2,3,4,5].includes(phase)) throw new Error('Expected a visible blade phase (2–5)');
+const origin = vertical ? [195,228] : motion === 'air' ? [255,179] : [248,182];
+const p = painterFor(frame).place(...origin);
+const [blue, teal, mint, white] = ['#237da7','#33c7d4','#97f3e9','#f1fffa'].map(hex);
+
+// Interpolate position and width together so the travelling pinch and its
+// highlight share the same geometry even when the silhouette folds inward.
+function sample(t) {
+  const u = Math.min(1,Math.max(0,t))*(spine.length-1);
+  const i = Math.min(spine.length-2,Math.floor(u)), f = u-i;
+  const [a,b,c,d] = [-1,0,1,2].map(j => spine[Math.min(spine.length-1,Math.max(0,i+j))]);
+  return b.map((v,k) => .5*(2*v+(c[k]-a[k])*f+
+    (2*a[k]-5*v+4*c[k]-d[k])*f*f+(3*v-a[k]-3*c[k]+d[k])*f*f*f));
 }
-// Taper the ionised channel to a point, then put a short white leader inside it.
-function ribbon(path, radius, color) {
-  for (let i = 1; i < path.length; i++) {
-    const [x,y] = path[i-1], [u,v] = path[i];
-    const dx = u-x, dy = v-y, length = Math.hypot(dx, dy);
-    const r = radius * Math.sin(Math.PI * (i-.5) / path.length);
-    const nx = -dy / length * r, ny = dx / length * r;
-    p.poly([[x+nx,y+ny],[u+nx,v+ny],[u-nx,v-ny],[x-nx,y-ny]], color);
-  }
-  p.polyline(path, color);
+const charge = [.38,.68,.76,.84][phase-2];
+const peak = (t,center,width) => Math.max(0,1-Math.abs(t-center)/width);
+function point(t, depth) {
+  const [x,y,r] = sample(t);
+  const before = sample(t-.003), after = sample(t+.003);
+  const dx = after[0]-before[0], dy = after[1]-before[1], len = Math.hypot(dx,dy);
+  const swelling = peak(t,charge,.18), notch = peak(t,charge+.085,.056);
+  const wake = phase===3 ? Math.max(.24,Math.min(1,(t-.08)*2)) : 1;
+  const breadth = r*wake*(1+.14*swelling-.40*notch);
+  const displacement = -r*.28*swelling + depth*breadth;
+  return [x-dy/len*displacement, y+dx/len*displacement];
 }
-ribbon(points, tail ? 2.5 : 7, hex('#198cea'));
-ribbon(points, tail ? 1.6 : 5, cyan);
-ribbon(points, tail ? .8 : 3, last ? ice : white);
-// The exit releases a pointed, forked streamer. Only its painted pixels may
-// exceed the study mask; the main crescent keeps its original hollow centre.
-const streamer = createFrame(width, height);
-if (!tail) {
-  const forks = direction === 'down'
-    ? [[[91,104],[83,103],[86,98],[78,104]], [[41,130],[37,136],[34,131],[29,132]]]
-    : [[[105,31],[92,32],[96,36],[82,30]], [[105,56],[100,65],[96,61],[85,67]]];
-  ribbon(forks[phase-2], 2, white);
-  if (phase === 3) {
-    const prongs = direction === 'down'
-      ? [[[15,78],[8,51],[13,56],[11,27],[20,65]], [[11,53],[5,43],[8,61]]]
-      : [[[61,69],[28,78],[35,73],[8,85],[51,78]], [[34,77],[15,78],[27,81]]];
-    const spark = painterFor(streamer).place(0, 0);
-    for (const prong of prongs) spark.poly(prong, cyan);
-    spark.polyline(prongs[0].slice(0,4), white);
+function band(start,end,edges,color) {
+  const outer=[], inner=[];
+  for (let i=0; i<=80; i++) {
+    const u=i/80, t=start+(end-start)*u, [a,b]=edges(t,u);
+    outer.push(point(t,a)); inner.push(point(t,b));
   }
+  p.poly(outer.concat(inner.reverse()),color);
 }
-p.glow(...flare, tail ? 8 : 15, cyan, tail ? .19 : .62);
-const rgba = new Uint8ClampedArray(width*height*4);
-composite(frame, rgba, null);
-for (let i = 0; i < mask.length; i++) {
-  rgba[4*i+3] = Math.round(mask[i] * (last ? .42 : tail ? .78 : 1));
-  if (streamer.color[i]) {
-    const color = streamer.color[i];
-    rgba[4*i] = color & 255;
-    rgba[4*i+1] = (color >>> 8) & 255;
-    rgba[4*i+2] = (color >>> 16) & 255;
-    rgba[4*i+3] = 255;
-  }
-  if (!rgba[4*i+3]) rgba.fill(0, 4*i, 4*i+3);
+const taper = u => Math.sin(Math.PI*u);
+if (phase===2 || phase===3) {
+  const start = phase===2 ? 0 : .13;
+  const end = phase===2 ? .94 : 1;
+  band(start,end,(_,u) => [-taper(u), taper(u)**.38],blue);
+  band(start,end,(_,u) => [-.94*taper(u),.72*taper(u)**.38],teal);
+  band(start+.025,end-.018,(t,u) => {
+    const relief=taper(u)*(.21+.48*peak(t,charge,.31));
+    return [-.56*taper(u)-relief*.4,-.56*taper(u)+relief*.6];
+  },hex('#68dfdf'));
+  // The inner edge divides into two brush tips past the live part of the cut.
+  const forkStart=charge+.02, forkEnd=Math.min(.995,charge+.32);
+  band(forkStart,forkEnd,(t,u) => {
+    const distance=.49+.68*taper(u*.75);
+    return [distance-.48*(1-u),distance+.21*taper(u)];
+  },teal);
+  band(charge-.23,charge+.16,(t,u) => {
+    const edge=-.50+.22*Math.sin(u*Math.PI);
+    return [edge-.25*taper(u),edge+.37*taper(u)];
+  },mint);
+} else {
+  // The same lip and the smaller fork peel off the body as two cooling hairs.
+  const faint = phase===5;
+  const start=faint ? .72 : .55, end=faint ? .96 : .995;
+  const fade = (hexColor,alpha) => ((hexColor & 0xffffff) | (alpha<<24)) >>> 0;
+  band(start,end,(t,u) => [-.72-.18*taper(u),-.72+.18*taper(u)],fade(teal,faint?95:182));
+  band(start+.025,end-.035,(t,u) => [-.21-.085*taper(u),-.21+.085*taper(u)],fade(mint,faint?80:155));
 }
-process.stdout.write(encodePNG(width, height, rgba));
+// One hairline runs through the folded edge. Only its moving contact goes white.
+const length = phase<4 ? .14 : phase===4 ? .08 : .034;
+const filament = [[-1,-.37],[-.50,-.30],[-.24,-.12],[-.30,-.53],
+                  [.16,-.28],[.05,-.64],[.55,-.42],[1,-.55]];
+const line=filament.map(([dt,depth])=>point(charge+dt*length,
+  phase<4 ? depth : -.72+(depth+.4)*.38));
+p.polyline(line,phase<4 ? mint : (teal & 0xffffff) | ((phase===4 ? 200 : 90)<<24));
+if (phase<5) p.polyline(line.slice(2,6),white);
+if (phase<4) {
+  const [x,y] = line[4];
+  p.glow(x,y,vertical ? 24 : 18,mint,.45);
+}
+const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
+composite(frame,rgba,null);
+process.stdout.write(encodePNG(frame.w,frame.h,rgba));

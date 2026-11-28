@@ -10,13 +10,12 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDY = ROOT / "art/warden/nail-sprite-study"
-OUTPUT = STUDY / "edge-flash"
+OUTPUT = STUDY / "split-edge"
 ACTOR = ROOT / "art/game-ready/warden"
 PAINTER = Path(__file__).with_name("warden-blade-current.mjs")
 
 
 def bake(motion, clip, settings, runtime_ms):
-    white = Image.open(STUDY / f"{motion}.png").convert("RGBA")
     actor = Image.open(ACTOR / clip["sheet"]).convert("RGBA")
     width, height = 512, 448
     sheet = Image.new("RGBA", (7 * width, height))
@@ -24,12 +23,9 @@ def bake(motion, clip, settings, runtime_ms):
     for i, pose in enumerate((0, 1, 2, 2, 3, 3, 4)):
         effect = Image.new("RGBA", (width, height))
         if 2 <= i <= 5:
-            alpha = white.crop((i * width, 0, (i+1) * width, height)).getchannel("A")
-            box = alpha.getbbox()
-            mask = alpha.crop(box)
-            args = ["node", str(PAINTER), motion, str(i), str(mask.width), str(mask.height)]
-            png = subprocess.run(args, input=mask.tobytes(), stdout=subprocess.PIPE, check=True)
-            effect.paste(Image.open(io.BytesIO(png.stdout)), box[:2])
+            png = subprocess.run(["node", str(PAINTER), motion, str(i)],
+                                 stdout=subprocess.PIPE, check=True)
+            effect = Image.open(io.BytesIO(png.stdout)).convert("RGBA")
         sheet.paste(effect, (i * width, 0))
         frame = Image.new("RGBA", (width, height), "#152332")
         aw, ah = settings["frameSize"]
