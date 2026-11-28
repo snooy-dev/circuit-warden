@@ -122,8 +122,10 @@ function bakeGameSheets() {
 }
 
 if (process.argv.includes('--study')) {
-  const { bakeSequenceStudy } = await import('./warden-sequence-study.mjs');
-  bakeSequenceStudy();
+  const { execFileSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const python = fileURLToPath(new URL('../../.local-tools/python/Scripts/python.exe', import.meta.url));
+  execFileSync(python, [fileURLToPath(new URL('./warden-sprite-study.py', import.meta.url))], { stdio: 'inherit' });
 } else {
   bakeGameSheets();
 }
