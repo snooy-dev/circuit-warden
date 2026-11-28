@@ -1,0 +1,36 @@
+{
+  "art_source": "host_image",
+  "route": "image_gen",
+  "source_directory": "art/levels/layered-source/depth-rebuild",
+  "sources": {
+    "master-1.png": "a860ec7a57c1576565e7e920d5354fdfbc72c030b6aa4c1e70155eecdf212e67",
+    "master-2.png": "0a4a68187951608cb265edcc4404004af9b35cf840ba4d94c68c0abc1db714b3",
+    "master-3.png": "18d4adefe68c3036d60837360938faa6aba00e514b9170c0a9f35424b4072e50",
+    "master-4.png": "324416e43e947674da2fd8adc37c28d79d0b62615e4bb908b8fc352d4aebce68",
+    "optocoupler-master.png": "371deb2b75e0a9129e14293f174a0f1266bb8e91c4538d69c8d5f6fc4d7f7243",
+    "optocoupler-prompt.txt": "1571e11d600e13cb10b63ba32fce4775d7623edc3cb8f7ab432fbd053aee2546",
+    "prompt-1.txt": "4a6855a30d1e73e3a29c25d7bdeeaa4c8c6f8535a8b4ccb6e008ed0ef6dfb07d",
+    "prompt-2.txt": "1e08376ac070af5d77956039e9a4756b6483dfc364f7427be1c4f401551aa322",
+    "prompt-3.txt": "c5b0fc2c5076997c906b2ef04f555f7f3324c1e7a793f4f95ec47e12a4414d1b",
+    "prompt-4.txt": "8d7463fe603a37ef42f45ef1b34eb11a34ab5cff7c181b72d2facbe1e452c7ef"
+  },
+  "packing": "완전한 부품만 분리, 비례 축소, 32색 무디더 양자화, 이진 알파, 사방 8px 투명 여백.",
+  "outputs": {
+    "assets/levels/layered/power/ac-inlet.png": "c75b2c3b1e3272d0412bc6bea9f94616311c7de200709094a619323ae844421d",
+    "assets/levels/layered/power/transformer.png": "143ac8d62cb3162bf5d128d76c64fca32eb9bf0c7e91698cd7f118e29a4432bb",
+    "assets/levels/layered/power/pfc-choke.png": "6c270b514db3bd9f17c5642fbcceca08fd0b05366e1d13b0aa4c28aa8ed7a31c",
+    "assets/levels/layered/power/fan-baffle.png": "addaa13082db0f4219be2335f52f2a69bb157b01a6a4551d9ae4f341b5988f0f",
+    "assets/levels/layered/storage/distribution-bar.png": "948958e6d7e924a250e2804ea521a9be46874d494dc7d5a5e2547eb1e01fb175",
+    "assets/levels/layered/storage/distribution-board.png": "72f2ae1d1c6314442662dca52711f9dada1bd057974b224d66fda04826767792",
+    "assets/levels/layered/storage/filter-bank.png": "283f115a1ab633f46b283cd50533663b3882e6624c8f865b2c7ce5101c1e3a04",
+    "assets/levels/layered/storage/output-choke.png": "2c977dbc2074ed3f3368788c297f1d649ef38da2d2eda785fac3076fcd6d77cd",
+    "assets/levels/layered/power/solder-side.png": "f966ef17cc826eb45a4a3be6ad523d1639043c066420848ef1fc78f22bec97fa",
+    "assets/levels/layered/power/isolation-slot.png": "73394393060e6e06e859e656dc862f865a675ab861e2d9d9e4910727e8eb3825",
+    "assets/levels/layered/power/bulk-cap.png": "27396556cc2fcf7bfb4be7bc14e53fb8bcb0dfa7546fa87b3af6dad3b329ef41",
+    "assets/levels/layered/training/standby-leads.png": "11f45d755a0e3fafe534e2e08cf6d982815dd208b27d6c09917d1f856be6593a",
+    "assets/levels/layered/power/atx-socket.png": "aa63a508379e11c08935009ee1c8bcd9ad510c8dec454f3bd8c6098545e82259",
+    "assets/levels/layered/power/emi-filter.png": "8901db3785ec19aa6eab8ea34cba3b3aacb1b52b70f081b41eec1aa4d328df4d",
+    "assets/levels/layered/power/aux-bobbin.png": "05798c8c2e3660e76b0b7aaabcba6e1faa701b030efd5bfbc3c0a24527d2655d",
+    "assets/levels/layered/training/optocoupler.png": "cbd2136c8d7fb59a788ee7a48a6ba16425ed01e53db0f7230a6465f118320d98"
+  }
+}

@@ -108,7 +108,7 @@ class PowerSupplyMap(GameObject):
         self.rotor_speed = rotor['degrees_per_second']
         self.rotor_angle = 0.0
         self.items = list(self.scenery.items)
-        self.items.append(RenderItem(self._draw_intake_fan, -7))
+        self.items.append(RenderItem(self._draw_intake_fan, -8))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))

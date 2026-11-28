@@ -5,6 +5,7 @@ from ctypes import string_at
 from pathlib import Path
 
 import pico2d.pico2d as pico
+import game.layered_environment as environment
 
 from engine import Engine, Scene
 from engine.rendering.drawing import _sdl
@@ -13,7 +14,7 @@ from game.scene import CharacterScene, DEFAULT_SIZE
 from game.training_map import TrainingMap
 
 
-LAYERS = ('far', 'mid', 'terrain', 'front')
+LAYERS = ('far', 'mid', 'near', 'terrain', 'front')
 CAMERA_STEP = 100
 
 
@@ -109,6 +110,21 @@ class LayerSmoke(Scene):
             clear_frame()
             scene.draw()
             composed = self.capture(area + '-composite')
+            focus = environment.soften_backdrop
+            try:
+                environment.soften_backdrop = lambda radius: None
+                clear_frame()
+                scene.draw()
+                sharp = read_frame(self.engine.output_size)
+            finally:
+                environment.soften_backdrop = focus
+            changed = sum(a != b for a, b in zip(composed, sharp))
+            cyan = [i for i, color in enumerate(sharp)
+                    if (color & 255) < 24 and ((color >> 8) & 255) > 75 and ((color >> 16) & 255) > 100]
+            stable = sum(composed[i] == sharp[i] for i in cyan)
+            assert changed > 1000 and len(cyan) > 30, (area, changed, len(cyan))
+            assert stable >= len(cyan)*.98, (area, '플레이 요소 초점 보존', stable, len(cyan))
+            print(f'{area} focus: {changed} backdrop pixels changed, {stable}/{len(cyan)} cyan pixels preserved', flush=True)
             shifts = []
             for layer, item in zip(LAYERS, scenery.items, strict=True):
                 scenery.visible_layers.remove(layer)
@@ -130,9 +146,9 @@ class LayerSmoke(Scene):
                 scene.camera_center = cx, cy
                 shifts.append(shift)
                 print(f'{area} {layer}: {changed} visible pixels, {shift}px displacement', flush=True)
-            far, mid, terrain, front = shifts
+            far, mid, near, terrain, front = shifts
             pixel_step = CAMERA_STEP * scene.transform.scale
-            assert 0 < far < mid < terrain < front and abs(terrain - pixel_step) <= 2, (area, shifts)
+            assert 0 < far < mid < near < terrain < front and abs(terrain - pixel_step) <= 2, (area, shifts)
         finally:
             scenery.visible_layers.update(LAYERS)
             scene.camera_center = cx, cy

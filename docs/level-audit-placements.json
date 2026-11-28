@@ -18,7 +18,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [{"destination":"standby","x":-3856.0,"feet":168.0,"side":-1,"edge":-3940.0,"ceiling":840.0}],
-    "component_dust_sources": ["power/ac-inlet","power/emi-filter"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"ac-inlet":0.84,"emi-filter":0.6},
+    "near_world_bounds": [-3027.08,169.36,-1968.68,907.186923076923]
   },
   {
     "area": "power",
@@ -39,7 +42,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/fan-baffle","power/ac-inlet"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"fan-baffle":0.91,"ac-inlet":0.84},
+    "near_world_bounds": [-2649.1000000000004,-440.0,-1611.7000000000003,220.84375]
   },
   {
     "area": "power",
@@ -60,7 +66,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/emi-filter","power/pfc-choke"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"emi-filter":0.6,"pfc-choke":0.52},
+    "near_world_bounds": [-1094.6999999999998,260.44,-464.6999999999998,740.5121153846153]
   },
   {
     "area": "power",
@@ -81,7 +90,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/transformer","power/pfc-choke"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"transformer":0.58,"pfc-choke":0.52},
+    "near_world_bounds": [192.40000000000003,-205.0,795.5999999999999,306.84999999999997]
   },
   {
     "area": "power",
@@ -102,7 +114,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/isolation-slot","power/transformer"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"isolation-slot":0.6,"transformer":0.58},
+    "near_world_bounds": [-3288.2,-673.0,-2766.2,-258.91346153846155]
   },
   {
     "area": "power",
@@ -123,7 +138,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/aux-bobbin","power/transformer"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"aux-bobbin":0.55,"transformer":0.58},
+    "near_world_bounds": [-3616.5,-1187.6,-3143.5,-770.3139423076922]
   },
   {
     "area": "power",
@@ -144,7 +162,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/bulk-cap","power/emi-filter"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"bulk-cap":0.73,"emi-filter":0.6},
+    "near_world_bounds": [-2499.5,-1237.0,-1813.3000000000002,-733.8966346153848]
   },
   {
     "area": "power",
@@ -165,7 +186,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/pfc-choke","power/bulk-cap"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"pfc-choke":0.52,"bulk-cap":0.73},
+    "near_world_bounds": [-1303.4,-875.4,-715.8000000000001,-157.85000000000002]
   },
   {
     "area": "power",
@@ -186,7 +210,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/solder-side","power/earth-lug"]
+    "component_dust_sources": ["power/earth-lug"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"solder-side":0.58,"earth-lug":1.0},
+    "near_world_bounds": [-864.8000000000001,-1182.4,-226.80000000000007,-622.6163461538463]
   },
   {
     "area": "power",
@@ -207,7 +234,10 @@
     "busbar": [930.0,-1276.0,1110.0,-1264.0],
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/busbar-bend","power/solder-side"]
+    "component_dust_sources": ["power/busbar-bend"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"busbar-bend":1.0,"solder-side":0.58},
+    "near_world_bounds": [321.19999999999993,-1298.8,1571.1999999999998,-706.8528846153846]
   },
   {
     "area": "power",
@@ -228,7 +258,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/earth-lug","power/solder-side"]
+    "component_dust_sources": ["power/earth-lug"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"earth-lug":1.0,"solder-side":0.58},
+    "near_world_bounds": [1906.9,-1254.4,2866.9,-912.8615384615385]
   },
   {
     "area": "power",
@@ -249,7 +282,10 @@
     "busbar": null,
     "closed_shutters": [[2614.0,-510.0,2646.0,-320.0]],
     "service_mouths": [],
-    "component_dust_sources": ["power/rectifier-fins","power/pfc-choke"]
+    "component_dust_sources": ["power/rectifier-fins"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"rectifier-fins":1.0,"pfc-choke":0.52},
+    "near_world_bounds": [1240.0,-607.0,2310.0,43.745192307692264]
   },
   {
     "area": "power",
@@ -270,7 +306,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/bulk-cap","power/feedback-board"]
+    "component_dust_sources": ["power/feedback-board"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"bulk-cap":0.73,"feedback-board":1.0},
+    "near_world_bounds": [1498.6999999999998,316.1,2155.7,797.7947115384616]
   },
   {
     "area": "power",
@@ -291,7 +330,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/harness-guide","power/atx-socket"]
+    "component_dust_sources": ["power/harness-guide"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"harness-guide":1.0,"atx-socket":0.6},
+    "near_world_bounds": [2810.6,-84.25999999999999,4020.6,471.29288461538465]
   },
   {
     "area": "power",
@@ -312,7 +354,10 @@
     "busbar": null,
     "closed_shutters": [[2614.0,-510.0,2646.0,-320.0]],
     "service_mouths": [],
-    "component_dust_sources": ["power/harness-guide","power/atx-socket"]
+    "component_dust_sources": ["power/harness-guide"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"harness-guide":1.0,"atx-socket":0.6},
+    "near_world_bounds": [2645.0,-484.9,3515.0,-85.45288461538462]
   },
   {
     "area": "power",
@@ -333,7 +378,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/secondary-foil","power/busbar-bend"]
+    "component_dust_sources": ["power/secondary-foil","power/busbar-bend"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"secondary-foil":1.0,"busbar-bend":1.0},
+    "near_world_bounds": [17.399999999999977,783.3,907.4,1273.2278846153845]
   },
   {
     "area": "power",
@@ -354,7 +402,10 @@
     "busbar": null,
     "closed_shutters": [],
     "service_mouths": [],
-    "component_dust_sources": ["power/feedback-board","power/harness-guide"]
+    "component_dust_sources": ["power/feedback-board","power/harness-guide"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"feedback-board":1.0,"harness-guide":1.0},
+    "near_world_bounds": [1421.2,866.42,2141.2,1139.8815384615384]
   },
   {
     "area": "power",
@@ -375,7 +426,10 @@
     "busbar": null,
     "closed_shutters": [[-976.0,864.0,-944.0,1084.0]],
     "service_mouths": [],
-    "component_dust_sources": ["power/bulk-cap","power/busbar-bend"]
+    "component_dust_sources": ["power/busbar-bend"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"bulk-cap":0.73,"busbar-bend":1.0},
+    "near_world_bounds": [-947.15,796.4,-428.85,1176.4036057692308]
   },
   {
     "area": "power",
@@ -396,7 +450,10 @@
     "busbar": null,
     "closed_shutters": [[-2756.0,864.0,-2724.0,1050.0],[-976.0,864.0,-944.0,1084.0]],
     "service_mouths": [],
-    "component_dust_sources": ["power/rectifier-fins","power/busbar-bend"]
+    "component_dust_sources": ["power/rectifier-fins","power/busbar-bend"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"rectifier-fins":1.0,"busbar-bend":1.0},
+    "near_world_bounds": [-2624.2,756.48,-1574.1999999999998,1395.0617307692307]
   },
   {
     "area": "power",
@@ -417,7 +474,10 @@
     "busbar": null,
     "closed_shutters": [[-2756.0,864.0,-2724.0,1050.0]],
     "service_mouths": [{"destination":"S01","x":-3450.0,"feet":888.0,"side":-1,"edge":-3584.0,"ceiling":1100.0}],
-    "component_dust_sources": ["power/atx-socket","power/harness-guide"]
+    "component_dust_sources": ["power/harness-guide"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"atx-socket":0.6,"harness-guide":1.0},
+    "near_world_bounds": [-3341.2,797.76,-2861.2,1200.4523076923076]
   },
   {
     "area": "storage",
@@ -434,7 +494,10 @@
     "exits": {"S02":[1384,155]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"S02","x":1384,"feet":155,"side":1,"edge":1480,"ceiling":720},{"destination":"power-output","x":93,"feet":110,"side":-1,"edge":0,"ceiling":720}],
-    "component_dust_sources": ["storage/rectifier","storage/output-choke"]
+    "component_dust_sources": ["storage/rectifier"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"rectifier":1.0,"output-choke":0.67},
+    "near_world_bounds": [373.80000000000007,73.2,1283.8000000000002,515.075]
   },
   {
     "area": "storage",
@@ -451,7 +514,10 @@
     "exits": {"S01":[130,205],"S03":[1610,85],"S06":[1610,372]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"S01","x":130,"feet":205,"side":-1,"edge":0,"ceiling":790},{"destination":"S03","x":1610,"feet":85,"side":1,"edge":1760,"ceiling":366},{"destination":"S06","x":1610,"feet":372,"side":1,"edge":1760,"ceiling":790}],
-    "component_dust_sources": ["storage/output-choke","storage/filter-bank"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"output-choke":0.67,"filter-bank":0.87},
+    "near_world_bounds": [612.875,104.9,1252.725,673.9973557692307]
   },
   {
     "area": "storage",
@@ -468,7 +534,10 @@
     "exits": {"S02":[130,245],"S04":[1434,192]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"S02","x":130,"feet":245,"side":-1,"edge":0,"ceiling":720},{"destination":"S04","x":1434,"feet":192,"side":1,"edge":1530,"ceiling":720}],
-    "component_dust_sources": ["storage/filter-bank","storage/output-choke"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"filter-bank":0.87,"output-choke":0.67},
+    "near_world_bounds": [305.7,22.200000000000003,1071.3,511.7423076923077]
   },
   {
     "area": "storage",
@@ -485,7 +554,10 @@
     "exits": {"S03":[130,172],"S05":[1394,172]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"S03","x":130,"feet":172,"side":-1,"edge":0,"ceiling":720},{"destination":"S05","x":1394,"feet":172,"side":1,"edge":1490,"ceiling":720}],
-    "component_dust_sources": ["storage/distribution-bar","storage/filter-bank"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"distribution-bar":0.78,"filter-bank":0.87},
+    "near_world_bounds": [240.39999999999998,109.2,981.4,474.35625]
   },
   {
     "area": "storage",
@@ -502,7 +574,10 @@
     "exits": {"S04":[130,80],"S06":[1144,336]},
     "closed_shutters": [[1176,336,1188,462]],
     "service_mouths": [{"destination":"S04","x":130,"feet":80,"side":-1,"edge":0,"ceiling":830},{"destination":"S06","x":1144,"feet":336,"side":1,"edge":1240,"ceiling":830}],
-    "component_dust_sources": ["storage/filter-bank","storage/distribution-bar"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"filter-bank":0.87,"distribution-bar":0.78},
+    "near_world_bounds": [441.025,85.3,1071.775,488.6161057692308]
   },
   {
     "area": "storage",
@@ -519,7 +594,10 @@
     "exits": {"S02":[130,165],"S05":[1594,90],"S07":[1594,344]},
     "closed_shutters": [[1626,90,1638,216],[1626,344,1638,470]],
     "service_mouths": [{"destination":"S02","x":130,"feet":165,"side":-1,"edge":0,"ceiling":805},{"destination":"S05","x":1594,"feet":90,"side":1,"edge":1730,"ceiling":338},{"destination":"S07","x":1594,"feet":344,"side":1,"edge":1730,"ceiling":805}],
-    "component_dust_sources": ["storage/distribution-bar","storage/rectifier"]
+    "component_dust_sources": ["storage/rectifier"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"distribution-bar":0.78,"rectifier":1.0},
+    "near_world_bounds": [559.3000000000001,111.55,1378.3000000000002,515.14375]
   },
   {
     "area": "storage",
@@ -536,7 +614,10 @@
     "exits": {"S06":[130,148],"S08":[1354,148]},
     "closed_shutters": [[86,148,98,274]],
     "service_mouths": [{"destination":"S06","x":130,"feet":148,"side":-1,"edge":0,"ceiling":720},{"destination":"S08","x":1354,"feet":148,"side":1,"edge":1450,"ceiling":720}],
-    "component_dust_sources": ["storage/distribution-board","storage/distribution-bar"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"distribution-board":0.64,"distribution-bar":0.78},
+    "near_world_bounds": [264.5,50.2,808.5,437.2769230769231]
   },
   {
     "area": "storage",
@@ -553,7 +634,10 @@
     "exits": {"S07":[130,126],"C01":[1404,199]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"S07","x":130,"feet":126,"side":-1,"edge":0,"ceiling":720},{"destination":"C01","x":1404,"feet":199,"side":1,"edge":1500,"ceiling":720}],
-    "component_dust_sources": ["storage/harness-sockets","storage/distribution-board"]
+    "component_dust_sources": ["storage/harness-sockets"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"harness-sockets":1.0,"distribution-board":0.64},
+    "near_world_bounds": [365.0000000000001,102.2,1285.0,436.14230769230767]
   },
   {
     "area": "cooling",
@@ -570,7 +654,10 @@
     "exits": {"S08":[130,177],"C02":[1354,102],"C08":[1354,330]},
     "closed_shutters": [[1386,330,1398,456]],
     "service_mouths": [{"destination":"S08","x":130,"feet":177,"side":-1,"edge":0,"ceiling":720},{"destination":"C02","x":1354,"feet":102,"side":1,"edge":1450,"ceiling":324},{"destination":"C08","x":1354,"feet":330,"side":1,"edge":1450,"ceiling":720}],
-    "component_dust_sources": ["cooling/sink","cooling/fan-frame"]
+    "component_dust_sources": ["cooling/sink","cooling/fan-frame"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"sink":1.0,"fan-frame":1.0},
+    "near_world_bounds": [277.5,47.2,1172.5,529.123076923077]
   },
   {
     "area": "cooling",
@@ -587,7 +674,10 @@
     "exits": {"C01":[130,105],"C03":[1484,105],"C06":[1484,358]},
     "closed_shutters": [[1516,358,1528,484]],
     "service_mouths": [{"destination":"C01","x":130,"feet":105,"side":-1,"edge":0,"ceiling":760},{"destination":"C03","x":1484,"feet":105,"side":1,"edge":1620,"ceiling":352},{"destination":"C06","x":1484,"feet":358,"side":1,"edge":1620,"ceiling":760}],
-    "component_dust_sources": ["cooling/fan-frame","cooling/sink"]
+    "component_dust_sources": ["cooling/fan-frame","cooling/sink"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"fan-frame":1.0,"sink":1.0},
+    "near_world_bounds": [269.80000000000007,33.60000000000001,1479.8000000000002,859.6576923076923]
   },
   {
     "area": "cooling",
@@ -604,7 +694,10 @@
     "exits": {"C02":[155,175],"C04":[130,715],"C05":[1530,85]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"C02","x":155,"feet":175,"side":-1,"edge":0,"ceiling":709},{"destination":"C04","x":130,"feet":715,"side":-1,"edge":0,"ceiling":1000},{"destination":"C05","x":1530,"feet":85,"side":1,"edge":1660,"ceiling":1000}],
-    "component_dust_sources": ["cooling/sink","cooling/exhaust"]
+    "component_dust_sources": ["cooling/sink","cooling/exhaust"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"sink":1.0,"exhaust":1.0},
+    "near_world_bounds": [-121.60000000000002,1,918.4,561.0]
   },
   {
     "area": "cooling",
@@ -621,7 +714,10 @@
     "exits": {"C03":[130,194],"C06":[1514,178]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"C03","x":130,"feet":194,"side":-1,"edge":0,"ceiling":720},{"destination":"C06","x":1514,"feet":178,"side":1,"edge":1610,"ceiling":720}],
-    "component_dust_sources": ["cooling/air-guide","cooling/fan-frame"]
+    "component_dust_sources": ["cooling/air-guide","cooling/fan-frame"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"air-guide":1.0,"fan-frame":1.0},
+    "near_world_bounds": [257.79999999999995,75.2,1287.8,491.16153846153844]
   },
   {
     "area": "cooling",
@@ -638,7 +734,10 @@
     "exits": {"C03":[130,177],"C06":[1454,334]},
     "closed_shutters": [],
     "service_mouths": [{"destination":"C03","x":130,"feet":177,"side":-1,"edge":0,"ceiling":765},{"destination":"C06","x":1454,"feet":334,"side":1,"edge":1550,"ceiling":765}],
-    "component_dust_sources": ["cooling/sink","cooling/air-guide"]
+    "component_dust_sources": ["cooling/sink","cooling/air-guide"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"sink":1.0,"air-guide":1.0},
+    "near_world_bounds": [398.0000000000001,46.150000000000006,1338.0,552.3038461538462]
   },
   {
     "area": "cooling",
@@ -655,7 +754,10 @@
     "exits": {"C04":[150,340],"C05":[150,92],"C02":[1452,344],"C07":[1452,92]},
     "closed_shutters": [[1484,344,1496,470],[1484,92,1496,218]],
     "service_mouths": [{"destination":"C04","x":150,"feet":340,"side":-1,"edge":0,"ceiling":820},{"destination":"C05","x":150,"feet":92,"side":-1,"edge":0,"ceiling":334},{"destination":"C02","x":1452,"feet":344,"side":1,"edge":1590,"ceiling":820},{"destination":"C07","x":1452,"feet":92,"side":1,"edge":1590,"ceiling":338}],
-    "component_dust_sources": ["cooling/air-guide","cooling/exhaust"]
+    "component_dust_sources": ["cooling/air-guide","cooling/exhaust"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"air-guide":1.0,"exhaust":1.0},
+    "near_world_bounds": [118.70000000000005,76.2,1248.7,532.5461538461539]
   },
   {
     "area": "cooling",
@@ -672,7 +774,10 @@
     "exits": {"C06":[130,167],"C08":[1404,167]},
     "closed_shutters": [[86,167,98,293]],
     "service_mouths": [{"destination":"C06","x":130,"feet":167,"side":-1,"edge":0,"ceiling":720},{"destination":"C08","x":1404,"feet":167,"side":1,"edge":1500,"ceiling":720}],
-    "component_dust_sources": ["cooling/fan-frame","cooling/sink"]
+    "component_dust_sources": ["cooling/fan-frame","cooling/sink"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"fan-frame":1.0,"sink":1.0},
+    "near_world_bounds": [185.0,53.2,1135.0,701.7576923076923]
   },
   {
     "area": "cooling",
@@ -689,7 +794,10 @@
     "exits": {"C07":[130,131],"END":[1384,295],"C01":[130,476]},
     "closed_shutters": [[86,476,98,602]],
     "service_mouths": [{"destination":"C07","x":130,"feet":131,"side":-1,"edge":0,"ceiling":470},{"destination":"END","x":1384,"feet":295,"side":1,"edge":1480,"ceiling":755},{"destination":"C01","x":130,"feet":476,"side":-1,"edge":0,"ceiling":755}],
-    "component_dust_sources": ["cooling/exhaust","cooling/air-guide"]
+    "component_dust_sources": ["cooling/exhaust","cooling/air-guide"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"exhaust":1.0,"air-guide":1.0},
+    "near_world_bounds": [249.4000000000001,107.05,1319.4,729.501923076923]
   },
   {
     "area": "training",
@@ -704,7 +812,10 @@
     "charge_centers": [],
     "enemies": [],
     "service_mouths": [{"destination":"power-intake","x":1816,"feet":48,"side":1,"edge":1888,"ceiling":360}],
-    "component_dust_sources": ["training/start-resistor","training/optocoupler"]
+    "component_dust_sources": ["training/start-resistor"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"start-resistor":1.0,"optocoupler":1.0},
+    "near_world_bounds": [-1884.2,5.199999999999989,-1034.2,438.3730769230769]
   },
   {
     "area": "training",
@@ -719,7 +830,10 @@
     "charge_centers": [[-320,-64],[-172,64],[146,-131],[332,92],[-12,190]],
     "enemies": [{"kind":"Enemy","position":[220.0,-180.0],"x_limits":[-Infinity,Infinity]}],
     "service_mouths": [{"destination":"power-intake","x":1816,"feet":48,"side":1,"edge":1888,"ceiling":360}],
-    "component_dust_sources": ["training/standby-transformer","training/optocoupler"]
+    "component_dust_sources": ["training/standby-transformer"],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"standby-transformer":1.0,"optocoupler":1.0},
+    "near_world_bounds": [-493.0,-284.8,237.0,111.78653846153844]
   },
   {
     "area": "training",
@@ -734,6 +848,9 @@
     "charge_centers": [],
     "enemies": [{"kind":"Enemy","position":[1550,-180],"x_limits":[1430,1650]}],
     "service_mouths": [{"destination":"power-intake","x":1816,"feet":48,"side":1,"edge":1888,"ceiling":360}],
-    "component_dust_sources": ["training/standby-leads","training/optocoupler"]
+    "component_dust_sources": [],
+    "depth_parallax": {"far":0.42,"mid":0.64,"near":0.88,"terrain":1.0,"front":1.12},
+    "component_width_scale": {"standby-leads":0.84,"optocoupler":1.0},
+    "near_world_bounds": [927.4,-282.8,1658.1999999999998,50.97884615384612]
   }
 ]

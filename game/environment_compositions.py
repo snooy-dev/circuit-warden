@@ -5,6 +5,16 @@ from dataclasses import dataclass
 from .environment_platforms import WalkSection
 
 
+# 잘린 긴 조립대 대신 완전한 부품을 쓰며, 비례를 유지한 채 뒤쪽 공간에 맞춘다.
+COMPONENT_WIDTH = {
+    'ac-inlet': .84, 'transformer': .58, 'pfc-choke': .52, 'fan-baffle': .91,
+    'distribution-bar': .78, 'distribution-board': .64, 'filter-bank': .87,
+    'output-choke': .67, 'solder-side': .58, 'isolation-slot': .60,
+    'bulk-cap': .73, 'standby-leads': .84, 'atx-socket': .60,
+    'emi-filter': .60, 'aux-bobbin': .55,
+}
+
+
 # 열린 통로의 위에는 덮개 일부만 보인다. 시작·끝은 방 너비 비율, 길이는 천장 아래 돌출 깊이다.
 COVERS = {
     ('storage', 'S01'): (-.12, .45, 82), ('storage', 'S02'): (.72, 1.16, 86),
@@ -101,7 +111,7 @@ class Bay:
 
 
 # 후판은 방 바닥에서 시작한다. center는 주 단면 중심의 방 너비 비율이다.
-# 옆 단면은 같은 밑틀에서 이어진다. lift는 뒤쪽 하우징이 놓이는 단차다.
+# 이웃 부품은 더 뒤쪽 깊이로 겹친다. lift는 주 부품의 바닥 기준 높이다.
 # 전경은 (부품, 방 너비 비율, 높이 비율, 부품 높이) 순서다.
 COMPOSITIONS = {
     # 흡기와 인렛이 만나는 후면 철판에서 시작해 필터 기판·주변압기·2차측 출력으로 이동한다.

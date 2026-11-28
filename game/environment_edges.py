@@ -1,10 +1,13 @@
 """실제 방 외곽의 착지 단면과 천장에 이어진 판재를 그린다."""
 
 from collections import defaultdict
+from ctypes import byref, c_int
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
-from game_framework import draw_image
+import pico2d.pico2d as pico
+
+from engine.rendering.drawing import _sdl
 
 
 MIN_SPAN = 72
@@ -220,4 +223,38 @@ def draw_sections(solids, room, image_named, transform, opacity, *, rim=(), foot
                 shade = opacity * (.43 if section.recessed else .68) if section.asset == 'wall' else opacity
                 window = FULL if section.featured else QUIET[region][section.asset]
                 source = _crop(image, section.canvas, bounds, window, section.flip_x)
-                draw_image(image, transform, bounds, shade, source=source, flip_x=section.flip_x)
+                _draw_joined_section(image, transform, bounds, shade, source, section)
+
+
+def _draw_joined_section(image, transform, bounds, opacity, source, section):
+    """절단면은 유지하고 깊은 끝과 조각 끝은 같은 불투명 몸체에 이어 준다."""
+    l, b, r, t = bounds
+    x, y, w, h = source
+    vertices, indices = [], []
+    fractions = (0., .12, .5, .88, 1.)
+    for row, v in enumerate(fractions):
+        for col, u in enumerate(fractions):
+            px, py = transform.point(l+(r-l)*u, t-(t-b)*v)
+            if section.asset == 'wall':
+                depth = 1-u if section.flip_x else u
+                edge = min(1., v*(t-b)/12, (1-v)*(t-b)/12)
+            else:
+                depth = 1-v if section.asset == 'section-roof' else v
+                edge = min(1., u*(r-l)/18, (1-u)*(r-l)/18)
+            fade = max(0., min(1., (1-depth)/.30))*max(0., edge)
+            tu = (x+w*(1-u if section.flip_x else u))/image.w
+            tv = (y+h*v)/image.h
+            vertices.append(pico.SDL_Vertex(pico.SDL_FPoint(px, py),
+                            pico.SDL_Color(255, 255, 255, round(255*opacity*fade)), pico.SDL_FPoint(tu, tv)))
+            if row < 4 and col < 4:
+                i = row*5+col
+                indices.extend((i, i+1, i+6, i, i+6, i+5))
+    blend = c_int()
+    _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
+    try:
+        _sdl(pico.SDL_SetTextureBlendMode(image.texture, pico.SDL_BLENDMODE_BLEND))
+        _sdl(pico.SDL_RenderGeometry(pico.renderer, image.texture,
+              (pico.SDL_Vertex*len(vertices))(*vertices), len(vertices),
+              (c_int*len(indices))(*indices), len(indices)))
+    finally:
+        _sdl(pico.SDL_SetTextureBlendMode(image.texture, blend.value))

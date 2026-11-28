@@ -55,10 +55,15 @@ def main():
     anchors = next(ast.literal_eval(node.value) for node in tree.body
                    if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='COMPONENT_DUST' for t in node.targets))
     contact = {}
+    revised = DEST/'depth-rebuild.provenance.json'
+    baked_dust = json.loads(revised.read_text(encoding='utf-8'))['outputs'] if revised.exists() else {}
     for region in ('power','storage','cooling','training'):
         for name,patches in anchors.items():
             path = DEST/region/(name+'.png')
             if not path.exists():
+                continue
+            if path.relative_to(ROOT).as_posix() in baked_dust:
+                # 새 원화에는 실제 어깨·배선에 먼지가 포함되어 있다.
                 continue
             image = Image.open(path).convert('RGBA')
             alpha = image.getchannel('A')

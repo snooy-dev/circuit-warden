@@ -1,6 +1,6 @@
 """먼 배경의 초점과 같은 케이스 안의 낮은 채도·부유 먼지."""
 
-from ctypes import byref, c_ubyte
+from ctypes import byref, c_float, c_int, c_ubyte
 from math import floor, sin
 
 import pico2d.pico2d as pico
@@ -28,6 +28,65 @@ def distant(image, transform, bounds, opacity):
         total += weight
         tinted(image, transform, (l+dx,b+dy,r+dx,t+dy), opacity*weight/total, (188,192,195))
     draw_rect(transform, transform.bounds, (57,57,54), opacity*.12)
+
+
+def soften_backdrop(radius):
+    """배경 합성 뒤에만 초점을 낮춘다. 배우·이동면은 이후 패스에서 선명하게 그린다."""
+    target = pico.SDL_GetRenderTarget(pico.renderer)
+    width, height = c_int(), c_int()
+    sx, sy = c_float(), c_float()
+    pico.SDL_RenderGetScale(pico.renderer, byref(sx), byref(sy))
+    viewport, clip = pico.SDL_Rect(), pico.SDL_Rect()
+    pico.SDL_RenderGetViewport(pico.renderer, byref(viewport))
+    clipped = pico.SDL_RenderIsClipEnabled(pico.renderer)
+    pico.SDL_RenderGetClipRect(pico.renderer, byref(clip))
+    scratch = None
+    try:
+        if target:
+            _sdl(pico.SDL_QueryTexture(target, None, None, byref(width), byref(height)))
+            scratch = pico.SDL_CreateTexture(pico.renderer, pico.SDL_PIXELFORMAT_RGBA8888,
+                                             pico.SDL_TEXTUREACCESS_TARGET, width.value, height.value)
+            if not scratch:
+                raise RuntimeError(pico.SDL_GetError())
+            _sdl(pico.SDL_SetRenderTarget(pico.renderer, scratch))
+            _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+            _sdl(pico.SDL_RenderCopy(pico.renderer, target, None, None))
+            _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
+        else:
+            # 단독 레이어 검사처럼 월드 타깃이 없는 출력도 동일하게 처리한다.
+            _sdl(pico.SDL_GetRendererOutputSize(pico.renderer, byref(width), byref(height)))
+            surface = pico.SDL_CreateRGBSurfaceWithFormat(0, width.value, height.value, 32,
+                                                         pico.SDL_PIXELFORMAT_RGBA32)
+            if not surface:
+                raise RuntimeError(pico.SDL_GetError())
+            try:
+                _sdl(pico.SDL_RenderReadPixels(pico.renderer, None, pico.SDL_PIXELFORMAT_RGBA32,
+                                              surface.contents.pixels, surface.contents.pitch))
+                scratch = pico.SDL_CreateTextureFromSurface(pico.renderer, surface)
+            finally:
+                pico.SDL_FreeSurface(surface)
+            if not scratch:
+                raise RuntimeError(pico.SDL_GetError())
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+        _sdl(pico.SDL_RenderSetViewport(pico.renderer, None))
+        _sdl(pico.SDL_RenderSetClipRect(pico.renderer, None))
+        _sdl(pico.SDL_SetTextureScaleMode(scratch, pico.SDL_ScaleModeLinear))
+        _sdl(pico.SDL_SetTextureBlendMode(scratch, pico.SDL_BLENDMODE_BLEND))
+        # 이미 불투명하게 합성된 배경을 평균하므로 반투명 스프라이트의 검은 테두리가 없다.
+        total = 0
+        for dx,dy,weight in ((0,0,4),(-1,0,2),(1,0,2),(0,-1,2),(0,1,2),
+                             (-1,-1,1),(1,-1,1),(-1,1,1),(1,1,1)):
+            total += weight
+            _sdl(pico.SDL_SetTextureAlphaMod(scratch, round(255*weight/total)))
+            rect = pico.SDL_FRect(dx*radius*sx.value,dy*radius*sy.value,width.value,height.value)
+            _sdl(pico.SDL_RenderCopyF(pico.renderer, scratch, None, rect))
+    finally:
+        _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
+        _sdl(pico.SDL_RenderSetViewport(pico.renderer, byref(viewport)))
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, sx.value, sy.value))
+        _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip) if clipped else None))
+        if scratch:
+            pico.SDL_DestroyTexture(scratch)
 
 
 def airborne(region, key, room, transform, elapsed, opacity):
