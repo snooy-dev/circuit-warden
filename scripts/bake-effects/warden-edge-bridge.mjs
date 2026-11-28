@@ -7,12 +7,14 @@ const [motion, style] = process.argv.slice(2);
 const width = 512, height = 448, area = width * height;
 const masks = readFileSync(0);
 if (masks.length !== 6 * area) throw new Error('Expected six 512x448 alpha masks');
-const rgba = Buffer.alloc(6 * area * 4);
+const flash = style === 'flash';
+const sequence = flash ? [0,1,2,2,3,3,4,4,5,5] : [0,1,2,3,4,5];
+const rgba = Buffer.alloc(sequence.length * area * 4);
 const colors = fit(['#082952','#124d99','#197ed1','#12adcb','#38dbea','#86f8fa','#c8fffb','#f4ffff'], 8);
-const hibit = style === 'hibit';
+const hibit = style === 'hibit' || flash;
 const surface = style === 'surface' || hibit;
 const surfacePalette = hibit ? ['#143a70','#226fb0','#299ac8','#6ccee2'] : ['#0d3859','#14608a','#17899c','#43aeaf'];
-const bladeColors = surface ? fit(surfacePalette, 4) : colors;
+const bladeColors = flash ? fit(['#185299','#178cca','#46daef','#acffff'], 4) : surface ? fit(surfacePalette, 4) : colors;
 // Endpoints land on two conductive edges. The bridge crosses the dark gap between them.
 const down = motion === 'down';
 const contacts = down
@@ -55,7 +57,27 @@ function drawSurface(p, random, index) {
   }
 }
 
-for (let index = 2; index < 6; index++) {
+function flashOnBlade(p, exposure, random) {
+  const phase = exposure - 2;
+  const energy = [1,.55,.94,.36,.57,.23,.10,0][phase];
+  if (!energy) return;
+  const path = surfacePaths[Math.min(2, Math.floor(phase/2))];
+  const start = phase < 2 ? 0 : phase < 4 ? 2 : 0;
+  const end = Math.min(path.length-1, start + (phase % 2 ? 1 : 3));
+  for (let j=start; j<end; j++) {
+    const [x,y] = path[j+1];
+    const bolt = bowed(random,...path[j],x,y,2,.32,.55);
+    crackle(p,bolt,energy,colors,.16);
+    p.glowLine(...path[j],x,y,18,colors[2],energy*.52);
+    p.glowLine(...path[j],x,y,6,colors[4],energy*.32);
+  }
+  const [x,y] = path[end];
+  p.glow(x,y,25,colors[2],energy*.78);
+  p.glow(x,y,9,colors[6],energy*.57);
+}
+
+for (let exposure = 2; exposure < sequence.length; exposure++) {
+  const index = sequence[exposure];
   const frame = createFrame(width, height);
   const mask = masks.subarray(index * area, (index + 1) * area);
   let left = width, top = height;
@@ -79,12 +101,15 @@ for (let index = 2; index < 6; index++) {
       const value = .10 + alpha/255 * (tail ? .28 : .43) + rim*.25 + hot*.38;
       // Surface ink gets the silhouette mask after drawing, so a wire can stay opaque.
       const inkAlpha = surface ? (tail ? 125 : hibit ? 224 : 182) : Math.round(alpha*power);
-      frame.color[i] = (blend(bladeColors, value) & 0xffffff) | (inkAlpha << 24);
+      const opacity = flash ? Math.round(alpha*power) : inkAlpha;
+      frame.color[i] = (blend(bladeColors, value) & 0xffffff) | (opacity << 24);
     }
   }
   const p = painterFor(frame).place(left, top);
   const r = rng(317, down ? 2 : 1, index);
-  if (surface) {
+  if (flash) {
+    flashOnBlade(p, exposure, rng(317, down ? 2 : 1, exposure));
+  } else if (surface) {
     if (index < 5) drawSurface(p, r, index);
   } else if (index < 5) {
     const bolt = bowed(r, ax, ay, bx, by, bow, .31, .23);
@@ -100,9 +125,9 @@ for (let index = 2; index < 6; index++) {
       crackle(p, zigzag(r,x,y,x+dx,y+dy,.28,.34), power*.84, colors, .25);
     }
   }
-  const cell = rgba.subarray(index*area*4, (index+1)*area*4);
+  const cell = rgba.subarray(exposure*area*4, (exposure+1)*area*4);
   composite(frame, cell, null);
-  if (surface) {
+  if (surface && !flash) {
     for (let i=0; i<area; i++) cell[4*i+3] = Math.round(cell[4*i+3]/255*mask[i]*power);
   }
   if (hibit) {
