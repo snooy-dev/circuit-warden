@@ -29,27 +29,25 @@ function makeShape(pixels) {
   const edges=buckets.map((bucket,i)=>{
     const group=[...buckets[Math.max(0,i-1)],...bucket,...buckets[Math.min(47,i+1)]];
     group.sort((a,b)=>a[4]-b[4]);
-    return group.length ? {low:group[0][4],high:group.at(-1)[4],edge:group[Math.floor((group.length-1)*.9)]} : null;
+    return group.length ? {low:group[0][4],high:group.at(-1)[4],edge:group[Math.floor((group.length-1)*.9)],samples:group} : null;
   });
   return {pixels,edges};
 }
 for(const [motion,frames] of Object.entries(materials)) shapes[motion]=frames.map(makeShape);
 
-function flowAt(shape,u) {
+function surfacePoint(shape,u,lane) {
   let i=Math.max(0,Math.min(47,Math.round(u*47)));
   if(!shape.edges[i]) i=shape.edges.map((e,j)=>e?j:-1).filter(j=>j>=0).reduce((best,j)=>Math.abs(j-i)<Math.abs(best-i)?j:best);
-  const p=shape.edges[i].edge;
-  const nx=Math.cos(p[5]),ny=Math.sin(p[5]);
-  // Increasing angle follows the swing: side top→front→bottom, down right→bottom→left.
-  return {root:[p[0]-nx,p[1]-ny],tangent:[-ny,nx],normal:[nx,ny]};
+  const edge=shape.edges[i], target=edge.low+(edge.high-edge.low)*clamp(lane);
+  // Choose actual luminous material along the swing, instead of projecting a tangent into empty space.
+  const score=p=>Math.abs(p[3]-u)*420+Math.abs(p[4]-target)*2;
+  const point=edge.samples.reduce((best,p)=>score(p)<score(best)?p:best);
+  return [point[0],point[1]];
 }
 
-function forwardBolt(random,root,tangent,normal,length,spread) {
-  const progress=[0,.23,.43,.59,.79,1];
-  const lateral=[0,random.range(-1.8,1.8),spread,spread*.2,
-    spread*.65+random.range(-1,1),spread*.35];
-  return progress.map((u,i)=>[root[0]+tangent[0]*length*u+normal[0]*lateral[i],
-                            root[1]+tangent[1]*length*u+normal[1]*lateral[i]]);
+function surfaceBolt(random,shape,start,span,lane) {
+  return [0,.17,.32,.48,.63,.81,1].map((t,i)=>surfacePoint(shape,
+    Math.min(.985,start+span*t),lane+(i===0?0:random.range(-.12,.12))));
 }
 
 export function draw(p,time,options) {
@@ -76,14 +74,15 @@ export function draw(p,time,options) {
   const starts=residual ? [.10,.27,.44,.63,.79] : [.08,.16,.23,.31,.39,.47,.55,.63,.71,.79,.86,.92];
   for(const [index,anchor] of starts.entries()) {
     const start=clamp(anchor+(frameIndex%2)*.018+random.range(-.006,.006));
-    const {root,tangent,normal}=flowAt(shape,start);
-    const length=(residual?18:24)+(index%4)*4;
-    const points=forwardBolt(random,root,tangent,normal,length,3+(index%3)*1.5);
+    const span=(residual?.18:.15)+(index%4)*.025;
+    const lane=.50+(index%3)*.15;
+    const points=surfaceBolt(random,shape,start,span,lane);
     const colors=dischargeColors[(index+frameIndex)%dischargeColors.length];
     stroke(p,{paths:[{pts:points,w:1}]},.88,colors,.30,{light:.025,a:1});
-    p.glow(...root,4,colors[4],.08);
+    p.glow(...points[0],4,colors[4],.08);
     if(index%2===frameIndex%2) {
-      const branch=forwardBolt(random,points[2],tangent,normal,length*.85,6+(index%2)*3);
+      const branch=surfaceBolt(random,shape,start+span*.32,span*.68,.28+(index%2)*.12);
+      branch[0]=points[2];
       stroke(p,{paths:[{pts:branch,w:1}]},.7,dischargeColors[(index+1)%3],.24,{light:.02,a:1});
     }
   }
