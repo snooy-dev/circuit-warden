@@ -1,4 +1,4 @@
-"""Bake the two pixelfx nail studies and play them over the Warden's attack poses."""
+"""Bake the pixelfx current filaments and play them over the Warden's attack poses."""
 from pathlib import Path
 import runpy
 import subprocess
@@ -12,15 +12,15 @@ MOTIONS = {"ground": "ground-attack", "air": "air-attack", "down": "downstrike"}
 SIZE = (512, 448)
 
 
-def build(style):
-    output = STUDY / "pixelfx" / style
+def build():
+    output = STUDY / "pixelfx" / "filaments"
     output.mkdir(parents=True, exist_ok=True)
     poses = [Image.new("RGB", (750, 248), "#152431") for _ in range(7)]
     for col, (motion, clip) in enumerate(MOTIONS.items()):
         white = Image.open(STUDY / f"{motion}.png").getchannel("A")
         boxes = [(i*512, 0, (i+1)*512, 448) for i in range(6)]
         masks = b"".join(white.crop(box).tobytes() for box in boxes)
-        pixels = subprocess.run(["node", HERE / "warden-pixelfx.mjs", motion, style],
+        pixels = subprocess.run(["node", HERE / "warden-pixelfx.mjs", motion],
                                 input=masks, capture_output=True, check=True).stdout
         frames = Image.frombytes("RGBA", (512, 6*448), pixels)
         sheet = Image.new("RGBA", white.size)
@@ -42,5 +42,4 @@ def build(style):
 if __name__ == "__main__":
     if not all((STUDY / f"{motion}.png").exists() for motion in MOTIONS):
         runpy.run_path(str(HERE / "warden-sprite-study.py"), run_name="__main__")
-    for variant in ("edge", "bridge"):
-        build(variant)
+    build()
