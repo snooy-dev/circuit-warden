@@ -26,9 +26,30 @@ export function drawCurrent(p, cuts, index, style, c) {
     }
   }
   const steady = v => () => v;
-  if (style === 'core') {
+  if (style === 'core' || style === 'split-core') {
     const center = u => .52+.12*Math.sin(5*u+phase*.75);
     ribbon(0,1,center,steady(tail?.20:.39),2,.21);
+    if (style === 'split-core') {
+      // A continuous luminous field under both lobes keeps their seam full of color.
+      const field = tail ? .16 : .33;
+      ribbon(.015,.985,center,steady(field),3);
+      const wave = (u, mid, half) => Math.max(0, 1-((u-mid)/half)**2)**2;
+      const split = u => tail ? 0 : wave(u, phase ? .58 : .47, phase ? .21 : .31);
+      const crest = [.47,.64,.69,.83][index-2];
+      const reach = tail ? .26 : .40;
+      const pulse = u => wave(u, crest, reach);
+      for (const ink of [4,5,6]) {
+        for (const side of tail ? [0] : [-1,1]) {
+          const lobe = u => center(u)+side*field*.68*split(u);
+          const breadth = u => field*(.66-.35*split(u))*(1+side*.10);
+          if (ink===4) ribbon(.035,.97,lobe,breadth,ink);
+          if (ink===5) ribbon(.05,.96,lobe,u=>breadth(u)*(.54+.34*pulse(u)),ink);
+          if (ink===6) ribbon(Math.max(.07,crest-reach),Math.min(.94,crest+reach),
+                              lobe,u=>breadth(u)*pulse(u)*.82,ink);
+        }
+      }
+      return;
+    }
     ribbon(.015,.985,center,steady(tail?.085:.18),4,.15);
     const start = tail ? .12+phase*.19 : phase*.16;
     ribbon(start,Math.min(1,start+.66),center,u=>.095*Math.sin(Math.PI*(u-start)/.66),6,.18);

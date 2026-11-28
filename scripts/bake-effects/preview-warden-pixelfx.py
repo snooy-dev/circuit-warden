@@ -66,8 +66,13 @@ if __name__ == "__main__":
     if not all((STUDY / f"{motion}.png").exists() for motion in MOTIONS):
         runpy.run_path(str(HERE / "warden-sprite-study.py"), run_name="__main__")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--styles", action="store_true")
-    if parser.parse_args().styles:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--styles", action="store_true")
+    group.add_argument("--split-core", action="store_true")
+    args = parser.parse_args()
+    if args.styles:
         compare_styles()
+    elif args.split_core:
+        build("split-core")
     else:
         build("filaments")
