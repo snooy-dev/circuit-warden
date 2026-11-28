@@ -2,7 +2,7 @@ import {hex} from '../../.local-tools/pixelfx/src/core/index.js';
 import {bake} from './warden-forked-slash.mjs';
 
 const output=new URL('../../art/warden/nail-flash/current/',import.meta.url);
-const [rim,face,lit,ion,blue]=['#7fbff2','#bce4ff','#edfbff','#53b8da','#367cb1'].map(hex);
+const [rim,face,lit,ion,blue]=['#7fbff2','#bce4ff','#edfbff','#34b0da','#2776b1'].map(hex);
 // Hand-keyed outer and inner brush edges, following the swing around the Warden.
 const side=[
   [[0,0],[29,2],[64,13],[65,23],[65,35],[39,43],[10,44]],
