@@ -11,7 +11,7 @@ const rgba = Buffer.alloc(6 * area * 4);
 const colors = fit(['#082952','#124d99','#197ed1','#12adcb','#38dbea','#86f8fa','#c8fffb','#f4ffff'], 8);
 const hibit = style === 'hibit';
 const surface = style === 'surface' || hibit;
-const surfacePalette = hibit ? ['#10365a','#196aab','#218cb9','#5ecbd9'] : ['#0d3859','#14608a','#17899c','#43aeaf'];
+const surfacePalette = hibit ? ['#143a70','#226fb0','#299ac8','#6ccee2'] : ['#0d3859','#14608a','#17899c','#43aeaf'];
 const bladeColors = surface ? fit(surfacePalette, 4) : colors;
 // Endpoints land on two conductive edges. The bridge crosses the dark gap between them.
 const down = motion === 'down';
@@ -38,8 +38,14 @@ function drawSurface(p, random, index) {
   for (let j=1; j<path.length; j++) {
     const [x,y] = path[j];
     const bolt = zigzag(random, ...path[j-1], x, y, .21, .32);
-    for (const wire of bolt.paths)
+    for (const wire of bolt.paths) {
+      if (hibit && wire.w === 1) {
+        for (let k=1; k<wire.pts.length; k++) {
+          p.glowLine(...wire.pts[k-1], ...wire.pts[k], 4, colors[4], .34);
+        }
+      }
       p.polyline(wire.pts, colors[wire.w < 1 || j === 1 ? 5 : 7]);
+    }
     p.glow(x, y, 5, colors[4], .22);
   }
   if (index < 4) {
