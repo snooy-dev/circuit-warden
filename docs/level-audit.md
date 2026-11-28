@@ -4,9 +4,19 @@
 
 [원본 크기 전후·전체 시점 열기](../art/levels/level-audit/review.html)는 로컬 검토 묶음이다. 아래 대표 화면과 좌표 목록은 Git에 보존한다. 정지 화면의 전수 관찰과 실제 키 입력 검증을 구분하며, 모든 가능한 이동 궤적을 관찰했다는 의미는 아니다.
 
+## 시안 대조와 거리감 재보정
+
+이전 적용본은 원경이 크게 잘려 빈 배경으로 보이고, 코일·지지판이 플레이 면과 비슷하게 선명했다. 같은 크기로 시안을 대조해 원경 4개와 판금 4개를 재제작하고, 원경의 카메라 이동 범위 계산·부품 크기·지지판 접지를 수정했다. 근경에도 약한 흐림을 적용한다. 중경·근경·지지판은 부품 알파를 유지하면서 명암을 공기색에 가깝게 좁힌다. 초근경 배선의 위치는 높은 이동 경로에 맞춰 조정했다.
+
+![승인 시안과 수정된 실제 SDL 화면](figures/level-environments/art-v3-compare-S02.jpg)
+
+[수정 전·시안·실제 화면·카메라 이동](../art/levels/art-direction-v3/review.html) · [생성 프롬프트](../assets/levels/art-v3/generation.json) · [출처·해시](../assets/levels/art-v3/provenance.json)
+
+실제 SDL 39실·115시점을 촬영하고 대표 화면과 수정 구역을 눈으로 대조했다. `tests.smoke.layered_environment_smoke --output-dir tmp/art-v3-air-focus`에서 여섯 층 시차와 배우 초점 보존을 확인했다. 거리 합성 전후 SDL 배율·viewport 복원도 확인했다. `scripts/check-level-art.py tmp/art-v3-air-geometry` 및 `tmp/art-v3-air-geometry-narrow --size 1024 720` 검사에서 지형 비침·지정 배우 표본의 전경 가림 0을 확인했으며, `tests.integration.test_region_scene -q` 13개가 통과했다. 이 검사는 시각적 완성도 판정을 대신하지 않는다. 실제 레벨의 충돌면·캐릭터 크기·출입구를 유지하므로 시안과 모든 실루엣이 일치하는 것은 아니다.
+
 ## 승인 시안의 게임 적용
 
-2026-11-28. 사용자가 수용한 출력부 시안을 기준으로 네 구역 39실·구간을 다시 조립했다. 아래가 현재 결과이며, 이후 절의 이미지는 앞선 수정 단계의 기록이다.
+2026-11-28의 첫 적용 기록이다. 이후 시각적 차이에 대한 피드백을 받아 위 절에서 다시 수정했다.
 
 ![주 변환부·출력부·방열부·대기전원부의 실제 SDL 화면](figures/level-environments/art-v2-rooms.jpg)
 

@@ -4,6 +4,7 @@ from pathlib import Path
 
 
 ART_V2 = Path(__file__).resolve().parents[1] / 'assets/levels/art-v2'
+ART_V3 = ART_V2.parent / 'art-v3'
 COMPONENTS = {
     'ac-inlet': 'inlet', 'fan-baffle': 'fan-shroud', 'emi-filter': 'emi',
     'transformer': 'transformer', 'isolation-slot': 'barrier', 'aux-bobbin': 'bobbin',
@@ -30,10 +31,32 @@ CLEAR_CORNERS = {
     ('training','left'): {'left'},
 }
 
+# 높은 접근로의 배선은 없애지 않고 외벽 쪽으로 물려 상단 실루엣만 남긴다.
+RECESSED_CORNERS = {
+    ('power','spindle'): {'right'}, ('power','ring'): {'right'},
+    ('power','kiln'): {'right'}, ('power','balcony'): {'left'},
+    ('power','sump'): {'left'},
+    ('storage','S01'): {'left'}, ('storage','S02'): {'left','right'},
+    ('storage','S04'): {'left'}, ('storage','S06'): {'left'},
+    ('storage','S07'): {'left'}, ('storage','S08'): {'left'},
+    ('cooling','C01'): {'left'}, ('cooling','C05'): {'left'},
+    ('cooling','C06'): {'right'}, ('cooling','C07'): {'left'},
+    ('cooling','C02'): {'left','right'}, ('cooling','C04'): {'left'},
+}
+
 
 def asset_path(region, name):
     if name.startswith('far'):
-        return ART_V2 / ('far-' + region + '.png')
+        return ART_V3 / ('far-' + region + '.png')
+    if name == 'rear-panel':
+        return ART_V3 / 'rear-panel.png'
+    if name == 'wall':
+        return ART_V3 / 'wall.png'
+    if name in ('section-roof', 'section-foot'):
+        return ART_V3 / 'face.png'
+    if name == 'terrain' or name.startswith('walk-') or name in (
+            'secondary-bus', 'board-edge', 'socket-sill', 'turned-lip'):
+        return ART_V3 / 'ledge.png'
     if name in COMPONENTS:
         return ART_V2 / (COMPONENTS[name] + '.png')
     if name in STOCK:
@@ -45,7 +68,7 @@ def assembly(name):
     """폭 안에 완전한 부품들을 놓는다. 반환값은 이름·왼쪽 비율·폭 비율."""
     if name in ('bulk-cap', 'filter-bank'):
         return (('capacitor-tall', 0., .27), ('capacitor-tall', .36, .23),
-                ('capacitor-short', .69, .29))
+                ('capacitor-tall', .69, .20))
     if name in ('atx-socket', 'harness-sockets'):
         return ((name, 0., .45), (name, .55, .45))
     return ((name, 0., 1.),)

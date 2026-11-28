@@ -1,0 +1,102 @@
+{
+  "art_source": "host_image",
+  "packing": "Exact four-panel crops and native-alpha prop extraction (alpha floor 8); no painted pixels.",
+  "assets": [
+    {
+      "id": "face",
+      "size": [
+        700,
+        288
+      ],
+      "sha256": "55d24422f81a418feb52611eb5174666cf743920d3b35a5e7dba7d96718bc4bb",
+      "source": "art/levels/art-direction-v3/structure/face/prop.png"
+    },
+    {
+      "id": "far-cooling",
+      "size": [
+        836,
+        471
+      ],
+      "sha256": "11de6453d6f7ba1b5da21c48f01c6640659928ec5aef66c2e71a1cd6b2c133b5",
+      "source": "art/levels/art-direction-v3/far-atlas.png",
+      "source_box": [
+        0,
+        470,
+        836,
+        941
+      ]
+    },
+    {
+      "id": "far-power",
+      "size": [
+        836,
+        470
+      ],
+      "sha256": "ff132aa161e900ca9864eb2a27e2944d05d4a7dc6192be24c652305a5133cbf5",
+      "source": "art/levels/art-direction-v3/far-atlas.png",
+      "source_box": [
+        0,
+        0,
+        836,
+        470
+      ]
+    },
+    {
+      "id": "far-storage",
+      "size": [
+        836,
+        470
+      ],
+      "sha256": "49d530aa746bc5da7fc45cbf839c89efe40bdde3d459f23df537f371acb47831",
+      "source": "art/levels/art-direction-v3/far-atlas.png",
+      "source_box": [
+        836,
+        0,
+        1672,
+        470
+      ]
+    },
+    {
+      "id": "far-training",
+      "size": [
+        836,
+        471
+      ],
+      "sha256": "8d49ba94fbc3ba21bb93e4c6eb8afb3d3a4f9aaf9eaf202bc233d4c5f9aff04d",
+      "source": "art/levels/art-direction-v3/far-atlas.png",
+      "source_box": [
+        836,
+        470,
+        1672,
+        941
+      ]
+    },
+    {
+      "id": "ledge",
+      "size": [
+        693,
+        77
+      ],
+      "sha256": "ba4d255102295e465122533d363bc819855115df0585166767b3b07353b664cf",
+      "source": "art/levels/art-direction-v3/structure/ledge/prop.png"
+    },
+    {
+      "id": "rear-panel",
+      "size": [
+        702,
+        275
+      ],
+      "sha256": "10c09fe762db1c6547070301eb7939b64407adefd4719e2f3978ac363c701049",
+      "source": "art/levels/art-direction-v3/structure/rear-panel/prop.png"
+    },
+    {
+      "id": "wall",
+      "size": [
+        700,
+        263
+      ],
+      "sha256": "c5d2495cf27a46fb1cca942ea04cdb793b8c92e53401e10bcd5854f443a2065c",
+      "source": "art/levels/art-direction-v3/structure/wall/prop.png"
+    }
+  ]
+}

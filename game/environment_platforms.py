@@ -99,8 +99,8 @@ def draw_walk_section(bounds, section, image_named, transform, opacity, *, solid
     if view is None:
         return
     view_left, view_bottom, view_right, view_top = view
-    # 이미 두꺼운 충돌 판재에는 원화 전체를 실제 두께에 맞춘다.
-    height = max(section.height, top-bottom)
+    # 두꺼운 몸체 위에도 접힌 입술의 두께는 일정하다. 몸체 높이로 늘리지 않는다.
+    height = section.height
     art_bottom = top - height
     if right <= view_left or left >= view_right or top <= view_bottom or art_bottom >= view_top:
         return

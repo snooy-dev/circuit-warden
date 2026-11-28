@@ -23,10 +23,66 @@ def distant(image, transform, bounds, opacity):
     # 불투명 원경의 3×3 가중 평균. 지형·워든과 최종 2픽셀 격자는 흐리지 않는다.
     total = 0
     l, b, r, t = bounds
-    for dx, dy, weight in ((0,0,4), (-4,0,2), (4,0,2), (0,-4,2), (0,4,2),
-                           (-4,-4,1), (4,-4,1), (-4,4,1), (4,4,1)):
+    for dx, dy, weight in ((0,0,4), (-2,0,2), (2,0,2), (0,-2,2), (0,2,2),
+                           (-2,-2,1), (2,-2,1), (-2,2,1), (2,2,1)):
         total += weight
         tinted(image, transform, (l+dx,b+dy,r+dx,t+dy), opacity*weight/total, (237,244,255))
+
+
+def atmospheric_pass(draw, amount, color=(65, 81, 99)):
+    """불투명 부품의 명암을 공기색 쪽으로 좁힌다. 뒤 물체가 비치는 투명도와 구별한다."""
+    target = pico.SDL_GetRenderTarget(pico.renderer)
+    width, height = c_int(), c_int()
+    if target:
+        _sdl(pico.SDL_QueryTexture(target, None, None, byref(width), byref(height)))
+    else:
+        _sdl(pico.SDL_GetRendererOutputSize(pico.renderer, byref(width), byref(height)))
+    scale_x, scale_y = c_float(), c_float()
+    pico.SDL_RenderGetScale(pico.renderer, byref(scale_x), byref(scale_y))
+    viewport, clip = pico.SDL_Rect(), pico.SDL_Rect()
+    pico.SDL_RenderGetViewport(pico.renderer, byref(viewport))
+    clipped = pico.SDL_RenderIsClipEnabled(pico.renderer)
+    pico.SDL_RenderGetClipRect(pico.renderer, byref(clip))
+    rgba, blend = [c_ubyte() for _ in range(4)], c_int()
+    _sdl(pico.SDL_GetRenderDrawColor(pico.renderer, *[byref(c) for c in rgba]))
+    _sdl(pico.SDL_GetRenderDrawBlendMode(pico.renderer, byref(blend)))
+    layer = pico.SDL_CreateTexture(pico.renderer, pico.SDL_PIXELFORMAT_RGBA8888,
+                                  pico.SDL_TEXTUREACCESS_TARGET, width.value, height.value)
+    if not layer:
+        raise RuntimeError(pico.SDL_GetError())
+    try:
+        _sdl(pico.SDL_SetRenderTarget(pico.renderer, layer))
+        _sdl(pico.SDL_SetRenderDrawColor(pico.renderer, 0, 0, 0, 0))
+        _sdl(pico.SDL_RenderClear(pico.renderer))
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, scale_x.value, scale_y.value))
+        _sdl(pico.SDL_RenderSetViewport(pico.renderer, byref(viewport)))
+        _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip) if clipped else None))
+        draw()
+        # RGB = 원화 * (1-거리량) + 공기색 * 거리량 * 원화 알파. 알파는 그대로 둔다.
+        fog = pico.SDL_ComposeCustomBlendMode(
+            pico.SDL_BLENDFACTOR_DST_ALPHA, pico.SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+            pico.SDL_BLENDOPERATION_ADD, pico.SDL_BLENDFACTOR_ZERO,
+            pico.SDL_BLENDFACTOR_ONE, pico.SDL_BLENDOPERATION_ADD)
+        _sdl(pico.SDL_SetRenderDrawBlendMode(pico.renderer, fog))
+        _sdl(pico.SDL_SetRenderDrawColor(pico.renderer, *[round(c*amount) for c in color], round(255*amount)))
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+        _sdl(pico.SDL_RenderSetViewport(pico.renderer, None))
+        _sdl(pico.SDL_RenderSetClipRect(pico.renderer, None))
+        _sdl(pico.SDL_RenderFillRect(pico.renderer, None))
+        _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+        _sdl(pico.SDL_RenderSetViewport(pico.renderer, None))
+        _sdl(pico.SDL_RenderSetClipRect(pico.renderer, None))
+        _sdl(pico.SDL_SetTextureBlendMode(layer, pico.SDL_BLENDMODE_BLEND))
+        _sdl(pico.SDL_RenderCopy(pico.renderer, layer, None, None))
+    finally:
+        _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, scale_x.value, scale_y.value))
+        _sdl(pico.SDL_RenderSetViewport(pico.renderer, byref(viewport)))
+        _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip) if clipped else None))
+        _sdl(pico.SDL_SetRenderDrawColor(pico.renderer, *[c.value for c in rgba]))
+        _sdl(pico.SDL_SetRenderDrawBlendMode(pico.renderer, blend.value))
+        pico.SDL_DestroyTexture(layer)
 
 
 def soften_backdrop(radius):
@@ -81,8 +137,8 @@ def soften_backdrop(radius):
             _sdl(pico.SDL_RenderCopyF(pico.renderer, scratch, None, rect))
     finally:
         _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
-        _sdl(pico.SDL_RenderSetViewport(pico.renderer, byref(viewport)))
         _sdl(pico.SDL_RenderSetScale(pico.renderer, sx.value, sy.value))
+        _sdl(pico.SDL_RenderSetViewport(pico.renderer, byref(viewport)))
         _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip) if clipped else None))
         if scratch:
             pico.SDL_DestroyTexture(scratch)
