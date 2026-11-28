@@ -19,25 +19,35 @@ CRESCENTS = [('ivory', '백자 칼날'), ('quill', '깃털 붓끝'), ('bevel', '
              ('echo', '겹날 잔상'), ('tide', '물빛 반사')]
 
 
-def build(forks=False, crescents=False):
+def build(forks=False, crescents=False, charged_ivory=False):
+    crescents = crescents or charged_ivory
     extended = forks or crescents
     output = ROOT / 'art/warden/discharge-studies' if forks else OUT
     styles = FORKS if forks else STYLES
     if crescents:
         output = ROOT / 'art/warden/crescent-studies'
         styles = CRESCENTS
+    sheets = output
+    if charged_ivory:
+        styles = [('ivory','기존 1번'),('charged-ivory','전류 검광')]
+        output = sheets / 'charged-ivory'
     body_poses = [0,1,1,2,2,2,3,3,3,4,4,4] if extended else list(range(5))
     peak = 4 if extended else 2
     manifest = json.loads((BODY / 'animations.json').read_text(encoding='utf-8'))
     font = ImageFont.truetype('malgun.ttf', 15)
     boards = [Image.new('RGB', (727, 39+155*len(styles)), '#111d2a') for _ in body_poses]
     if extended:
-        detail_frames = (peak,6,8) if crescents else (peak,7,9)
+        detail_frames = (3,4,5) if charged_ivory else ((peak,6,8) if crescents else (peak,7,9))
         detail = Image.new('RGB', (640, 28+112*len(styles)), '#192736')
         headings = ImageDraw.Draw(detail)
-        headings.text((126,4), '최대 검광' if crescents else '최대 방전', font=font, fill='#a8fff4')
-        headings.text((314,4), '끝에 남은 잔선' if crescents else '검광 회수', font=font, fill='#a8fff4')
-        headings.text((499,4), '소멸' if crescents else '남은 잔광', font=font, fill='#a8fff4')
+        if charged_ivory:
+            titles = ('전류 유입','최대 방전','끝으로 이동')
+        elif crescents:
+            titles = ('최대 검광','끝에 남은 잔선','소멸')
+        else:
+            titles = ('최대 방전','검광 회수','남은 잔광')
+        for x, caption in zip((126,314,499),titles):
+            headings.text((x,4),caption,font=font,fill='#a8fff4')
     if crescents:
         closeup = Image.new('RGB', (600,230), '#1b2b3c')
     for board in boards:
@@ -48,21 +58,24 @@ def build(forks=False, crescents=False):
         y = 35 + 155*row
         for board in boards:
             pen = ImageDraw.Draw(board)
-            pen.text((12,y+58), f'{row+1:02}', font=font, fill='#60cdd4')
+            marker = ('이전','수정')[row] if charged_ivory else f'{row+1:02}'
+            pen.text((12,y+58), marker, font=font, fill='#60cdd4')
             pen.text((12,y+78), title, font=font, fill='#e0f1f4')
         for col, (motion, key) in enumerate(ATTACKS):
             clip = manifest['clips'][key]
             body = Image.open(BODY / clip['sheet']).convert('RGBA')
-            fx = Image.open(output / style / f'{motion}.png').convert('RGBA')
+            fx = Image.open(sheets / style / f'{motion}.png').convert('RGBA')
             for i, board in enumerate(boards):
                 pose = Image.new('RGBA', (512,448), '#1b2b3c')
                 j = body_poses[i]
                 pose.alpha_composite(body.crop((256*j,0,256*(j+1),224)), (128,136))
                 layer = fx.crop((512*i,0,512*(i+1),448))
                 pose.alpha_composite(layer)
-                if crescents and motion == 'ground' and i == peak and style in ('ivory','echo'):
+                if crescents and motion == 'ground' and i == peak and style in ('ivory','echo','charged-ivory'):
                     x = 0 if style == 'ivory' else 300
                     label = '백자 칼날 · 바깥날' if style == 'ivory' else '겹날 잔상 · 두 날 사이'
+                    if charged_ivory:
+                        label = title
                     ImageDraw.Draw(closeup).text((x+10,4),label,font=font,fill='#dcf7f7')
                     patch = layer.crop((244,171,410,281)).resize((300,199),Image.Resampling.NEAREST)
                     closeup.paste(patch,(x,28),patch)
@@ -80,7 +93,7 @@ def build(forks=False, crescents=False):
                     window = (128,top,458,top+244)
                 crop = pose.crop(window).resize((207,153), Image.Resampling.NEAREST)
                 board.paste(crop, (101+208*col,y))
-    name = 'four-styles' if forks else 'five-styles'
+    name = 'comparison' if charged_ivory else ('four-styles' if forks else 'five-styles')
     boards[peak].save(output / f'{name}.png')
     if crescents:
         closeup.save(output / 'electrical-contacts.png')
@@ -117,5 +130,6 @@ if __name__ == '__main__':
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--forks', action='store_true')
     modes.add_argument('--crescents', action='store_true')
+    modes.add_argument('--charged-ivory', action='store_true')
     args = parser.parse_args()
-    build(args.forks, args.crescents)
+    build(args.forks, args.crescents, args.charged_ivory)

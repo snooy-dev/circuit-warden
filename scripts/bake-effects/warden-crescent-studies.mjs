@@ -102,6 +102,48 @@ function ivory(p,at,k) {
   discharge(p,at,k,.24,.48,.08,12);
 }
 
+const [substrate, cobalt, plasma, ultraviolet, charged, flare] =
+  ['#8da2bc','#b3c6d6','#c9dbea','#bbb6d8','#63d5e9','#fff2ce'].map(hex);
+// Straight alpha lets the stage show through the blade while the moving charge stays crisp.
+const faceAlpha=new Map([[substrate,112],[cobalt,144],[plasma,178],[ultraviolet,165]]
+  .map(([color,alpha])=>[color>>>0,alpha]));
+
+function chargedIvory(p,at,k) {
+  // Both faces come to the same brush tips as the ivory blade. Material depths
+  // below are fractions of the local width, so current stays inside the face.
+  const face=(u,depth)=>at(u,1.13*swell(u)**.62*depth);
+  leaf(p,at,0,1,0,1.13,substrate);
+  band(p,face,0,1,()=>.025,()=>.88,cobalt);
+  band(p,face,0,1,()=>.055,()=>.24,plasma);
+  band(p,face,.08,.95,()=>.83,u=>.83+.13*swell(u),ultraviolet);
+
+  // The leading edge of the ionized sheet travels from the entrance towards
+  // the return tip. A narrow white front separates active and cooling layers.
+  const front=[.28,.55,.78][k-3];
+  const electrode=(z)=>face(front+.12*(1-z)+.09*Math.max(0,1-Math.abs(z-.52)*3),z);
+  const depths=[.03,.25,.52,.70,.97];
+  const wave=depths.map(electrode);
+  const wake=depths.map(z=>face(front-.19+.19*z,z));
+  p.poly(wave.concat(wake.reverse()),plasma);
+  stroke(p,wave,1.6,charged);
+  p.polyline(wave.slice(0,4),milk);
+
+  // Two internal paths feed the same electrode that launches the external arc.
+  const route=[[.04,.32],[.20,.32],[.25,.55],[.38,.55],[.42,.32],
+               [.62,.32],[.68,.55],[.82,.55],[.95,.36]];
+  const tracks=route.map(([u,z])=>face(u,z));
+  stroke(p,tracks,1.25,substrate);
+  p.polyline(tracks,charged);
+  p.polyline(route.filter(([u])=>Math.abs(u-front)<.22).map(([u,z])=>face(u,z)),core);
+  const junction=electrode(.03);
+  p.glow(...junction,5,charged,.6);
+  p.line(...electrode(.13),...junction,flare);
+  const contact=front+.12*(1-.03);
+  spark(p,at,k,contact-.035*(k-4),Math.min(.29,1-contact),.03,12);
+  streamer(p,at,front-.25,front,.78,.62);
+  if(k===4) streamer(p,at,.10,.35,.10,-.48);
+}
+
 // A single belly combs into brush tips. Charge bridges a notch in the brush.
 function quill(p,at,k) {
   leaf(p,at,0,.98,-.035,.77,frost);
@@ -149,25 +191,34 @@ const phases=[
   null,null,null,[0,.80,.83],[0,1,1],[.17,1,.68],[.55,.98,.31],
   [.65,.96,.20],null,null,null,null,
 ];
-for (const [name,draw] of Object.entries({ivory,quill,bevel,echo,tide})) {
+const chargedStudy=process.argv.includes('--charged-ivory');
+const studies=chargedStudy ? {'charged-ivory':chargedIvory} : {ivory,quill,bevel,echo,tide};
+for (const [name,draw] of Object.entries(studies)) {
   for(const motion of ['ground','air','down']) {
     bake(name,(p,shape,k)=>{
       if(k>=8) return;
       if(k<3) {
         const [x,y]=shape.leader[0], [tx,ty]=shape.leader.at(-1);
         const f=k===1?.33:.78;
-        p.poly([[x,y],[x+(tx-x)*f,y+(ty-y)*f],[x+(tx-x)*f*.47,y+(ty-y)*f*.47+1.25]],k===1?teal:frost);
+        p.poly([[x,y],[x+(tx-x)*f,y+(ty-y)*f],[x+(tx-x)*f*.47,y+(ty-y)*f*.47+1.25]],
+          chargedStudy ? (k===1?ultraviolet:charged) : (k===1?teal:frost));
         return;
       }
       const at=surface(motion==='down'?down:side,...phases[k]);
       if(k<6) draw(p,at,k);
       else {
         // The reference's last mark occupies only the exit lip of the sweep.
-        leaf(p,at,0,1,.19,.87,k===6?jade:teal);
-        leaf(p,at,.20,.84,.29,.32,frost);
+        leaf(p,at,0,1,.19,.87,chargedStudy ? ultraviolet : (k===6?jade:teal));
+        leaf(p,at,.20,.84,.29,.32,chargedStudy ? charged : frost);
         if(k===6) p.glowLine(...at(.46,.35),...at(.68,.35),2,jade,.12);
       }
     },motion,phases.map((_,i)=>i),output,(frame,k)=>{
+      if(chargedStudy && k>=3 && k<=5) {
+        for(let i=0;i<frame.color.length;i++) {
+          const c=frame.color[i], alpha=faceAlpha.get(c);
+          if(alpha!==undefined) frame.color[i]=(c&0xffffff)|(alpha<<24);
+        }
+      }
       if(k!==6 && k!==7) return;
       const opacity=k===6 ? .72 : .31;
       for(let i=0;i<frame.color.length;i++) {
