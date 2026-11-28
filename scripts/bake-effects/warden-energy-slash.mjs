@@ -33,7 +33,32 @@ function makeShape(pixels) {
   });
   return {pixels,edges};
 }
-for(const [motion,frames] of Object.entries(materials)) shapes[motion]=frames.map(makeShape);
+const triangle=(u,center,width)=>Math.max(0,1-Math.abs(u-center)/width);
+function sculptBlade(pixels,index) {
+  const source=makeShape(pixels);
+  if(!source) return null;
+  const residual=index>=4;
+  const cut=pixels.filter(p=>{
+    const edge=source.edges[Math.min(47,Math.floor(p[3]*48))];
+    if(!edge) return false;
+    const v=clamp((p[4]-edge.low)/Math.max(2,edge.high-edge.low));
+    const u=p[3];
+    // Two unequal tears enter from the inner edge, leaving one broad continuous cutting face.
+    const bite=residual ? .42*triangle(u,.55,.15) :
+      .76*triangle(u,.34,.13)+.78*triangle(u,.69,.12)+.38*triangle(u,.85,.065);
+    const tail=residual ? .15 : .16*triangle(u,.13,.12);
+    return v>=bite+tail;
+  });
+  return makeShape(cut);
+}
+for(const [motion,frames] of Object.entries(materials)) shapes[motion]=frames.map((pixels,index)=>{
+  const shape=sculptBlade(pixels,index);
+  if(shape) {
+    const axis=motion==='down'?1:0;
+    shape.tipU=shape.pixels.filter(p=>p[2]>150).reduce((best,p)=>p[axis]>best[axis]?p:best)[3];
+  }
+  return shape;
+});
 
 function surfacePoint(shape,u,lane) {
   let i=Math.max(0,Math.min(47,Math.round(u*47)));
@@ -55,7 +80,7 @@ export function draw(p,time,options) {
   const shape=shapes[options.motion][frameIndex];
   if(!shape) return;
   const stage=frameIndex-2;
-  // The hot outer face and cooler transparent wake use the same uncut source silhouette.
+  // A broad energy face with torn inner banks replaces the original brush silhouette.
   for(const [x,y,alpha,u,d] of shape.pixels) {
     const edge=shape.edges[Math.min(47,Math.floor(u*48))];
     if(!edge) continue;
@@ -64,9 +89,18 @@ export function draw(p,time,options) {
     const hot=across+energy*.20;
     const pulse=energy>.48 && across>.32 && across<.72;
     const color=hot>.83 ? C[6] : hot>.68 || pulse ? C[5] : hot>.38 ? C[4] : hot>.19 ? C[3] : C[2];
-    const opacity=alpha/255*(.22+.78*Math.pow(across,.6));
+    const opacity=alpha/255*(.58+.42*Math.pow(across,.6));
     p.blend(x,y,color,opacity);
     if(alpha>130 && x%8===0 && y%8===0) p.glow(x,y,10,C[3],.09);
+  }
+  if(frameIndex<4) {
+    const u=shape.tipU;
+    const left=surfacePoint(shape,u-.025,.94),edge=surfacePoint(shape,u,.98);
+    const inner=surfacePoint(shape,u,.82),right=surfacePoint(shape,u+.025,.94);
+    const dx=edge[0]-inner[0],dy=edge[1]-inner[1],length=Math.hypot(dx,dy)||1;
+    const tip=[edge[0]+dx/length*6,edge[1]+dy/length*6];
+    p.poly([left,tip,right,inner],C[4]);
+    p.poly([left,tip,right],C[6]);
   }
   // Several fine discharges share the current source frame's edge and lifetime.
   const random=new Rng(options.seed+frameIndex*71);
