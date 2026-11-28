@@ -8,7 +8,7 @@ from pathlib import Path
 from game_framework import Collider, GameObject, RenderItem, draw_image, draw_rect
 from game_framework.collision import blocking_contact, overlaps
 
-from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
+from .layered_environment import LayeredEnvironment, intersects, outside_rects, parallax_bounds
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -63,14 +63,25 @@ class PowerSupplyMap(GameObject):
         self.scenery = LayeredEnvironment(images, 'power', self.rooms,
                                          lambda: terrain_by_room[self._visible_room()], self._visible_room)
         self.scenery.shells = {key: self._shell_faces(key) for key in self.rooms}
+        self.scenery.platform_faces = self.rims
+        self.scenery.ceiling_faces = {
+            key: {rect for rect in rims if rect[2]-rect[0] > rect[3]-rect[1]
+                  and any(l < (rect[0]+rect[2])/2 < r and b < rect[1]-1 < t
+                          for l, b, r, t in self.footprints[key])}
+            for key, rims in self.rims.items()}
+        self.scenery.platform_footprints = self.footprints
+        self.scenery.openings = {key: list(parts) for key, parts in self.footprints.items()}
+        for first, second, _, map_x, map_y, axis in self.passages:
+            x, y = self._point(map_x, map_y)
+            dx, dy = (184, 95) if axis == 'v' else (90, 154)
+            for key in (first, second):
+                self.scenery.openings[key].append((x-dx, y-dy, x+dx, y+dy))
         rotor = data['layers'][0]['rotor']
         self.rotor = self.scenery.image('rotor')
-        self.fan_bounds = self._rect(*rotor['rect'])
-        self.rotor_diameter = rotor['diameter_px']
         self.rotor_speed = rotor['degrees_per_second']
         self.rotor_angle = 0.0
         self.items = list(self.scenery.items)
-        self.items.append(RenderItem(self._draw_rotor, -5))
+        self.items.append(RenderItem(self._draw_rotor, -7))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
@@ -100,19 +111,7 @@ class PowerSupplyMap(GameObject):
                 if any(a < px < c and d < py < e for a, d, c, e in footprint):
                     continue
                 # 계단식 외곽에서 같은 방의 다른 층을 가리는 조각을 제거한다.
-                pieces = [slab]
-                for a, d, c, e in footprint:
-                    outer = []
-                    for left, bottom, right, top in pieces:
-                        if not intersects((left, bottom, right, top), (a, d, c, e)):
-                            outer.append((left, bottom, right, top))
-                            continue
-                        il, ib, ir, it = max(left,a), max(bottom,d), min(right,c), min(top,e)
-                        outer.extend((u,v,w,h) for u,v,w,h in (
-                            (left,bottom,il,top), (ir,bottom,right,top),
-                            (il,bottom,ir,ib), (il,it,ir,top)) if w>u and h>v)
-                    pieces = outer
-                faces.extend(pieces)
+                faces.extend(outside_rects(slab, footprint))
         return tuple(faces)
 
     def _visible_room(self):
@@ -247,9 +246,10 @@ class PowerSupplyMap(GameObject):
             return
         l, b, r, t = self.rooms[self.start_room]
         origin = ((l + r) / 2, (b + t) / 2)
-        left, bottom, right, top = self.fan_bounds
-        x, y = (left + right) / 2, (bottom + top) / 2
-        radius = self.rotor_diameter / 2
+        left, bottom, right, top = self.scenery.bay_bounds(self.start_room)
+        # 흡기 후판에 뚫린 개구의 중심과 반지름. 철판이 날개 끝을 가린다.
+        x, y = left + (right-left)*.54, bottom + (top-bottom)*.515
+        radius = (right-left)*.144
         bounds = parallax_bounds((x-radius, y-radius, x+radius, y+radius), transform.center, origin, 'mid')
         if intersects(bounds, transform.bounds):
             draw_image(self.rotor, transform, bounds, opacity, angle=self.rotor_angle)

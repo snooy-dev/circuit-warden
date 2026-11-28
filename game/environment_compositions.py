@@ -1,112 +1,67 @@
-"""방별 환경 원화 중심점(방 왼쪽 아래 기준 비율)과 높이(월드 단위)."""
+"""방별 후판 단면과 앞 케이스의 체결 위치. 길이는 월드 단위다."""
+
+from dataclasses import dataclass
 
 
-def _room(mid, front):
-    return {'mid': mid, 'front': front}
+@dataclass(frozen=True)
+class Bay:
+    section: str
+    adjacent: str
+    width: int
+    center: float
+    front: tuple
+    lift: int = 0
+    far: str = 'far'
 
 
+# 후판은 방 바닥에서 시작한다. center는 주 단면 중심의 방 너비 비율이다.
+# 옆 단면은 같은 밑틀에서 이어진다. lift는 뒤쪽 하우징이 놓이는 단차다.
+# 전경은 (부품, 방 너비 비율, 높이 비율, 부품 높이) 순서다.
 COMPOSITIONS = {
-    # 전원. 팬과 배선이 나오는 도입부 및 좁은 전투실의 가운데는 비운다.
-    ('power', 'intake'): _room(
-        [('mid-1', .72, .51, 292)], [('front-1', .92, .97, 182)]),
-    ('power', 'rift'): _room(
-        [('mid-1', .66, .28, 235), ('mid-1', .38, .75, 314)],
-        [('front-1', .97, .51, 164)]),
-    ('power', 'gauge'): _room(
-        [('mid-2', .27, .49, 168), ('mid-2', .67, .54, 192)],
-        [('front', .10, 1.06, 154)]),
-    ('power', 'core'): _room(
-        [('mid', .58, .46, 444), ('mid-2', .32, .82, 215)],
-        [('front', .07, .70, 192)]),
-    ('power', 'archive'): _room(
-        [('mid-2', .66, .53, 221)], [('front', .09, .94, 146)]),
-    ('power', 'spindle'): _room(
-        [('mid', .55, .72, 174)], [('front-1', .96, 1.02, 122)]),
-    ('power', 'catch'): _room(
-        [('mid-2', .28, .47, 206), ('mid', .79, .60, 172)],
-        [('front', .02, .94, 166)]),
-    ('power', 'ring'): _room(
-        [('mid', .46, .50, 384), ('mid-2', .84, .70, 187)],
-        [('front-1', .94, .95, 178)]),
-    ('power', 'braid'): _room(
-        [('mid-2', .37, .63, 165), ('mid-2', .78, .51, 136)],
-        [('front', .09, 1.03, 110)]),
-    ('power', 'sump'): _room(
-        [('mid-2', .54, .51, 247)], [('front-1', .96, .94, 157)]),
-    ('power', 'earth'): _room(
-        [('mid-2', .70, .54, 216)], [('front', .06, .95, 156)]),
-    ('power', 'kiln'): _room(
-        [('mid-1', .23, .33, 263), ('mid', .66, .67, 300)],
-        [('front-1', .96, .63, 176)]),
-    ('power', 'balcony'): _room(
-        [('mid-2', .28, .57, 211), ('mid-3', .63, .49, 242)],
-        [('front', .10, 1.02, 148)]),
-    ('power', 'needle'): _room(
-        [('mid-2', .63, .77, 214), ('mid-2', .35, .30, 278)],
-        [('front-1', .95, .50, 147)]),
-    ('power', 'pocket'): _room(
-        [('mid-2', .49, .62, 138)], [('front-1', .88, 1.05, 120)]),
-    ('power', 'crown'): _room(
-        [('mid', .62, .53, 221)], [('front', .04, .97, 148)]),
-    ('power', 'porcelain'): _room(
-        [('mid-3', .34, .58, 178)], [('front-1', .94, .96, 119)]),
-    ('power', 'breaker'): _room(
-        [('mid-3', .62, .64, 161)], [('front', .07, 1.01, 118)]),
-    ('power', 'load-test-chamber'): _room(
-        [('mid-1', .17, .60, 176), ('mid-1', .84, .60, 176)],
-        [('front', .03, .96, 132)]),
-    ('power', 'output-terminal'): _room(
-        [('mid-3', .47, .60, 118)], [('front-1', .93, 1.04, 94)]),
+    # 흡기와 인렛이 만나는 후면 철판에서 시작해 필터 기판·주변압기·2차측 출력으로 이동한다.
+    ('power', 'intake'): Bay('mid-1', 'ac-inlet', 1570, -.02, ('front', .13, .85, 231)),
+    ('power', 'rift'): Bay('ac-inlet', 'mid-1', 1640, .64, ('front-1', .90, .84, 146), lift=345),
+    ('power', 'gauge'): Bay('emi-filter', 'bulk-cap', 1500, .56, ('front', .10, 1.06, 154), lift=-160),
+    ('power', 'core'): Bay('transformer', 'pfc-choke', 1330, .19, ('front', .04, .69, 255), lift=240),
+    ('power', 'archive'): Bay('emi-filter', 'ac-inlet', 1340, .33, ('front', .09, .94, 146), lift=-125),
+    ('power', 'spindle'): Bay('transformer', 'mid', 1190, .40, ('front-1', .96, 1.02, 122), lift=-105),
+    ('power', 'catch'): Bay('bulk-cap', 'emi-filter', 1230, .48, ('front', .02, .94, 166), lift=-210),
+    ('power', 'ring'): Bay('pfc-choke', 'bulk-cap', 1340, .36, ('front-1', .94, .95, 178), lift=-158),
+    ('power', 'braid'): Bay('mid-2', 'mid-3', 1160, .29, ('front', .09, 1.03, 110)),
+    ('power', 'sump'): Bay('mid-2', 'mid-1', 1520, .55, ('front-1', .96, .94, 157)),
+    ('power', 'earth'): Bay('earth-lug', 'ac-inlet', 1430, .42, ('front', .06, .95, 156)),
+    ('power', 'kiln'): Bay('rectifier-fins', 'pfc-choke', 1190, .52, ('front-1', .74, .89, 146), lift=100),
+    ('power', 'balcony'): Bay('bulk-cap', 'atx-socket', 1250, .36, ('front', .10, 1.02, 148), -155, 'far-output'),
+    ('power', 'needle'): Bay('atx-socket', 'earth-lug', 1750, .75, ('front-1', .28, .86, 147), 50, 'far-output'),
+    ('power', 'pocket'): Bay('atx-socket', 'bulk-cap', 1300, .45, ('front-1', .88, 1.05, 120), -150, 'far-output'),
+    ('power', 'crown'): Bay('pfc-choke', 'transformer', 1340, .52, ('front', .04, .97, 148), -250, 'far-output'),
+    ('power', 'porcelain'): Bay('bulk-cap', 'mid-3', 1140, .65, ('front-1', .94, .96, 119), -160, 'far-output'),
+    ('power', 'breaker'): Bay('ac-inlet', 'mid-3', 1240, .50, ('front', .07, 1.01, 118), -135, 'far-output'),
+    ('power', 'load-test-chamber'): Bay('rectifier-fins', 'atx-socket', 1250, .48, ('front', .03, .96, 132), 55, 'far-output'),
+    ('power', 'output-terminal'): Bay('atx-socket', 'mid-3', 1040, .45, ('front-1', .93, 1.04, 94), -155, 'far-output'),
 
-    # 같은 정비대의 서쪽 지그·가운데 계측 브리지·동쪽 반환 소켓.
-    ('training', 'left'): _room(
-        [('mid-2', .37, .45, 244), ('mid', .80, .58, 176)],
-        [('front', .13, .95, 175)]),
-    ('training', 'center'): _room(
-        [('mid-1', .53, .64, 292)], [('front-1', .83, .83, 159)]),
-    ('training', 'right'): _room(
-        [('mid-3', .43, .48, 226), ('mid', .75, .67, 167)],
-        [('front-1', .89, .92, 174)]),
+    # 계기 / 기판 / 접점 / 크래들. 세 단면이 하나의 정비대에 물린다.
+    ('training', 'left'): Bay('mid-1', 'mid-2', 1280, .50, ('front', .13, .95, 175)),
+    ('training', 'center'): Bay('mid', 'mid-1', 1280, .50, ('front-1', .83, .83, 159)),
+    ('training', 'right'): Bay('mid-3', 'mid-2', 1280, .50, ('front-1', .89, .92, 174)),
 
-    # 저장. 주차대의 헤드, 접점 열, 축 주변의 빈 바닥을 따라 초점을 옮긴다.
-    ('storage', 'S01'): _room(
-        [('mid-3', .71, .46, 212)], [('front', .07, .96, 155)]),
-    ('storage', 'S02'): _room(
-        [('mid', .47, .54, 310), ('mid-1', .76, .70, 196)],
-        [('front-1', .93, .97, 182)]),
-    ('storage', 'S03'): _room(
-        [('mid-1', .32, .53, 226)], [('front', .12, .94, 136)]),
-    ('storage', 'S04'): _room(
-        [('mid-2', .31, .52, 182), ('mid-2', .71, .52, 182)],
-        [('front-1', .96, .94, 139)]),
-    ('storage', 'S05'): _room(
-        [('mid-1', .63, .61, 267)], [('front', .04, .84, 176)]),
-    ('storage', 'S06'): _room(
-        [('mid', .39, .65, 294), ('mid-3', .73, .41, 158)],
-        [('front-1', .92, .99, 144)]),
-    ('storage', 'S07'): _room(
-        [('mid', .42, .74, 268)], [('front', .02, .91, 125)]),
-    ('storage', 'S08'): _room(
-        [('mid-3', .56, .57, 219)], [('front-1', .96, .90, 163)]),
+    # 헤드와 축 / 모터와 플래터 / 접점 / 케이블 주차대
+    ('storage', 'S01'): Bay('mid-2', 'mid-3', 1370, .66, ('front', .07, .96, 155)),
+    ('storage', 'S02'): Bay('mid', 'mid-1', 1830, .54, ('front-1', .93, .97, 182), lift=162),
+    ('storage', 'S03'): Bay('mid-1', 'mid', 1510, .42, ('front', .12, .94, 136)),
+    ('storage', 'S04'): Bay('mid-2', 'mid-3', 1220, .39, ('front-1', .96, .94, 139)),
+    ('storage', 'S05'): Bay('mid-1', 'mid', 1410, .67, ('front', .04, .91, 159)),
+    ('storage', 'S06'): Bay('mid-3', 'mid', 1800, .68, ('front-1', .92, .99, 144), lift=-118),
+    ('storage', 'S07'): Bay('mid', 'mid-3', 1720, .38, ('front', .02, .91, 125)),
+    ('storage', 'S08'): Bay('mid-3', 'mid-2', 1190, .51, ('front-1', .96, .90, 163)),
 
-    # 냉각. 핀 줄의 위·아래 갈림에서 먼 팬을 거쳐 축과 배기구로 간다.
-    ('cooling', 'C01'): _room(
-        [('mid', .64, .47, 230)], [('front', .07, .96, 169)]),
-    ('cooling', 'C02'): _room(
-        [('mid-1', .65, .61, 302)], [('front-1', .88, .99, 191)]),
-    ('cooling', 'C03'): _room(
-        [('mid', .36, .71, 217), ('mid', .69, .34, 291)],
-        [('front', .05, .81, 162)]),
-    ('cooling', 'C04'): _room(
-        [('mid-2', .40, .56, 236)], [('front-1', .96, .96, 152)]),
-    ('cooling', 'C05'): _room(
-        [('mid-3', .65, .51, 242)], [('front', .07, .93, 174)]),
-    ('cooling', 'C06'): _room(
-        [('mid-2', .55, .55, 252), ('mid-1', .80, .74, 167)],
-        [('front-1', .94, .98, 146)]),
-    ('cooling', 'C07'): _room(
-        [('mid-1', .48, .70, 310)], [('front', .03, .90, 135)]),
-    ('cooling', 'C08'): _room(
-        [('mid', .30, .57, 205), ('mid-2', .68, .53, 192)],
-        [('front-1', .94, .92, 166)]),
+    # 핀·열확산판 / 흡기 링 / 댐퍼 / 덕트 분기
+    ('cooling', 'C01'): Bay('mid', 'mid-3', 1910, .59, ('front', .07, .96, 169)),
+    ('cooling', 'C02'): Bay('mid-1', 'mid', 1580, .50, ('front-1', .88, .99, 191)),
+    ('cooling', 'C03'): Bay('mid', 'mid-3', 2390, .42, ('front', .05, .84, 166)),
+    ('cooling', 'C04'): Bay('mid-2', 'mid', 1370, .54, ('front-1', .96, .96, 152)),
+    ('cooling', 'C05'): Bay('mid-3', 'mid-2', 1490, .52, ('front', .07, .93, 174)),
+    ('cooling', 'C06'): Bay('mid-2', 'mid-1', 1510, .62, ('front-1', .94, .98, 146)),
+    ('cooling', 'C07'): Bay('mid-1', 'mid-3', 1610, .46, ('front', .03, .90, 135)),
+    ('cooling', 'C08'): Bay('mid-3', 'mid', 1860, .54, ('front-1', .94, .92, 166)),
 }

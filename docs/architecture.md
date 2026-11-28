@@ -65,7 +65,7 @@
 
 ## 환경 레이어 출력
 
-네 구역은 공통으로 원경, 중경, 충돌 지형, 전경을 별도 `RenderItem`으로 등록한다. 그리기 순서는 −9, −6, −3, 4다. 장치·캐릭터는 지형과 전경 사이에 그린다. 원경은 카메라의 시야를 덮고, 중경·전경은 방별 기준점에 투명 부품을 놓는다. 각 층은 현재 카메라의 가로·세로 변위로 위치를 계산한다. 착지 립과 벽은 시차 1로 실제 충돌 사각형을 따라 그린다. [환경 렌더러](../game/layered_environment.py) · [방별 부품 배치](../game/environment_compositions.py) · [실행 화면](level-environments.md#실제-게임-화면)
+네 구역은 공통으로 원경, 중경, 충돌 지형, 전경을 별도 `RenderItem`으로 등록한다. 그리기 순서는 −9, −6, −3, 4다. 장치·캐릭터는 지형과 전경 사이에 그린다. 중경은 방별로 지정한 폭과 바닥 기준점에 주 하우징과 인접 단면을 이어 그린다. 흡기 팬은 같은 중경 좌표를 사용하고, 하우징이 회전 날개의 끝을 가린다. 전원 구역의 철판 단면에는 방과 통로가 열리는 부분을 뚫는다. 이동 레일과 지지대는 충돌면과 같은 속도로 움직인다. [환경 렌더러](../game/layered_environment.py) · [방별 단면 배치](../game/environment_compositions.py) · [발판 체결](../game/environment_platforms.py) · [실행 화면](level-environments.md#실제-게임-화면)
 
 전원은 타이틀의 New Game, 훈련장은 `main.py --training`으로 시작한다. 전원 출구에서 W를 누르면 저장 장치로 넘어가고 저장 출구는 냉각 구역으로 이어진다. 두 구역은 `main.py --area storage`와 `main.py --area cooling`으로도 들어갈 수 있다. [저장·냉각의 방별 지형과 출구](../game/region_rooms.py)
 

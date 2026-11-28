@@ -7,13 +7,14 @@ from pathlib import Path
 import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
-from game_framework import RenderItem, draw_image
+from game_framework import RenderItem, draw_image, draw_rect
 
 from .environment_compositions import COMPOSITIONS
+from .environment_platforms import PlatformMounts
 
 
 ART_ROOT = Path(__file__).resolve().parents[1] / 'assets/levels/layered'
-DEPTH = {'far': .22, 'mid': .57, 'terrain': 1., 'front': 1.17}
+DEPTH = {'far': .42, 'mid': .80, 'terrain': 1., 'front': 1.08}
 ORDER = {'far': -9, 'mid': -6, 'terrain': -3, 'front': 4}
 
 
@@ -24,6 +25,24 @@ def intersects(first, second):
 
 def centered(x, y, width, height):
     return (x - width / 2, y - height / 2, x + width / 2, y + height / 2)
+
+
+def outside_rects(rect, openings):
+    """판재 단면에서 방 내부와 문 개구부를 도려낸다."""
+    pieces = [rect]
+    for opening in openings:
+        next_pieces = []
+        for piece in pieces:
+            if not intersects(piece, opening):
+                next_pieces.append(piece)
+                continue
+            l, b, r, t = piece
+            a, d, c, e = opening
+            x0, y0, x1, y1 = max(l,a), max(b,d), min(r,c), min(t,e)
+            next_pieces.extend(rect for rect in ((l,b,x0,t), (x1,b,r,t), (x0,b,x1,y0), (x0,y1,x1,t))
+                               if rect[2] > rect[0] and rect[3] > rect[1])
+        pieces = next_pieces
+    return pieces
 
 
 def parallax_bounds(bounds, camera, origin, layer):
@@ -39,6 +58,11 @@ class LayeredEnvironment:
         self.region, self.rooms, self.current_room = region, rooms, current_room
         self.terrain = terrain
         self.shells = {}
+        self.openings = {}
+        self.platform_faces = {}
+        self.ceiling_faces = {}
+        self.platform_footprints = {}
+        self.platform_mounts = PlatformMounts(region)
         self.images = images
         self.textures = {}
         self.visible_layers = set(DEPTH)
@@ -47,10 +71,11 @@ class LayeredEnvironment:
         self.compositions = {key: COMPOSITIONS[region, key] for key in rooms}
         for name in ('far', 'terrain', 'wall'):
             self.image(name)
-        for composition in self.compositions.values():
-            for layer in ('mid', 'front'):
-                for name, *_ in composition[layer]:
-                    self.image(name)
+        for bay in self.compositions.values():
+            self.image(bay.far)
+            self.image(bay.front[0])
+            for section in (bay.section, bay.adjacent):
+                self.image(section)
 
     def image(self, name):
         if name not in self.textures:
@@ -73,7 +98,7 @@ class LayeredEnvironment:
                 r = max(rect[2] for rect in self.rooms.values())
                 origin = ((l+r)/2, (b+t)/2)
             view = transform.bounds
-            image = self.image('far')
+            image = self.image(self.compositions[key].far)
             # 줌/화면비와 양쪽 끝에서의 최대 시차까지 덮는 동일 비율의 원화.
             width = view[2] - view[0] + (r-l)*DEPTH[layer]
             height = view[3] - view[1] + (t-b)*DEPTH[layer]
@@ -81,55 +106,92 @@ class LayeredEnvironment:
             bounds = centered(*origin, image.w*scale, image.h*scale)
             draw_image(image, transform, parallax_bounds(bounds, transform.center, origin, layer), opacity)
         elif layer == 'terrain':
+            if key in self.openings:
+                for solid in outside_rects(transform.bounds, self.openings[key]):
+                    draw_rect(transform, solid, (25, 31, 37), opacity)
             for bounds in self.shells.get(key, ()):
                 if intersects(bounds, transform.bounds):
-                    self._tiles(self.image('wall'), bounds, 250, 130, transform, opacity)
+                    self._tiles(self.image('wall'), bounds, 380, 180, transform, opacity*.56)
             colliders = self.terrain() if callable(self.terrain) else self.terrain
-            for collider in colliders:
-                bounds = getattr(collider, 'bounds', collider)
-                if intersects(bounds, transform.bounds):
-                    self.draw_terrain(bounds, transform, opacity)
+            solids = tuple(getattr(collider, 'bounds', collider) for collider in colliders)
+            self.platform_mounts.draw(solids, room, self.image('wall'), transform, opacity,
+                                      fixed=self.platform_faces.get(key, ()),
+                                      footprint=self.platform_footprints.get(key, ()))
+            ceilings = self.ceiling_faces.get(key, ())
+            for bounds in solids:
+                if not intersects(bounds, transform.bounds):
+                    continue
+                if bounds in ceilings:
+                    self._tiles(self.image('wall'), bounds, 320, 140, transform, opacity)
+                else:
+                    self.draw_terrain(bounds, transform, opacity, surface=self.region in ('storage', 'cooling'))
         else:
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
-                self._draw_props(layer, room_key, transform, opacity)
-
-    def _draw_props(self, layer, key, transform, opacity):
-        l, b, r, t = self.rooms[key]
-        origin = ((l+r)/2, (b+t)/2)
-        for name, u, v, height in self.compositions[key][layer]:
-            image = self.image(name)
-            bounds = centered(l + (r-l)*u, b + (t-b)*v, height*image.w/image.h, height)
-            bounds = parallax_bounds(bounds, transform.center, origin, layer)
-            if layer == 'mid':
-                # 기기 체결부를 지나는 두 기둥이 뒤쪽 구조대까지 이어진다.
-                left, base, right, _ = bounds
-                w = right - left
-                depth = max(140, t - b)
-                for u in (.12, .82):
-                    x = left + u*w
-                    post = (x, base-depth, x + min(42, w*.08), base+height*.10)
-                    if intersects(post, transform.bounds):
-                        self._tiles(self.image('wall'), post, 96, 185, transform, opacity*.54)
-            if layer == 'front':
-                # 잘린 프레임 끝의 원화 단면을 이어 화면 안에서 공중에 끊기지 않게 한다.
-                left, base, right, top = bounds
-                if name == 'front':
-                    extension = (left-1100, base, left, top)
-                    seam = (2, 0, 2, image.h)
+                if layer == 'mid':
+                    self._draw_bay(room_key, transform, opacity)
                 else:
-                    extension = (left, top, right, top+800)
-                    seam = (0, 2, image.w, 2)
-                if intersects(extension, transform.bounds):
-                    draw_image(image, transform, extension, opacity, source=seam)
-            if intersects(bounds, transform.bounds):
-                draw_image(image, transform, bounds, opacity*(.82 if layer == 'mid' else 1))
+                    self._draw_front(room_key, transform, opacity)
 
-    def draw_terrain(self, bounds, transform, opacity):
+    def bay_bounds(self, key):
+        """후판 밑틀의 월드 좌표는 방 바닥에서 정하고 부품 폭은 방마다 지정한다."""
+        l, b, r, t = self.rooms[key]
+        bay = self.compositions[key]
+        image = self.image(bay.section)
+        left = l + (r-l)*bay.center - bay.width/2
+        base = b - min(85, (t-b)*.09) + bay.lift
+        return left, base, left + bay.width, base + bay.width*image.h/image.w
+
+    def _draw_bay(self, key, transform, opacity):
+        bay = self.compositions[key]
+        l, b, r, t = self.rooms[key]
+        # 세 훈련 구간은 같은 연속된 작업대다. 경계 양쪽이 같은 축을 사용한다.
+        origin = (0 if self.region == 'training' else (l+r)/2, (b+t)/2)
+        left, base, right, top = parallax_bounds(self.bay_bounds(key), transform.center, origin, 'mid')
+        vl, vb, vr, vt = transform.bounds
+        first, last = floor((vl-left)/bay.width), ceil((vr-left)/bay.width)
+        if self.region == 'training':
+            first = first if key == 'left' else max(0, first)
+            last = last if key == 'right' else min(1, last)
+        for col in range(first, last):
+            x = left + col*bay.width
+            section = bay.adjacent if col else bay.section
+            image = self.image(section)
+            bounds = (x, base, x+bay.width+1, top)
+            if intersects(bounds, transform.bounds):
+                draw_image(image, transform, bounds, opacity)
+            # 위아래의 절단면은 같은 깊이로 화면 너머까지 이어진다. 구멍의 알파도 보존한다.
+            if vb < base:
+                draw_image(image, transform, (x,vb,x+bay.width+1,base+1), opacity,
+                           source=(0,image.h-2,image.w,2))
+            if vt > top:
+                draw_image(image, transform, (x,top-1,x+bay.width+1,vt), opacity,
+                           source=(0,0,image.w,2))
+
+    def _draw_front(self, key, transform, opacity):
+        l, b, r, t = self.rooms[key]
+        name, u, v, height = self.compositions[key].front
+        image = self.image(name)
+        origin = ((l+r)/2, (b+t)/2)
+        bounds = centered(l+(r-l)*u, b+(t-b)*v, height*image.w/image.h, height)
+        left, base, right, top = parallax_bounds(bounds, transform.center, origin, 'front')
+        vl, _, _, vt = transform.bounds
+        if name == 'front':
+            root = (vl, base, left+1, top)
+            seam = (2, 0, 2, image.h)
+        else:
+            root = (left, top-1, right, vt)
+            seam = (0, 2, image.w, 2)
+        if root[0] < root[2] and root[1] < root[3] and intersects(root, transform.bounds):
+            draw_image(image, transform, root, opacity, source=seam)
+        if intersects((left, base, right, top), transform.bounds):
+            draw_image(image, transform, (left, base, right, top), opacity)
+
+    def draw_terrain(self, bounds, transform, opacity, *, surface=False):
         """짧은 발판은 끝까지 맞추고 긴 판재와 수직 벽은 보이는 타일만 그린다."""
         l, b, r, t = bounds
         width, height = r-l, t-b
-        if width >= 1.15*height:
+        if surface or width >= 1.15*height:
             cap_height = min(48, height)
             cap = self.image('terrain')
             tile_width = min(300, max(90, cap_height*cap.w/cap.h))
