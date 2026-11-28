@@ -15,18 +15,26 @@ FORKS = [('dendrite', '수지상 방전'), ('braid', '이중 나선'), ('gap', '
          ('veil', '이온 장막')]
 
 
-def build(forks=False):
+CRESCENTS = [('ivory', '백자 칼날'), ('quill', '깃털 붓끝'), ('bevel', '프리즘 단면'),
+             ('echo', '겹날 잔상'), ('tide', '물빛 반사')]
+
+
+def build(forks=False, crescents=False):
+    extended = forks or crescents
     output = ROOT / 'art/warden/discharge-studies' if forks else OUT
     styles = FORKS if forks else STYLES
-    body_poses = [0,1,1,2,2,2,3,3,3,4,4,4] if forks else list(range(5))
-    peak = 4 if forks else 2
+    if crescents:
+        output = ROOT / 'art/warden/crescent-studies'
+        styles = CRESCENTS
+    body_poses = [0,1,1,2,2,2,3,3,3,4,4,4] if extended else list(range(5))
+    peak = 4 if extended else 2
     manifest = json.loads((BODY / 'animations.json').read_text(encoding='utf-8'))
     font = ImageFont.truetype('malgun.ttf', 15)
     boards = [Image.new('RGB', (727, 39+155*len(styles)), '#111d2a') for _ in body_poses]
-    if forks:
+    if extended:
         detail = Image.new('RGB', (640, 28+112*len(styles)), '#192736')
         headings = ImageDraw.Draw(detail)
-        headings.text((126,4), '최대 방전', font=font, fill='#a8fff4')
+        headings.text((126,4), '최대 검광' if crescents else '최대 방전', font=font, fill='#a8fff4')
         headings.text((314,4), '검광 회수', font=font, fill='#a8fff4')
         headings.text((499,4), '남은 잔광', font=font, fill='#a8fff4')
     for board in boards:
@@ -49,7 +57,7 @@ def build(forks=False):
                 pose.alpha_composite(body.crop((256*j,0,256*(j+1),224)), (128,136))
                 layer = fx.crop((512*i,0,512*(i+1),448))
                 pose.alpha_composite(layer)
-                if forks and motion == 'ground' and i in (peak,7,9):
+                if extended and motion == 'ground' and i in (peak,7,9):
                     patch = layer.crop((238,172,398,282))
                     x = {peak:100, 7:279, 9:458}[i]
                     detail.paste(patch, (x,28+row*112), patch)
@@ -61,13 +69,13 @@ def build(forks=False):
                 board.paste(crop, (101+208*col,y))
     name = 'four-styles' if forks else 'five-styles'
     boards[peak].save(output / f'{name}.png')
-    if forks:
+    if extended:
         detail.resize((detail.width*2,detail.height*2),Image.Resampling.NEAREST).save(output / 'detail.png')
     # Slow, synchronized pose holds for comparing the discharge and its collapse.
-    holds = [150,65,75,70,165,70,70,85,65,65,65,250] if forks else [200,140,250,180,450]
+    holds = [150,65,75,70,165,70,70,85,65,65,65,250] if extended else [200,140,250,180,450]
     boards[0].save(output / f'{name}.gif', save_all=True, append_images=boards[1:],
                    duration=holds, loop=0, optimize=False)
-    if forks:
+    if extended:
         # Split each body pose's own duration across its study frames. GIF uses 10ms ticks.
         timelines = []
         for _, key in ATTACKS:
@@ -91,5 +99,8 @@ def build(forks=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--forks', action='store_true')
-    build(parser.parse_args().forks)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--forks', action='store_true')
+    modes.add_argument('--crescents', action='store_true')
+    args = parser.parse_args()
+    build(args.forks, args.crescents)
