@@ -18,7 +18,7 @@ const dischargeColors = [
 // The effect fits 480px; bake() pads the right edge to the project's 512px cell.
 export const meta = { name:'Warden electric energy slash',size:[480,448],origin:[0,0],
   duration:.30,loop:false,fps:40,bg:'dark',tags:['electric','melee','directional'],
-  desc:'A translucent blue energy blade with a hot cyan edge and discharges rooted in its leading face.',
+  desc:'A branching current blade: angular blue channels merge into a cyan cutting edge along the reference sweep.',
   options:{motion:'ground',seed:31} };
 
 const shapes={};
@@ -33,32 +33,15 @@ function makeShape(pixels) {
   });
   return {pixels,edges};
 }
-const triangle=(u,center,width)=>Math.max(0,1-Math.abs(u-center)/width);
-function sculptBlade(pixels,index) {
-  const source=makeShape(pixels);
-  if(!source) return null;
-  const residual=index>=4;
-  const cut=pixels.filter(p=>{
-    const edge=source.edges[Math.min(47,Math.floor(p[3]*48))];
-    if(!edge) return false;
-    const v=clamp((p[4]-edge.low)/Math.max(2,edge.high-edge.low));
-    const u=p[3];
-    // Two unequal tears enter from the inner edge, leaving one broad continuous cutting face.
-    const bite=residual ? .42*triangle(u,.55,.15) :
-      .76*triangle(u,.34,.13)+.78*triangle(u,.69,.12)+.38*triangle(u,.85,.065);
-    const tail=residual ? .15 : .16*triangle(u,.13,.12);
-    return v>=bite+tail;
-  });
-  return makeShape(cut);
+// The source supplies the sweep envelope; electrical channels define the visible blade.
+for(const [motion,frames] of Object.entries(materials)) shapes[motion]=frames.map(makeShape);
+const zig = t => 1-4*Math.abs(Math.round(t)-t);
+function channels(u,stage) {
+  const drift=stage*.055;
+  return [.70+.11*zig(u*3.3+drift),
+          .46+.30*zig(u*2.7+.32+drift),
+          .26+.22*zig(u*4.1+.62+drift)];
 }
-for(const [motion,frames] of Object.entries(materials)) shapes[motion]=frames.map((pixels,index)=>{
-  const shape=sculptBlade(pixels,index);
-  if(shape) {
-    const axis=motion==='down'?1:0;
-    shape.tipU=shape.pixels.filter(p=>p[2]>150).reduce((best,p)=>p[axis]>best[axis]?p:best)[3];
-  }
-  return shape;
-});
 
 function surfacePoint(shape,u,lane) {
   let i=Math.max(0,Math.min(47,Math.round(u*47)));
@@ -80,36 +63,29 @@ export function draw(p,time,options) {
   const shape=shapes[options.motion][frameIndex];
   if(!shape) return;
   const stage=frameIndex-2;
-  // A broad energy face with torn inner banks replaces the original brush silhouette.
+  // Joined, angular channels form the light itself, rather than lines over a solid crescent.
   for(const [x,y,alpha,u,d] of shape.pixels) {
     const edge=shape.edges[Math.min(47,Math.floor(u*48))];
     if(!edge) continue;
     const across=clamp((d-edge.low)/Math.max(2,edge.high-edge.low));
-    const energy=Math.sin(u*22+d*.44-stage*.8)*.5+Math.sin(u*41-d*.21+stage)*.25;
-    const hot=across+energy*.20;
-    const pulse=energy>.48 && across>.32 && across<.72;
-    const color=hot>.83 ? C[6] : hot>.68 || pulse ? C[5] : hot>.38 ? C[4] : hot>.19 ? C[3] : C[2];
-    const opacity=alpha/255*(.58+.42*Math.pow(across,.6));
+    const lanes=channels(u,stage);
+    const distances=lanes.map((lane,i)=>Math.abs(across-lane)/(i===0?(.18+.065*Math.max(0,zig(u*2.2+.15))):i===1?.09:.045));
+    if(u<.19 || u>.76) distances[2]=99;
+    const distance=Math.min(...distances);
+    const primary=distances.indexOf(distance)===0;
+    const color=distance<.23 ? (primary?C[6]:C[5]) : distance<.48 ? (primary?C[4]:C[3]) : distance<1 ? (primary?C[3]:C[2]) : C[1];
+    const opacity=alpha/255*(distance<1 ? .95 : .055);
     p.blend(x,y,color,opacity);
-    if(alpha>130 && x%8===0 && y%8===0) p.glow(x,y,10,C[3],.09);
-  }
-  if(frameIndex<4) {
-    const u=shape.tipU;
-    const left=surfacePoint(shape,u-.025,.94),edge=surfacePoint(shape,u,.98);
-    const inner=surfacePoint(shape,u,.82),right=surfacePoint(shape,u+.025,.94);
-    const dx=edge[0]-inner[0],dy=edge[1]-inner[1],length=Math.hypot(dx,dy)||1;
-    const tip=[edge[0]+dx/length*6,edge[1]+dy/length*6];
-    p.poly([left,tip,right,inner],C[4]);
-    p.poly([left,tip,right],C[6]);
+    if(distance<.5 && alpha>130 && x%8===0 && y%8===0) p.glow(x,y,8,C[3],.07);
   }
   // Several fine discharges share the current source frame's edge and lifetime.
   const random=new Rng(options.seed+frameIndex*71);
   const residual=frameIndex>=4;
-  const starts=residual ? [.10,.27,.44,.63,.79] : [.08,.16,.23,.31,.39,.47,.55,.63,.71,.79,.86,.92];
+  const starts=residual ? [.10,.27,.44,.63,.79] : [.08,.21,.34,.47,.60,.73,.86];
   for(const [index,anchor] of starts.entries()) {
     const start=clamp(anchor+(frameIndex%2)*.018+random.range(-.006,.006));
     const span=(residual?.18:.15)+(index%4)*.025;
-    const lane=.50+(index%3)*.15;
+    const lane=channels(start,stage)[index%3];
     const points=surfaceBolt(random,shape,start,span,lane);
     const colors=dischargeColors[(index+frameIndex)%dischargeColors.length];
     stroke(p,{paths:[{pts:points,w:1}]},.88,colors,.30,{light:.025,a:1});
