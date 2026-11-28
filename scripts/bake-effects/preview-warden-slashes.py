@@ -1,4 +1,4 @@
-"""Compare the five pixelfx studies on the Warden's three attack clips."""
+"""Compare pixelfx studies on the Warden's three attack clips."""
 import json
 import argparse
 from pathlib import Path
@@ -12,22 +12,23 @@ STYLES = [('forked', '분기 방전'), ('circuit', '인쇄 회로'), ('flux', '�
           ('overload', '과부하 파편'), ('pulses', '펄스 파형')]
 ATTACKS = [('ground', 'ground-attack'), ('air', 'air-attack'), ('down', 'downstrike')]
 FORKS = [('dendrite', '수지상 방전'), ('braid', '이중 나선'), ('gap', '전극 간극'),
-         ('veil', '이온 장막'), ('beads', '구슬 번개')]
+         ('veil', '이온 장막')]
 
 
 def build(forks=False):
     output = ROOT / 'art/warden/discharge-studies' if forks else OUT
     styles = FORKS if forks else STYLES
-    body_poses = [0,1,1,2,2,2,3,3,3,4] if forks else list(range(5))
+    body_poses = [0,1,1,2,2,2,3,3,3,4,4,4] if forks else list(range(5))
     peak = 4 if forks else 2
     manifest = json.loads((BODY / 'animations.json').read_text(encoding='utf-8'))
     font = ImageFont.truetype('malgun.ttf', 15)
-    boards = [Image.new('RGB', (727, 814), '#111d2a') for _ in body_poses]
+    boards = [Image.new('RGB', (727, 39+155*len(styles)), '#111d2a') for _ in body_poses]
     if forks:
-        detail = Image.new('RGB', (469, 588), '#192736')
+        detail = Image.new('RGB', (640, 28+112*len(styles)), '#192736')
         headings = ImageDraw.Draw(detail)
         headings.text((126,4), '최대 방전', font=font, fill='#a8fff4')
-        headings.text((314,4), '소멸 직전', font=font, fill='#a8fff4')
+        headings.text((314,4), '검광 회수', font=font, fill='#a8fff4')
+        headings.text((499,4), '남은 잔광', font=font, fill='#a8fff4')
     for board in boards:
         pen = ImageDraw.Draw(board)
         for col, title in enumerate(['지상 베기', '공중 베기', '아래 베기']):
@@ -48,9 +49,9 @@ def build(forks=False):
                 pose.alpha_composite(body.crop((256*j,0,256*(j+1),224)), (128,136))
                 layer = fx.crop((512*i,0,512*(i+1),448))
                 pose.alpha_composite(layer)
-                if forks and motion == 'ground' and i in (peak,7):
+                if forks and motion == 'ground' and i in (peak,7,9):
                     patch = layer.crop((238,172,398,282))
-                    x = 100 if i == peak else 279
+                    x = {peak:100, 7:279, 9:458}[i]
                     detail.paste(patch, (x,28+row*112), patch)
                     if i == peak:
                         ImageDraw.Draw(detail).text((10,row*112+70),title,font=font,fill='#e0f1f4')
@@ -58,13 +59,34 @@ def build(forks=False):
                 top = 179 if motion == 'down' else 143
                 crop = pose.crop((145,top,423,top+206)).resize((207,153), Image.Resampling.NEAREST)
                 board.paste(crop, (101+208*col,y))
-    boards[peak].save(output / 'five-styles.png')
+    name = 'four-styles' if forks else 'five-styles'
+    boards[peak].save(output / f'{name}.png')
     if forks:
         detail.resize((detail.width*2,detail.height*2),Image.Resampling.NEAREST).save(output / 'detail.png')
     # Slow, synchronized pose holds for comparing the discharge and its collapse.
-    holds = [150,65,75,70,165,70,70,85,65,380] if forks else [200,140,250,180,450]
-    boards[0].save(output / 'five-styles.gif', save_all=True, append_images=boards[1:],
+    holds = [150,65,75,70,165,70,70,85,65,65,65,250] if forks else [200,140,250,180,450]
+    boards[0].save(output / f'{name}.gif', save_all=True, append_images=boards[1:],
                    duration=holds, loop=0, optimize=False)
+    if forks:
+        # Split each body pose's own duration across its study frames. GIF uses 10ms ticks.
+        timelines = []
+        for _, key in ATTACKS:
+            elapsed = 0
+            timeline = []
+            for i, pose_id in enumerate(body_poses):
+                elapsed += manifest['clips'][key]['durationsMs'][pose_id] / body_poses.count(pose_id)
+                timeline.extend([i] * (round(elapsed/10)-len(timeline)))
+            timelines.append(timeline)
+        live = []
+        for tick in range(max(map(len, timelines))):
+            board = boards[-1].copy()
+            for col, timeline in enumerate(timelines):
+                rect = (101+208*col,35,308+208*col,board.height)
+                source = boards[timeline[min(tick,len(timeline)-1)]]
+                board.paste(source.crop(rect),rect[:2])
+            live.append(board)
+        live[0].save(output / 'motion-speed.gif', save_all=True, append_images=live[1:],
+                     duration=[10]*(len(live)-1)+[410],loop=0)
 
 
 if __name__ == '__main__':

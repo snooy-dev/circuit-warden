@@ -160,7 +160,7 @@ function pulses(p, shape, pose) {
 }
 
 const styles = {forked,circuit,flux,overload,pulses};
-export function bake(style, draw, motion, keys = [0,1,2,3,4], root = output) {
+export function bake(style, draw, motion, keys = [0,1,2,3,4], root = output, finishFrame) {
   const directory = new URL(style+'/',root);
   mkdirSync(directory,{recursive:true});
   const width = 512, height = 448, columns = keys.length;
@@ -171,6 +171,7 @@ export function bake(style, draw, motion, keys = [0,1,2,3,4], root = output) {
     const anchor = downwards ? [97,113] : motion === 'air' ? [128,89] : [124,91];
     const p = painterFor(frame).place(...anchor,false,motion === 'air' ? -.065 : 0);
     draw(p,downwards ? down : side,keys[pose]);
+    finishFrame?.(frame, keys[pose]);
     const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
     composite(frame,rgba,null);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {

@@ -1,4 +1,4 @@
-// Five electrical materials carried by the original forked slash's spine.
+// Four electrical materials carried by the original forked slash's spine.
 import {hex} from '../../.local-tools/pixelfx/src/core/index.js';
 import {bake, stroke} from './warden-forked-slash.mjs';
 
@@ -133,43 +133,59 @@ function veil(p,at,k) {
   p.polyline([at(.57,1),at(.60,5),at(.63,4),at(.65,7)],ice);
 }
 
-// Successive plasma knots pinch two opposing return paths together.
-function beads(p,at,k) {
-  if(k>=7){
-    for(const [t,r] of [[.19,1],[.5,1.6],[.85,2.4]]){
-      const [x,y]=at(t,-2);
-      p.glow(x,y,2.3*r,cyan,.35); p.disc(x,y,r,blue,1); p.px(x,y,ice);
-    }
-    return;
-  }
-  const nodes=[.03,.20,.41,.67,.85,.98];
-  for(let i=1;i<nodes.length;i++){
-    const a=nodes[i-1],b=nodes[i],m=(a+b)/2;
-    stroke(p,[at(a),at(m-.012,3),at(m+.012,1),at(b)],i===3 ? 1.8 : 1,cyan);
-    p.polyline([at(a),at(m,-5-(i%2)*2),at(m+.025,-3),at(b)],violet);
-  }
-  for(const [i,t] of nodes.entries()){
-    const [x,y]=at(t), r=[1,2.5,4,3.5,2.5,1][i];
-    p.glow(x,y,2.3*r,cyan,.43);
-    p.disc(x,y,r,blue,1); p.disc(x-.5,y-.5,r*.70,cyan,1);
-    p.disc(x-.8,y-.8,r*.4,ice,1);
-    if(i===1+k%4) contact(p,[x,y],r+1,ice);
-    if(r>=3) {
-      const ring=Array.from({length:12},(_,j)=>{
-        const a=.35*Math.PI+j*.12*Math.PI;
-        return [x+(r+2)*Math.cos(a),y+(r+1)*Math.sin(a)];
-      });
-      p.polyline(ring,violet);
+// Store light at the pixels the blade has crossed. Each channel cools at its own
+// rate so cyan edges, violet folds and warm contacts keep their identity.
+function afterglow() {
+  let residual;
+  const radius = 4;
+  const kernel = [];
+  for (let y = -radius; y <= radius; y++) {
+    for (let x = -radius; x <= radius; x++) {
+      const distance = Math.hypot(x,y);
+      if (distance < radius) kernel.push([x,y,(1-distance/radius)**2]);
     }
   }
+  return (frame, key) => {
+    residual ??= new Float32Array(frame.color.length*3);
+    for (let i=0; i<residual.length; i+=3) {
+      const fade = key >= 10 ? .39 : .70;
+      residual[i] *= fade*.91;
+      residual[i+1] *= fade*.98;
+      residual[i+2] *= fade;
+    }
+    for (let i=0; i<frame.color.length; i++) {
+      const color=frame.color[i], alpha=(color>>>24)/255;
+      if (!alpha) continue;
+      const x=i%frame.w, y=Math.floor(i/frame.w);
+      for (const [dx,dy,weight] of kernel) {
+        const px=x+dx, py=y+dy;
+        if(px<0 || py<0 || px>=frame.w || py>=frame.h) continue;
+        const base=3*(py*frame.w+px), energy=.78*alpha*weight;
+        for(let c=0;c<3;c++){
+          const deposit=((color>>>(8*c))&255)*energy;
+          residual[base+c]=Math.max(residual[base+c],deposit);
+        }
+      }
+    }
+    for(let i=0;i<frame.light.length;i++){
+      const light=frame.light[i];
+      let combined=0;
+      for(let c=0;c<3;c++){
+        const value=((light>>>(8*c))&255)+residual[3*i+c];
+        combined |= Math.min(255,Math.floor(value))<<(8*c);
+      }
+      frame.light[i]=combined;
+    }
+  };
 }
 
-const designs={dendrite,braid,gap,veil,beads};
-// 0/9 are empty. The window sweeps to the exit and closes after the return stroke.
+const designs={dendrite,braid,gap,veil};
+// The last two visible cells contain only the cooling wake.
 const windows=[[0,0],[0,.12],[0,.25],[0,.76],[0,1],[.15,1],[.48,1],[.66,.98],[.88,.98],[1,1]];
 for(const [name,design] of Object.entries(designs)){
   for(const motion of ['ground','air','down']){
     bake(name,(p,shape,k)=>{
+      if(k>=9) return;
       const curve=along(shape), [start,end]=windows[k];
       if(k<=2){
         const leader=shape.leader.slice(0,k===1 ? 3 : undefined);
@@ -187,6 +203,6 @@ for(const [name,design] of Object.entries(designs)){
       }else{
         design(p,at,k);
       }
-    },motion,windows.map((_,i)=>i),out);
+    },motion,[0,1,2,3,4,5,6,7,8,9,10,11],out,afterglow());
   }
 }
