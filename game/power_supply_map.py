@@ -5,11 +5,10 @@ from functools import partial
 from math import hypot
 from pathlib import Path
 
-import pico2d.pico2d as pico
-
-from engine.rendering.drawing import _sdl
 from game_framework import Collider, GameObject, RenderItem, draw_image, draw_rect
 from game_framework.collision import blocking_contact, overlaps
+
+from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -57,34 +56,68 @@ class PowerSupplyMap(GameObject):
         self.output_lock = self._rect(*data['collision']['output_lock'])
         self.reset()
 
-        def load(name):
-            image = images.load(MAP_FILE.parent / data['props'][name]['image'])._borrow()
-            _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
-            return image
-
-        self.hardware = {name: load(name) for name in
-                         ('braid', 'shutter', 'earth-bond', 'clamp', 'socket', 'test-pins', 'spindle', 'filter-cap')}
+        terrain_by_room = {
+            key: tuple(c for c in self.terrain if any(intersects(c.bounds, part) for part in footprint))
+            for key, footprint in self.footprints.items()}
+        self._last_room = self.start_room
+        self.scenery = LayeredEnvironment(images, 'power', self.rooms,
+                                         lambda: terrain_by_room[self._visible_room()], self._visible_room)
+        self.scenery.shells = {key: self._shell_faces(key) for key in self.rooms}
         rotor = data['layers'][0]['rotor']
-        self.rotor = load(rotor['prop'])
+        self.rotor = self.scenery.image('rotor')
         self.fan_bounds = self._rect(*rotor['rect'])
         self.rotor_diameter = rotor['diameter_px']
         self.rotor_speed = rotor['degrees_per_second']
         self.rotor_angle = 0.0
-        self.items = [RenderItem(self._draw_background, draw_order=-5)]
-        self.chambers = {room: load('room-' + room) for room in self.rooms}
-        self.casings = {room['id']: (load('case-' + room['id']), self._rect(*room['case_rect']))
-                        for room in data['camera']['rooms']}
+        self.items = list(self.scenery.items)
+        self.items.append(RenderItem(self._draw_rotor, -5))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
-        art = {'relay': ('earth-bond', 116, 88), 'latch': ('clamp', 76, 64),
-               'output': ('socket', 152, 96), 'conduit': ('test-pins', 92, 88),
-               'inductor': ('spindle', 80, 88), 'buffer': ('filter-cap', 48, 72)}
+        sizes = {'relay': (116, 88), 'latch': (76, 64), 'output': (152, 96),
+                 'conduit': (92, 88), 'inductor': (80, 88), 'buffer': (48, 72)}
         for station, (info, (x, y)) in self.stations.items():
-            prop, w, h = art[info['kind']]
+            prop = info['kind']
+            w, h = sizes[prop]
+            self.scenery.image('station-' + prop)
             feet = y - 41.5
             bounds = (x - w / 2, feet, x + w / 2, feet + h)
             self.items.append(RenderItem(partial(self._draw_station, station, prop, bounds), -1, bounds))
+
+    def _shell_faces(self, key):
+        # 방의 내측·출입구는 비워 두고 판금 테 바깥에만 두께를 준다.
+        footprint = self.footprints[key]
+        faces = []
+        for l, b, r, t in self.rims[key]:
+            x, y = (l+r)/2, (b+t)/2
+            if r-l >= t-b:
+                slabs = [(l, t, r, t+104), (l, b-128, r, b)]
+                samples = [(x, t+1), (x, b-1)]
+            else:
+                slabs = [(l-88, b, l, t), (r, b, r+88, t)]
+                samples = [(l-1, y), (r+1, y)]
+            for slab, (px, py) in zip(slabs, samples):
+                if any(a < px < c and d < py < e for a, d, c, e in footprint):
+                    continue
+                # 계단식 외곽에서 같은 방의 다른 층을 가리는 조각을 제거한다.
+                pieces = [slab]
+                for a, d, c, e in footprint:
+                    outer = []
+                    for left, bottom, right, top in pieces:
+                        if not intersects((left, bottom, right, top), (a, d, c, e)):
+                            outer.append((left, bottom, right, top))
+                            continue
+                        il, ib, ir, it = max(left,a), max(bottom,d), min(right,c), min(top,e)
+                        outer.extend((u,v,w,h) for u,v,w,h in (
+                            (left,bottom,il,top), (ir,bottom,right,top),
+                            (il,bottom,ir,ib), (il,it,ir,top)) if w>u and h>v)
+                    pieces = outer
+                faces.extend(pieces)
+        return tuple(faces)
+
+    def _visible_room(self):
+        self._last_room = self.room_at(self.level.player.center) or self._last_room
+        return self._last_room
 
     def _point(self, x, y):
         return x - self.half_width, self.half_height - y
@@ -209,37 +242,48 @@ class PowerSupplyMap(GameObject):
         self.reached_output = hypot(x - self.output[0], y - self.output[1]) <= self.output_reach
         return self.reached_output
 
-    def _draw_background(self, transform, opacity):
-        draw_rect(transform, transform.bounds, (9, 15, 22), opacity)
-        room = self.room_at(self.level.player.center) or self.start_room
-        draw_image(self.chambers[room], transform, self.rooms[room], opacity)
-        if room == self.start_room and overlaps(self.fan_bounds, transform.bounds):
-            left, bottom, right, top = self.fan_bounds
-            x, y = (left + right) / 2, (bottom + top) / 2
-            radius = self.rotor_diameter / 2
-            draw_image(self.rotor, transform, (x - radius, y - radius, x + radius, y + radius),
-                       opacity, angle=self.rotor_angle)
+    def _draw_rotor(self, transform, opacity):
+        if self._visible_room() != self.start_room or 'mid' not in self.scenery.visible_layers:
+            return
+        l, b, r, t = self.rooms[self.start_room]
+        origin = ((l + r) / 2, (b + t) / 2)
+        left, bottom, right, top = self.fan_bounds
+        x, y = (left + right) / 2, (bottom + top) / 2
+        radius = self.rotor_diameter / 2
+        bounds = parallax_bounds((x-radius, y-radius, x+radius, y+radius), transform.center, origin, 'mid')
+        if intersects(bounds, transform.bounds):
+            draw_image(self.rotor, transform, bounds, opacity, angle=self.rotor_angle)
+
+    def _visible_device(self, bounds):
+        return 'terrain' in self.scenery.visible_layers and any(
+            intersects(bounds, part) for part in self.footprints[self._visible_room()])
 
     def _draw_busbar(self, transform, opacity):
-        draw_image(self.hardware['braid'], transform, self.busbar, opacity)
+        if not self._visible_device(self.busbar):
+            return
+        self.scenery.draw_terrain(self.busbar, transform, opacity)
         if not self.power_restored:
             x, y, r, t = self.busbar
             draw_rect(transform, (x, t-4, r, t), (255, 172, 56), opacity)
 
     def _draw_device(self, kind, bounds, transform, opacity):
         x, y, r, t = bounds
+        if not self._visible_device(bounds):
+            return
         closed = bounds in self.closed_shutters
         panel = bounds if closed else (x, t-14, r, t)
-        draw_image(self.hardware['shutter'], transform, panel, opacity)
+        draw_image(self.scenery.image('shutter'), transform, panel, opacity)
         draw_rect(transform, (x+3, t-9, r-3, t-4),
                   (244, 162, 75) if closed else (108, 227, 202), opacity)
 
     def _draw_station(self, key, prop, bounds, transform, opacity):
+        if not self._visible_device(bounds):
+            return
         if key == 'pickup' and self.induction or key == 'buffer' and self.buffer_cell:
             return
-        draw_image(self.hardware[prop], transform, bounds, opacity)
+        draw_image(self.scenery.image('station-' + prop), transform, bounds, opacity)
         x, y, r, t = bounds
-        on = (prop == 'test-pins' and self.induction or key == 'relay' and self.power_restored
+        on = (prop == 'conduit' and self.induction or key == 'relay' and self.power_restored
               or key == 'hatch-release' and self.hatch_released or key == 'output' and self.boss_defeated)
         if on:
             draw_rect(transform, (x+6, y+3, r-6, y+8), (123, 252, 216), opacity)

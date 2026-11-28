@@ -11,7 +11,7 @@ import pico2d.pico2d as pico
 
 from engine import Engine, HEIGHT
 from engine.rendering.drawing import _sdl
-from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, draw_image, draw_rect
+from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
 from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
@@ -489,7 +489,7 @@ class CharacterScene(LevelScene):
             if self.character.hp == 0:
                 hint = 'WARDEN DOWN  /  R RESTART'
             elif self.level.layout.reached_output:
-                hint = 'OUTPUT REACHED  /  R RESTART'
+                hint = 'OUTPUT REACHED  /  W STORAGE BAY  /  R RESTART'
             else:
                 layout = self.level.layout
                 hint = layout.interaction_hint(self.character) or layout.navigation_hint(self.character)
@@ -536,7 +536,6 @@ class CharacterScene(LevelScene):
             super().draw()
             if self.opening is not None:
                 self.opening.draw(self.transform)
-            self._draw_room_mask()
             if self.map_open:
                 self.level.layout.draw_map(self.transform, self.active_room, self.character)
         finally:
@@ -549,17 +548,6 @@ class CharacterScene(LevelScene):
         elif self.power_hint.visible:
             canvas = self.power_canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
-
-    def _draw_room_mask(self):
-        transform = self.transform
-        left, bottom, right, top = transform.bounds
-        casing, bounds = self.level.layout.casings[self.active_room]
-        draw_image(casing, transform, bounds)
-        room_left, room_bottom, room_right, room_top = bounds
-        for x1, y1, x2, y2 in ((left, bottom, room_left, top), (room_right, bottom, right, top),
-                               (left, bottom, right, room_bottom), (left, room_top, right, top)):
-            if x1 < x2 and y1 < y2:
-                draw_rect(transform, (x1, y1, x2, y2), (0, 0, 0))
 
     def exit(self):
         try:
@@ -624,6 +612,14 @@ class CharacterScene(LevelScene):
                 self._finish_opening()
             return
         if self.level.power_supply:
+            if (event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w
+                    and self.level.layout.reached_output and not getattr(event, 'repeat', False)
+                    and self.character.hp > 0):
+                from .region_scene import RegionScene
+                self.engine.change_scene(RegionScene(
+                    'storage', hp=self.character.hp, induction_jump=self.character.induction_jump,
+                    buffer_cell=self.level.layout.buffer_cell))
+                return
             if event.type in (pico.SDL_KEYDOWN, pico.SDL_KEYUP) and event.key == pico.SDLK_TAB:
                 self.map_open = event.type == pico.SDL_KEYDOWN
                 return
@@ -715,11 +711,17 @@ class CharacterScene(LevelScene):
 
 def main():
     parser = argparse.ArgumentParser(description='Circuit Warden')
-    parser.add_argument('--training', action='store_true', help='플랫폼 훈련장으로 시작')
+    entry = parser.add_mutually_exclusive_group()
+    entry.add_argument('--training', action='store_true', help='플랫폼 훈련장으로 시작')
+    entry.add_argument('--area', choices=('storage', 'cooling'), help='지정한 탐색 구역에서 시작')
     args = parser.parse_args()
     print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / E 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / R 전투 재시작 / F6 창 크기 / F11 전체화면 / Escape 종료', flush=True)
+    if args.area:
+        from .region_scene import RegionScene
+        Engine(*DEFAULT_SIZE).run(RegionScene(args.area))
+        return
     scene = CharacterScene() if args.training else TitleScene(
         lambda: CharacterScene(power_supply=True, story_intro=True),
         sizes=(DEFAULT_SIZE, ALTERNATE_SIZE),
-        art_path=POWER_SUPPLY_ASSETS / 'far.png')
+        art_path=ASSETS / 'levels/layered/power/far.png')
     Engine(*DEFAULT_SIZE).run(scene)

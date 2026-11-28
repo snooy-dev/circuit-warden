@@ -196,6 +196,8 @@ class Enemy(GameObject):
                     (width * self.DRAW_SCALE, height * self.DRAW_SCALE), opacity, flip_x=self.facing < 0)
 
     def render_items(self):
+        if self.room is not None and self.level.layout.room_at(self.level.player.center) != self.room:
+            return ()
         return (RenderItem(self._draw),)
 
 
@@ -378,7 +380,8 @@ class PowerAssembly(Enemy):
             draw_rect(transform, (x, self.floor + 3, x + 4, self.floor + 15), color, opacity)
 
     def render_items(self):
-        return (RenderItem(self._draw_warning, -1), *super().render_items())
+        body = super().render_items()
+        return (RenderItem(self._draw_warning, -1), *body) if body else ()
 
 
 ENEMY_TYPES = {'metal_dust': Enemy, 'cooling_fan': CoolingFan, 'leaking_capacitor': LeakingCapacitor,

@@ -4,7 +4,7 @@
 
 ## 현재 단계
 
-- **전체 레벨·환경 전면 재설계** — 전원 20실, 저장 장치 8실, 냉각 8실, 훈련장 3구간의 연결과 네 깊이의 구조물을 설계했다. 새 환경 원화의 공통 미술 기준과 부품 분할, 네 구역의 비교 시안을 작성했다. 분리 원화 제작·게임 통합·플레이 검증은 후속 단계다. [방별 설계](level-room-layouts.md) · [환경 제작 기준과 시안](level-environments.md) · [레퍼런스 조사](research/hallownest-level-layers.md)
+- **전체 레벨의 환경 레이어** — 전원 20실, 저장 장치 8실, 냉각 8실, 훈련장 3구간에 신규 환경 PNG 44개를 조립했다. 네 대표 화면에서 층을 하나씩 끄고 카메라를 옮겨 합성 기여와 거리별 이동을 확인했다. 저장·냉각 16실은 새 지형과 출구로 연결했다. 전원·훈련장은 기존 충돌을 따르며, 저장·냉각 보스와 환경 피해는 설계 단계다. [실행 화면과 시차](level-environments.md#실제-게임-화면) · [방별 설계](level-room-layouts.md) · [레퍼런스 조사](research/hallownest-level-layers.md)
 
 - **전원 구역과 훈련장 재설계** 전원 구역의 20개 방에 서로 다른 폭·높이와 부품 단면을 적용했다. 팬 배플, 변압기 창, PFC 권선, 케이블 가이드가 각각 다른 이동과 귀환을 만든다. 판재와 실장 부품은 이동면과 같은 좌표에서 이어진다. 훈련장은 팬 제어 기판이다. 사용자 직접 플레이 평가는 남아 있다. [구역도](../art/levels/power-supply/case-review/layout.png) · [방별 화면](../art/levels/power-supply/case-review/rooms.jpg) · [검증](../specs/034-level-redesign/verification.md#부품-단면과-배경-재설계)
 

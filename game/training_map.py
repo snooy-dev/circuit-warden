@@ -3,12 +3,10 @@
 import json
 from pathlib import Path
 
-import pico2d.pico2d as pico
-
-from engine.rendering.drawing import _sdl
-from game_framework import Collider, GameObject, RenderItem, draw_image
+from game_framework import Collider, GameObject
 
 from .character import GROUND_Y
+from .layered_environment import LayeredEnvironment
 
 
 WORLD_BOUNDS = (-1920, -360, 1920, 360)
@@ -32,11 +30,14 @@ class TrainingMap(GameObject):
         super().__init__()
         self.art = ()
         if images is not None:
-            image = images.load(TRAINING_ART / 'bench.png')._borrow()
-            _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
-            def draw(transform, opacity):
-                draw_image(image, transform, WORLD_BOUNDS, opacity)
-            self.art = (RenderItem(draw, draw_order=-3, bounds=WORLD_BOUNDS),)
+            rooms = {'left': (LEFT, BOTTOM, -640, TOP), 'center': (-640, BOTTOM, 640, TOP),
+                     'right': (640, BOTTOM, RIGHT, TOP)}
+            self.scenery = LayeredEnvironment(images, 'training', rooms, self.colliders, self._visible_room)
+            self.art = self.scenery.items
+
+    def _visible_room(self):
+        x = self.level.player.x
+        return 'left' if x < -640 else 'right' if x >= 640 else 'center'
 
     def render_items(self):
         return self.art
