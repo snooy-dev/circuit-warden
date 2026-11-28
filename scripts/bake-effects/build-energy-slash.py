@@ -125,13 +125,14 @@ def build():
 <h1>전기 에너지 검광 + 방전</h1><p>원본 검광의 등장·잔상·소멸 순서에 가는 방전을 더했습니다. 캐릭터 합성은 크기와 방향 검토용입니다.</p>
 <button id="normal">1배속</button> <button id="slow">1/3배속</button><img id="animation" src="__GIF__">
 <p>프레임별 검토 <input id="frame" type="range" min="0" max="11" value="3"><output id="time">75ms</output></p><canvas id="view" width="960" height="310"></canvas>
-<p><a href="ground.png">지상 시트</a> · <a href="air.png">공중 시트</a> · <a href="down.png">아래 시트</a> · <a href="frames.png">전체 프레임</a> · <a href="source-comparison.png">원본과 비교</a></p>
+<p><a href="side-by-side.html">원작과 나란히 동시 재생</a> · <a href="ground.png">지상 시트</a> · <a href="air.png">공중 시트</a> · <a href="down.png">아래 시트</a> · <a href="frames.png">전체 프레임</a> · <a href="source-comparison.png">원본과 비교</a></p>
 <script>const sources=__DATA__,images={},canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),slider=document.getElementById('frame');
 function draw(){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,960,310);ctx.imageSmoothingEnabled=false;let i=0;for(const m of ['ground','air','down']){if(images[m]?.complete)ctx.drawImage(images[m],Number(slider.value)*512+134,120,320,288,i*320,15,320,288);i++;}document.getElementById('time').value=Number(slider.value)*25+'ms';}
 for(const [m,s] of Object.entries(sources)){images[m]=new Image();images[m].onload=draw;images[m].src=s;}slider.oninput=draw;
 document.getElementById('normal').onclick=()=>document.getElementById('animation').src='__GIF__';document.getElementById('slow').onclick=()=>document.getElementById('animation').src='__SLOW__';</script></html>'''
     (OUT/'review.html').write_text(page.replace('__GIF__',data(OUT/'preview.gif','image/gif')).replace('__SLOW__',data(OUT/'slow.gif','image/gif')).replace('__DATA__',json.dumps(payload)),encoding='utf-8')
     (OUT/'animations.json').write_text(json.dumps(dict(frameSize=[512,448],pivot=[128,136],columns=12,durationsMs=[25]*12,motions=MOTIONS,sourceFrameMap=[0,1,2,3,4,5]+[None]*6,timingNote='설치된 원작 SlashEffect/DownSlashEffect의 6프레임 순서와 40fps 확인. GIF는 20/30ms 교대로 25ms 평균을 표시. 설치된 게임 atlas와 sprite 배치에서 직접 추출한 알파 사용. 게임 미적용.'),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    subprocess.run([sys.executable,str(Path(__file__).with_name('build-slash-comparison.py'))],check=True,cwd=ROOT)
     print(f'Created energy blade draft: {OUT}')
 
 
