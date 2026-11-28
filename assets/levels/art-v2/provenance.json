@@ -1,0 +1,374 @@
+{
+  "direction": "art/levels/art-direction-v2/storage-S02-paintover.png",
+  "packing": "Native alpha extraction; exact panel crops; uniform sensor frame packing. No painted or recolored pixels.",
+  "assets": [
+    {
+      "id": "board",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/board/prop.png",
+      "size": [
+        276,
+        240
+      ],
+      "sha256": "d28c343ddf97a1e610ae533b9f5656260837dc96fd850bacefc8c552105896c0"
+    },
+    {
+      "id": "busbar",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/busbar/prop.png",
+      "size": [
+        314,
+        103
+      ],
+      "sha256": "55eb2c3ce34710bc012be47a57e9062a854f08ce7cc892425ab3e15feee50a49"
+    },
+    {
+      "id": "capacitor-short",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/capacitor-short/prop.png",
+      "size": [
+        202,
+        214
+      ],
+      "sha256": "cf8a984479075d76ba8a353fff7a01e4eb136011b8df8a915712a4e016ca1a2c"
+    },
+    {
+      "id": "capacitor-tall",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/capacitor-tall/prop.png",
+      "size": [
+        151,
+        296
+      ],
+      "sha256": "540a983c30b73268abf08d480a58c703d08ff3c4ce9586c5316c615357ce79cc"
+    },
+    {
+      "id": "chip",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/chip/prop.png",
+      "size": [
+        202,
+        199
+      ],
+      "sha256": "5ac256abb9ded2123fa3db546ac171a0c61bb9fb38d05434a9ad06ede0752987"
+    },
+    {
+      "id": "choke",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/choke/prop.png",
+      "size": [
+        243,
+        259
+      ],
+      "sha256": "bed487a5b93bd14770953da1856144999cea40dcd0e471d2a314d0b5d0f5c5b7"
+    },
+    {
+      "id": "fan-shroud",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/fan-shroud/prop.png",
+      "size": [
+        259,
+        276
+      ],
+      "sha256": "f7eec42cd728139daacedde7c95fbe30a73c906211c313b13a9375fda2a3045c"
+    },
+    {
+      "id": "heatsink",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/heatsink/prop.png",
+      "size": [
+        294,
+        228
+      ],
+      "sha256": "3fd3d21cd43f2cd732ed66ff7d116d6db82b4af3abd3b980e0f5497287a5594b"
+    },
+    {
+      "id": "rectifier",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/rectifier/prop.png",
+      "size": [
+        309,
+        193
+      ],
+      "sha256": "fe511b44589961852b0f921002d49d9a5db7a91bd3cd614bc4e4cd29030142bb"
+    },
+    {
+      "id": "socket",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/socket/prop.png",
+      "size": [
+        301,
+        184
+      ],
+      "sha256": "60c7d9e19413a6757615b48906d331be0867ebeea0e5b4334d0ff0378ce33468"
+    },
+    {
+      "id": "transformer",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/kit/transformer/prop.png",
+      "size": [
+        278,
+        241
+      ],
+      "sha256": "1526e9142f1ac87add64427eb19c5136def0afb15bbee634cd400a5b234ffbad"
+    },
+    {
+      "id": "barrier",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/barrier/prop.png",
+      "size": [
+        172,
+        268
+      ],
+      "sha256": "cd4434aea8cccd367efccf7b3a2982fdf14fa17c2fd204440f246aff4d90a844"
+    },
+    {
+      "id": "bobbin",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/bobbin/prop.png",
+      "size": [
+        255,
+        200
+      ],
+      "sha256": "4700d27656385ba587170cc1377357e67f39a3cf7b7e6fdc3b1c91f3198fc91d"
+    },
+    {
+      "id": "duct",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/duct/prop.png",
+      "size": [
+        305,
+        216
+      ],
+      "sha256": "5a5e8903b3ee28512d398b953b66263525f8743f0880a84f0a1322e814830d4a"
+    },
+    {
+      "id": "earth-lug",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/earth-lug/prop.png",
+      "size": [
+        279,
+        232
+      ],
+      "sha256": "95b953593fc1afa64f429405e026db74036b251dc89087c3552e6ab0203cf8f5"
+    },
+    {
+      "id": "emi",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/emi/prop.png",
+      "size": [
+        292,
+        194
+      ],
+      "sha256": "10789a09fe65d3d05eac0f2fb294db730fe5998500f71357c7811e48a049caba"
+    },
+    {
+      "id": "feedback",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/feedback/prop.png",
+      "size": [
+        299,
+        185
+      ],
+      "sha256": "fd0f399009c57a62c044531b4d3f73068e3bcc62a789bfa1fb65ebb0ec536a55"
+    },
+    {
+      "id": "grille",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/grille/prop.png",
+      "size": [
+        305,
+        222
+      ],
+      "sha256": "13cdbb30653ecef345356f55eeffd4e933e41a73e8f9ebc568498bb91ebd3e42"
+    },
+    {
+      "id": "harness",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/harness/prop.png",
+      "size": [
+        307,
+        156
+      ],
+      "sha256": "64995170e4106640204efa8bf35c5e2bec53f0c137796b32332cbdfd16ba35e8"
+    },
+    {
+      "id": "inlet",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/inlet/prop.png",
+      "size": [
+        291,
+        210
+      ],
+      "sha256": "d7ef643e17e9d2ed9b22c5cb28f17d2032d3f515b9b0669079146aaad7f267f8"
+    },
+    {
+      "id": "resistor",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/resistor/prop.png",
+      "size": [
+        299,
+        156
+      ],
+      "sha256": "1046b7d1e4170e94db8017b4dd46cacea75d30d3d1de1cb7f1559d11916e3be6"
+    },
+    {
+      "id": "shield",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/shield/prop.png",
+      "size": [
+        310,
+        184
+      ],
+      "sha256": "8229c58d71e11f4c85d14c11a38eb145334153699413340e9f16f1ea47f54fd4"
+    },
+    {
+      "id": "solder-board",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/special-kit/solder-board/prop.png",
+      "size": [
+        291,
+        222
+      ],
+      "sha256": "4cf1d7253368cc1c2d85ead7ad1fc916b3c4bf8cae529c78e6b8823535c60251"
+    },
+    {
+      "id": "board-seat",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/structure-kit/board-seat/prop.png",
+      "size": [
+        638,
+        140
+      ],
+      "sha256": "108a335cca2a55c98e8c843d69c8175417d58de77a3dd7be9e476b6ab4b0ca24"
+    },
+    {
+      "id": "dust-film",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/structure-kit/dust-film/prop.png",
+      "size": [
+        634,
+        30
+      ],
+      "sha256": "1c44bfc016c04ee11efd41650a5de0239ab52f663b6c65bc0c8a9ee2e1184291"
+    },
+    {
+      "id": "fin",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/structure-kit/fin/prop.png",
+      "size": [
+        135,
+        279
+      ],
+      "sha256": "7dfa10afa52a3c91a658a150f6724a67e25908ef14dec7be3dcd941691f879f6"
+    },
+    {
+      "id": "rear-panel",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/structure-kit/rear-panel/prop.png",
+      "size": [
+        614,
+        241
+      ],
+      "sha256": "ee1aad92cf75692fbdb6065d448508f03fa20ddafc6d530204edf34602fc79d0"
+    },
+    {
+      "id": "corner-cables",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/corner-cables.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "16532631c97cefb643d009551504bd333cf80ad81765042eca63d61eedc7402b"
+    },
+    {
+      "id": "far-power",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/distant.png",
+      "crop": [
+        0,
+        0,
+        836,
+        470
+      ],
+      "size": [
+        836,
+        470
+      ],
+      "sha256": "6c08a02b7bb5d765e10beb63d12abece0b58daf5456a28208483f9829381d4be"
+    },
+    {
+      "id": "far-storage",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/distant.png",
+      "crop": [
+        836,
+        0,
+        1672,
+        470
+      ],
+      "size": [
+        836,
+        470
+      ],
+      "sha256": "02bb8bf908400ae5f5c917dc223f9d45dad57ce684883988506c801987a8d983"
+    },
+    {
+      "id": "far-cooling",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/distant.png",
+      "crop": [
+        0,
+        470,
+        836,
+        941
+      ],
+      "size": [
+        836,
+        471
+      ],
+      "sha256": "0c237eb64b7eb732d99906ad5f3616db6ef6437396dae740901f40684b385435"
+    },
+    {
+      "id": "far-training",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/distant.png",
+      "crop": [
+        836,
+        470,
+        1672,
+        941
+      ],
+      "size": [
+        836,
+        471
+      ],
+      "sha256": "35b7917e30cc19f6791163c8b517e673013a9c8a4802472d3ef3b65d8b15975f"
+    },
+    {
+      "id": "service-sensor",
+      "art_source": "host_image",
+      "source": "art/levels/art-direction-v2/runtime/service-sensor.png",
+      "size": [
+        68,
+        27
+      ],
+      "cells": [
+        [
+          0,
+          0,
+          34,
+          27
+        ],
+        [
+          34,
+          0,
+          34,
+          27
+        ]
+      ],
+      "sha256": "0e811a49fbf86f8660013327a6cdd25ff9a0e3d6189e5354b17cf8f3871af294"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ from game.scene import CharacterScene, DEFAULT_SIZE
 from game.training_map import TrainingMap
 
 
-LAYERS = ('far', 'mid', 'near', 'terrain', 'front')
+LAYERS = tuple(environment.ORDER)
 CAMERA_STEP = 100
 
 
@@ -40,10 +40,10 @@ def clear_frame():
     _sdl(pico.SDL_RenderClear(pico.renderer))
 
 
-def measured_shift(first, second, size, scale):
+def measured_shift(first, second, size, scale, camera_step=CAMERA_STEP):
     """서로 다른 색의 수평 경계만 추적해 빈 배경 픽셀의 영향을 없앤다."""
     width, height = size
-    limit = round(CAMERA_STEP * scale * 1.4)
+    limit = round(camera_step * scale * 1.4)
     samples = [i for y in range(1, height - 1, 2)
                for i in range(y * width + limit + 2, (y + 1) * width - 1, 3)
                if first[i] != first[i - 1]]
@@ -60,8 +60,8 @@ def prepare(scene, area):
     if area == 'power':
         scene.level.finish_power_entry()
         layout = scene.level.layout
-        actor.x, center_y = layout.stations['window-tap'][1]
-        actor.y = center_y - (actor.center[1] - actor.y)
+        # 수직 경로가 양 모서리를 쓰는 변압기 방 대신 흡기 입구에서 여섯 층을 본다.
+        actor.x, actor.y = layout.player_start
         scene._follow_camera(0, actor.x)
         return layout.scenery
     if area == 'training':
@@ -106,6 +106,8 @@ class LayerSmoke(Scene):
 
     def verify(self, scene, scenery, area):
         cx, cy = scene.camera_center
+        # 1.2배 정비대에서도 각 층의 이동이 출력 정수 픽셀이 되게 한다.
+        camera_step = 125 if area == 'training' else CAMERA_STEP
         try:
             clear_frame()
             scene.draw()
@@ -127,28 +129,37 @@ class LayerSmoke(Scene):
             print(f'{area} focus: {changed} backdrop pixels changed, {stable}/{len(cyan)} cyan pixels preserved', flush=True)
             shifts = []
             for layer, item in zip(LAYERS, scenery.items, strict=True):
+                # 연속 정비대의 전경은 양 끝에만 있다. 가운데에 가짜 케이블 끝을 만들지 않는다.
+                measure_cx, measure_cy = cx, cy
+                layer_composed = composed
+                if area == 'training' and layer == 'front':
+                    measure_cx = max(room[2] for room in scenery.rooms.values())-480
+                    scene.camera_center = measure_cx, measure_cy
+                    clear_frame()
+                    scene.draw()
+                    layer_composed = self.capture('training-front-edge-composite')
                 scenery.visible_layers.remove(layer)
                 clear_frame()
                 scene.draw()
                 hidden = read_frame(self.engine.output_size)
-                changed = sum(left != right for left, right in zip(composed, hidden))
+                changed = sum(left != right for left, right in zip(layer_composed, hidden))
                 assert changed >= 100, (area, layer, '합성에 기여한 픽셀', changed)
                 scenery.visible_layers.add(layer)
 
                 clear_frame()
                 item.drawable(scene.transform, 1.)
                 before = self.capture(f'{area}-{layer}')
-                scene.camera_center = cx + CAMERA_STEP, cy
+                scene.camera_center = measure_cx + camera_step, measure_cy
                 clear_frame()
                 item.drawable(scene.transform, 1.)
                 after = read_frame(self.engine.output_size)
-                shift = measured_shift(before, after, self.engine.output_size, scene.transform.scale)
+                shift = measured_shift(before, after, self.engine.output_size, scene.transform.scale, camera_step)
                 scene.camera_center = cx, cy
                 shifts.append(shift)
                 print(f'{area} {layer}: {changed} visible pixels, {shift}px displacement', flush=True)
-            far, mid, near, terrain, front = shifts
-            pixel_step = CAMERA_STEP * scene.transform.scale
-            assert 0 < far < mid < near < terrain < front and abs(terrain - pixel_step) <= 2, (area, shifts)
+            far, mid, near, backing, terrain, front = shifts
+            pixel_step = camera_step * scene.transform.scale
+            assert 0 < far < mid < near < backing < terrain < front and abs(terrain - pixel_step) <= 2, (area, shifts)
         finally:
             scenery.visible_layers.update(LAYERS)
             scene.camera_center = cx, cy

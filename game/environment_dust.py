@@ -117,6 +117,6 @@ def draw_dust(layout, textures, transform, opacity):
     for left,base,right,shape,flip in layout:
         if right < l or left > r or base > t or base+32 < b:
             continue
-        image = textures(LINT[shape-1])
-        height = min(28, max(8, (right-left)*.10))
-        draw_image(image, transform, (left,base-2,right,base-2+height), opacity, flip_x=flip)
+        image = textures('dust-film')
+        height = min(12, max(5, (right-left)*image.h/image.w))
+        draw_image(image, transform, (left,base-2,right,base-2+height), opacity*.82, flip_x=flip)

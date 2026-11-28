@@ -26,8 +26,7 @@ def distant(image, transform, bounds, opacity):
     for dx, dy, weight in ((0,0,4), (-4,0,2), (4,0,2), (0,-4,2), (0,4,2),
                            (-4,-4,1), (4,-4,1), (-4,4,1), (4,4,1)):
         total += weight
-        tinted(image, transform, (l+dx,b+dy,r+dx,t+dy), opacity*weight/total, (188,192,195))
-    draw_rect(transform, transform.bounds, (57,57,54), opacity*.12)
+        tinted(image, transform, (l+dx,b+dy,r+dx,t+dy), opacity*weight/total, (237,244,255))
 
 
 def soften_backdrop(radius):

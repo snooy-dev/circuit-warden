@@ -12,6 +12,7 @@ COMPONENT_WIDTH = {
     'output-choke': .67, 'solder-side': .58, 'isolation-slot': .60,
     'bulk-cap': .73, 'standby-leads': .84, 'atx-socket': .60,
     'emi-filter': .60, 'aux-bobbin': .55,
+    'optocoupler': .45, 'standby-transformer': .58,
 }
 
 

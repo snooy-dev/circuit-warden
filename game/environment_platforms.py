@@ -118,7 +118,7 @@ def draw_walk_section(bounds, section, image_named, transform, opacity, *, solid
             u0 = (sx0 + (l-a)*sample) / image.w
             u1 = (sx0 + (r-a)*sample) / image.w
             quads.append((l, low, r, top, u0, u1, (top-low)/height))
-    color = (205,214,213) if section.asset == 'walk-fin' else (255,255,255)
+    color = (148,170,187) if section.asset == 'walk-fin' else (177,192,205)
     _draw_face(image, transform, quads, opacity, color)
 
 
