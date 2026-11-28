@@ -11,9 +11,9 @@ const materials = JSON.parse(readFileSync(new URL('source-frames.json',root)));
 const clamp = x => Math.max(0,Math.min(1,x));
 const C = ['#00163d','#003877','#007bd6','#00bce7','#00e1f3','#79ffff','#d7ffff','#ffffff'].map(hex);
 const dischargeColors = [
-  ['#164db9','#2f96ff','#70c4ff','#64b3ff'],
-  ['#006fc1','#04c9fa','#64edff','#ccffff'],
-  ['#243fc3','#5479ff','#8cb2ff','#809fff'],
+  ['#1246a8','#1684f5','#53b2ff','#309dff'],
+  ['#0065af','#00bce8','#59eeff','#30e5ff'],
+  ['#263bad','#425ee5','#8da9ff','#657fff'],
 ].map(colors=>{const ramp=[...C];[2,4,5,7].forEach((slot,i)=>ramp[slot]=hex(colors[i]));return ramp;});
 // The effect fits 480px; bake() pads the right edge to the project's 512px cell.
 export const meta = { name:'Warden electric energy slash',size:[480,448],origin:[0,0],
@@ -77,14 +77,14 @@ export function draw(p,time,options) {
   for(const [index,anchor] of starts.entries()) {
     const start=clamp(anchor+(frameIndex%2)*.018+random.range(-.006,.006));
     const {root,tangent,normal}=flowAt(shape,start);
-    const length=(residual?8:10)+(index%4)*2;
-    const points=forwardBolt(random,root,tangent,normal,length,2+(index%3));
+    const length=(residual?18:24)+(index%4)*4;
+    const points=forwardBolt(random,root,tangent,normal,length,3+(index%3)*1.5);
     const colors=dischargeColors[(index+frameIndex)%dischargeColors.length];
-    stroke(p,{paths:[{pts:points,w:1}]},.88,colors,.30,{light:.10,a:1});
-    p.glow(...root,4,colors[4],.13);
+    stroke(p,{paths:[{pts:points,w:1}]},.88,colors,.30,{light:.025,a:1});
+    p.glow(...root,4,colors[4],.08);
     if(index%2===frameIndex%2) {
-      const branch=forwardBolt(random,points[2],tangent,normal,length*.7,5+(index%2)*2);
-      stroke(p,{paths:[{pts:branch,w:1}]},.7,dischargeColors[(index+1)%3],.24,{light:.08,a:1});
+      const branch=forwardBolt(random,points[2],tangent,normal,length*.85,6+(index%2)*3);
+      stroke(p,{paths:[{pts:branch,w:1}]},.7,dischargeColors[(index+1)%3],.24,{light:.02,a:1});
     }
   }
 }
