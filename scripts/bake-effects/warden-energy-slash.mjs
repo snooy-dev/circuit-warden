@@ -96,6 +96,25 @@ export function draw(p,time,options) {
       stroke(p,{paths:[{pts:branch,w:1}]},.7,dischargeColors[(index+1)%3],.24,{light:.02,a:1});
     }
   }
+  // Sparse short crackles have their own seed, so the established long currents stay unchanged.
+  const crackleRandom=new Rng(options.seed+frameIndex*193+907);
+  for(let i=0;i<(residual?2:5);i++) {
+    const u=.12+i*(residual?.35:.16)+crackleRandom.range(-.035,.035);
+    const outer=i%2===frameIndex%2;
+    const lane=outer?.96:crackleRandom.range(.3,.65);
+    const root=surfacePoint(shape,u,lane), next=surfacePoint(shape,u+.055,lane);
+    const dx=next[0]-root[0],dy=next[1]-root[1],distance=Math.hypot(dx,dy);
+    if(distance<1) continue;
+    const tx=dx/distance,ty=dy/distance;
+    const edge=surfacePoint(shape,u,.98),inside=surfacePoint(shape,u,.45);
+    const radial=Math.hypot(edge[0]-inside[0],edge[1]-inside[1])||1;
+    const nx=(edge[0]-inside[0])/radial,ny=(edge[1]-inside[1])/radial;
+    const length=crackleRandom.range(4,residual?7:10);
+    const bend=outer?crackleRandom.range(1.5,3):crackleRandom.range(-1.5,1.5);
+    const points=[[0,0],[.35,bend],[.58,-bend*.25],[1,bend*.4]]
+      .map(([t,n])=>[root[0]+tx*length*t+nx*n,root[1]+ty*length*t+ny*n]);
+    stroke(p,{paths:[{pts:points,w:1}]},.7,dischargeColors[(i+frameIndex+1)%3],.22,{light:.015,a:1});
+  }
 }
 
 export function bake() {
