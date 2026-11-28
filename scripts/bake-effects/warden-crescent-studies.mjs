@@ -1,5 +1,5 @@
 // The filled sweep is drawn first. Its own edge supplies both contacts of every spark.
-import {hex} from '../../.local-tools/pixelfx/src/core/index.js';
+import {hex, painterFor} from '../../.local-tools/pixelfx/src/core/index.js';
 import {bake, stroke} from './warden-forked-slash.mjs';
 
 const output = new URL('../../art/warden/crescent-studies/',import.meta.url);
@@ -107,6 +107,9 @@ const [substrate, cobalt, plasma, ultraviolet, charged, flare] =
 // Straight alpha lets the stage show through the blade while the moving charge stays crisp.
 const faceAlpha=new Map([[substrate,112],[cobalt,165],[plasma,192],[ultraviolet,165]]
   .map(([color,alpha])=>[color>>>0,alpha]));
+const emissivity=new Map([[charged,.62],[ion,.83],[core,1],[milk,1],[flare,1.15]]
+  .map(([color,energy])=>[color>>>0,energy]));
+const blueSpill=hex('#398dff');
 
 function chargedIvory(p,at,k) {
   // Both faces come to the same brush tips as the ivory blade. Material depths
@@ -135,9 +138,6 @@ function chargedIvory(p,at,k) {
   stroke(p,tracks,1.25,substrate);
   p.polyline(tracks,charged);
   p.polyline(route.filter(([u])=>Math.abs(u-front)<.22).map(([u,z])=>face(u,z)),core);
-  // Let the passing wave light a small patch of the existing blade face.
-  p.glow(...face(front,.50),6.5,charged,.12);
-  p.glow(...face(front-.06,.55),5,charged,.065);
   const junction=electrode(.03);
   p.glow(...junction,5,charged,.6);
   p.line(...electrode(.13),...junction,flare);
@@ -217,9 +217,17 @@ for (const [name,draw] of Object.entries(studies)) {
       }
     },motion,phases.map((_,i)=>i),output,(frame,k)=>{
       if(chargedStudy && k>=3 && k<=5) {
+        // In sheet coordinates, the finished current and fork pixels are the light sources.
+        const light=painterFor(frame).place(0,0);
         for(let i=0;i<frame.color.length;i++) {
           const c=frame.color[i], alpha=faceAlpha.get(c);
           if(alpha!==undefined) frame.color[i]=(c&0xffffff)|(alpha<<24);
+          const energy=emissivity.get(c);
+          if(energy!==undefined) {
+            const x=i%frame.w+.5, y=Math.floor(i/frame.w)+.5;
+            light.glow(x,y,7,blueSpill,.12*energy);
+            light.glow(x,y,3,charged,.16*energy);
+          }
         }
       }
       if(k!==6 && k!==7) return;
