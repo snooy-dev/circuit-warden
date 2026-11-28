@@ -1,5 +1,6 @@
 // Bake a pose-locked Warden study directly from electric strokes in pixelfx.
 import {mkdirSync, writeFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
 import {createFrame, composite, hex, painterFor} from '../../.local-tools/pixelfx/src/core/index.js';
 import {encodePNG} from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
@@ -31,7 +32,7 @@ const down = {
 };
 
 // Taper both ends. Varying the stroke width keeps the branching current legible at 1x.
-function stroke(p, path, width, color) {
+export function stroke(p, path, width, color) {
   const left = [], right = [];
   for (let i = 0; i < path.length; i++) {
     const [x,y] = path[i];
@@ -159,17 +160,17 @@ function pulses(p, shape, pose) {
 }
 
 const styles = {forked,circuit,flux,overload,pulses};
-function bake(style, draw, motion) {
-  const directory = new URL(style+'/',output);
+export function bake(style, draw, motion, keys = [0,1,2,3,4], root = output) {
+  const directory = new URL(style+'/',root);
   mkdirSync(directory,{recursive:true});
-  const width = 512, height = 448, columns = 5;
+  const width = 512, height = 448, columns = keys.length;
   const sheet = new Uint8Array(width*columns*height*4);
-  for (let pose = 1; pose <= 3; pose++) {
+  for (let pose = 1; pose < columns-1; pose++) {
     const frame = createFrame(width/2,height/2);
     const downwards = motion === 'down';
     const anchor = downwards ? [97,113] : motion === 'air' ? [128,89] : [124,91];
     const p = painterFor(frame).place(...anchor,false,motion === 'air' ? -.065 : 0);
-    draw(p,downwards ? down : side,pose);
+    draw(p,downwards ? down : side,keys[pose]);
     const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
     composite(frame,rgba,null);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
@@ -179,6 +180,8 @@ function bake(style, draw, motion) {
   }
   writeFileSync(new URL(motion+'.png',directory),encodePNG(width*columns,height,sheet));
 }
-for (const [style,draw] of Object.entries(styles)) {
-  for (const motion of ['ground','air','down']) bake(style,draw,motion);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (const [style,draw] of Object.entries(styles)) {
+    for (const motion of ['ground','air','down']) bake(style,draw,motion);
+  }
 }
