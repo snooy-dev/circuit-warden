@@ -58,10 +58,10 @@ export function draw(p,time,options) {
   // Several fine discharges share the current source frame's edge and lifetime.
   const random=new Rng(options.seed+frameIndex*71);
   const residual=frameIndex>=4;
-  const starts=residual ? [.14,.40,.68] : [.10,.21,.34,.42,.56,.70,.81,.89];
+  const starts=residual ? [.10,.27,.44,.63,.79] : [.08,.16,.23,.31,.39,.47,.55,.63,.71,.79,.86,.92];
   for(const [index,anchor] of starts.entries()) {
     const start=anchor+random.range(-.008,.008);
-    const span=residual?.12:[.075,.095,.055,.085,.09,.065,.055,.06][index];
+    const span=residual?.10:[.06,.075,.06,.055,.075,.06,.065,.07,.055,.06,.05,.045][index];
     const from=edgeAt(shape,start,-2);
     const middle=edgeAt(shape,start+span*.5,3+(index%3)*1.6);
     const to=edgeAt(shape,Math.min(.99,start+span),-1);
@@ -70,7 +70,7 @@ export function draw(p,time,options) {
     const bolt={paths:[{pts:[...a.paths[0].pts,...b.paths[0].pts.slice(1)],w:1}]};
     stroke(p,bolt,.88,C,.30,{light:.10,a:.72+(index%3)*.1});
     p.glow(...from,4,C[4],.13);
-    if(index%3===frameIndex%3) {
+    if(index%2===frameIndex%2) {
       const end=edgeAt(shape,Math.min(.99,start+span*.9),8+(index%2)*3);
       stroke(p,zigzag(random,...middle,...end,.18,0),.7,C,.24,{light:.08,a:.8});
     }
