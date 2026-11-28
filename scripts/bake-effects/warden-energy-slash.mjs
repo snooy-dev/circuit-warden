@@ -3,13 +3,18 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createFrame, painterFor, composite, hex, Rng } from '../../.local-tools/pixelfx/src/core/index.js';
-import { zigzag, stroke } from '../../.local-tools/pixelfx/src/fx/lightning/_lib.js';
+import { stroke } from '../../.local-tools/pixelfx/src/fx/lightning/_lib.js';
 import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
 const root = new URL('../../art/warden/electric-energy-slash/',import.meta.url);
 const materials = JSON.parse(readFileSync(new URL('source-frames.json',root)));
 const clamp = x => Math.max(0,Math.min(1,x));
 const C = ['#00163d','#003877','#007bd6','#00bce7','#00e1f3','#79ffff','#d7ffff','#ffffff'].map(hex);
+const dischargeColors = [
+  ['#164db9','#2f96ff','#70c4ff','#64b3ff'],
+  ['#006fc1','#04c9fa','#64edff','#ccffff'],
+  ['#243fc3','#5479ff','#8cb2ff','#809fff'],
+].map(colors=>{const ramp=[...C];[2,4,5,7].forEach((slot,i)=>ramp[slot]=hex(colors[i]));return ramp;});
 // The effect fits 480px; bake() pads the right edge to the project's 512px cell.
 export const meta = { name:'Warden electric energy slash',size:[480,448],origin:[0,0],
   duration:.24,loop:false,fps:50,bg:'dark',tags:['electric','melee','directional'],
@@ -30,11 +35,21 @@ function makeShape(pixels) {
 }
 for(const [motion,frames] of Object.entries(materials)) shapes[motion]=frames.map(makeShape);
 
-function edgeAt(shape,u,offset=0) {
+function flowAt(shape,u) {
   let i=Math.max(0,Math.min(47,Math.round(u*47)));
   if(!shape.edges[i]) i=shape.edges.map((e,j)=>e?j:-1).filter(j=>j>=0).reduce((best,j)=>Math.abs(j-i)<Math.abs(best-i)?j:best);
   const p=shape.edges[i].edge;
-  return [p[0]+Math.cos(p[5])*offset,p[1]+Math.sin(p[5])*offset];
+  const nx=Math.cos(p[5]),ny=Math.sin(p[5]);
+  // Increasing angle follows the swing: side top→front→bottom, down right→bottom→left.
+  return {root:[p[0]-nx,p[1]-ny],tangent:[-ny,nx],normal:[nx,ny]};
+}
+
+function forwardBolt(random,root,tangent,normal,length,spread) {
+  const progress=[0,.23,.43,.59,.79,1];
+  const lateral=[0,random.range(-1.8,1.8),spread,spread*.2,
+    spread*.65+random.range(-1,1),spread*.35];
+  return progress.map((u,i)=>[root[0]+tangent[0]*length*u+normal[0]*lateral[i],
+                            root[1]+tangent[1]*length*u+normal[1]*lateral[i]]);
 }
 
 export function draw(p,time,options) {
@@ -60,19 +75,16 @@ export function draw(p,time,options) {
   const residual=frameIndex>=4;
   const starts=residual ? [.10,.27,.44,.63,.79] : [.08,.16,.23,.31,.39,.47,.55,.63,.71,.79,.86,.92];
   for(const [index,anchor] of starts.entries()) {
-    const start=anchor+random.range(-.008,.008);
-    const span=residual?.10:[.06,.075,.06,.055,.075,.06,.065,.07,.055,.06,.05,.045][index];
-    const from=edgeAt(shape,start,-2);
-    const middle=edgeAt(shape,start+span*.5,3+(index%3)*1.6);
-    const to=edgeAt(shape,Math.min(.99,start+span),-1);
-    const a=zigzag(random,...from,...middle,.18,0);
-    const b=zigzag(random,...middle,...to,.16,0);
-    const bolt={paths:[{pts:[...a.paths[0].pts,...b.paths[0].pts.slice(1)],w:1}]};
-    stroke(p,bolt,.88,C,.30,{light:.10,a:.72+(index%3)*.1});
-    p.glow(...from,4,C[4],.13);
+    const start=clamp(anchor+(frameIndex%2)*.018+random.range(-.006,.006));
+    const {root,tangent,normal}=flowAt(shape,start);
+    const length=(residual?8:10)+(index%4)*2;
+    const points=forwardBolt(random,root,tangent,normal,length,2+(index%3));
+    const colors=dischargeColors[(index+frameIndex)%dischargeColors.length];
+    stroke(p,{paths:[{pts:points,w:1}]},.88,colors,.30,{light:.10,a:1});
+    p.glow(...root,4,colors[4],.13);
     if(index%2===frameIndex%2) {
-      const end=edgeAt(shape,Math.min(.99,start+span*.9),8+(index%2)*3);
-      stroke(p,zigzag(random,...middle,...end,.18,0),.7,C,.24,{light:.08,a:.8});
+      const branch=forwardBolt(random,points[2],tangent,normal,length*.7,5+(index%2)*2);
+      stroke(p,{paths:[{pts:branch,w:1}]},.7,dischargeColors[(index+1)%3],.24,{light:.08,a:1});
     }
   }
 }
