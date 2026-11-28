@@ -9,6 +9,8 @@ const masks = readFileSync(0);
 if (masks.length !== 6 * area) throw new Error('Expected six 512x448 alpha masks');
 const rgba = Buffer.alloc(6 * area * 4);
 const colors = fit(['#082952','#124d99','#197ed1','#12adcb','#38dbea','#86f8fa','#c8fffb','#f4ffff'], 8);
+const surface = style === 'surface';
+const bladeColors = surface ? fit(['#0d3859','#14608a','#17899c','#43aeaf'], 4) : colors;
 // Endpoints land on two conductive edges. The bridge crosses the dark gap between them.
 const down = motion === 'down';
 const contacts = down
@@ -67,12 +69,14 @@ for (let index = 2; index < 6; index++) {
       const hot = Math.max(0, 1-distance/(tail ? 13 : 42));
       const rim = Math.max(0, alpha - (mask[i - 3*width - 2] ?? 0))/255;
       const value = .10 + alpha/255 * (tail ? .28 : .43) + rim*.25 + hot*.38;
-      frame.color[i] = (blend(colors, value) & 0xffffff) | (Math.round(alpha*power) << 24);
+      // Surface ink gets the silhouette mask after drawing, so a wire can stay opaque.
+      const inkAlpha = surface ? (tail ? 125 : 182) : Math.round(alpha*power);
+      frame.color[i] = (blend(bladeColors, value) & 0xffffff) | (inkAlpha << 24);
     }
   }
   const p = painterFor(frame).place(left, top);
   const r = rng(317, down ? 2 : 1, index);
-  if (style === 'surface') {
+  if (surface) {
     if (index < 5) drawSurface(p, r, index);
   } else if (index < 5) {
     const bolt = bowed(r, ax, ay, bx, by, bow, .31, .23);
@@ -90,8 +94,8 @@ for (let index = 2; index < 6; index++) {
   }
   const cell = rgba.subarray(index*area*4, (index+1)*area*4);
   composite(frame, cell, null);
-  if (style === 'surface') {
-    for (let i=0; i<area; i++) cell[4*i+3] = Math.round(mask[i]*power);
+  if (surface) {
+    for (let i=0; i<area; i++) cell[4*i+3] = Math.round(cell[4*i+3]/255*mask[i]*power);
   }
 }
 writeFileSync(1, rgba);
