@@ -2,6 +2,7 @@
 import base64
 import importlib.util
 import json
+import math
 import subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -17,8 +18,45 @@ source.OUTPUT=OUT
 font=ImageFont.truetype('C:/Windows/Fonts/malgun.ttf',17)
 
 
+def prepare_frames():
+    """Register every original frame; empty source frames stay empty."""
+    materials={}
+    for motion in MOTIONS:
+        sheet=Image.open(source.SOURCE/f'{motion}.png').convert('RGBA')
+        cx,cy=(258,254) if motion=='down' else (268,228) if motion=='ground' else (275,225)
+        start=-.35 if motion=='down' else -2.35
+        frames=[]
+        for index in range(sheet.width//512):
+            alpha=source.crop_frame(sheet,index).getchannel('A')
+            pixels=[]
+            bins=[[] for _ in range(90)]
+            for y in range(448):
+                for x in range(512):
+                    a=alpha.getpixel((x,y))
+                    if not a: continue
+                    angle=math.atan2(y-cy,x-cx)
+                    while angle<start: angle+=2*math.pi
+                    radius=math.hypot(x-cx,y-cy)/2
+                    k=max(0,min(89,int((angle-start)/.06)))
+                    bins[k].append((radius,a))
+                    pixels.append((x,y,a,angle,radius,k))
+            if not pixels:
+                frames.append([])
+                continue
+            means=[]
+            for k in range(90):
+                samples=[p for group in bins[max(0,k-1):k+2] for p in group]
+                means.append(sum(r*a for r,a in samples)/sum(a for _,a in samples) if samples else None)
+            low=min(p[3] for p in pixels);high=max(p[3] for p in pixels)
+            frames.append([[x,y,a,round((angle-low)/max(.001,high-low),5),round(radius-means[k],3),round(angle,5)]
+                           for x,y,a,angle,radius,k in pixels])
+        materials[motion]=frames
+    OUT.mkdir(parents=True,exist_ok=True)
+    (OUT/'source-frames.json').write_text(json.dumps(materials),encoding='utf-8')
+
+
 def build():
-    source.prepare_material()
+    prepare_frames()
     subprocess.run(['node',str(Path(__file__).with_name('warden-energy-slash.mjs'))],cwd=ROOT,check=True)
     character=ROOT/'art/game-ready/warden'
     clips=json.loads((character/'animations.json').read_text(encoding='utf-8'))['clips']
@@ -26,7 +64,7 @@ def build():
     actors={}
     actor_meta={}
     for motion,clip in zip(MOTIONS,['ground-attack','air-attack','downstrike']):
-        sheet=Image.open(OUT/f'{motion}-material.png').convert('RGBA').resize((6144,448),Image.Resampling.NEAREST)
+        sheet=Image.open(OUT/f'{motion}-material.png').convert('RGBA')
         sheet.save(OUT/f'{motion}.png')
         sheets[motion]=sheet
         actor_meta[motion]=clips[clip]
@@ -57,6 +95,21 @@ def build():
             ImageDraw.Draw(contact).text((i*120+5,col*140+3),f'{motion} {i*20}ms',fill='white')
         sequences.append(scene)
     contact.save(OUT/'frames.png')
+    comparison=Image.new('RGB',(1280,840),'#101c2c')
+    labels=ImageDraw.Draw(comparison)
+    for row,motion in enumerate(MOTIONS):
+        original=Image.open(source.SOURCE/f'{motion}.png').convert('RGBA')
+        for kind in range(2):
+            for index in range(8):
+                sheet=original if kind==0 else sheets[motion]
+                frame=source.crop_frame(sheet,index) if index*512<sheet.width else Image.new('RGBA',(512,448))
+                thumbnail=source.display(frame.crop(source.CROP))
+                thumbnail.thumbnail((160,116),Image.Resampling.LANCZOS)
+                x=index*160;y=(row*2+kind)*140
+                comparison.paste(thumbnail,(x,y+23))
+                label=('원본 '+str(index) if index<6 else '원본 종료') if kind==0 else '수정 '+str(index)
+                labels.text((x+5,y+2),f'{LABELS[row]} {label}',font=font,fill='#bdfaff')
+    comparison.save(OUT/'source-comparison.png')
     sequences[3].save(OUT/'character-preview.png')
     for name,speed in [('preview',1),('slow',3)]:
         sequences[0].save(OUT/f'{name}.gif',save_all=True,append_images=sequences[1:],
@@ -66,16 +119,16 @@ def build():
     payload={m:data(OUT/f'{m}.png') for m in MOTIONS}
     page='''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>워든 · 전기 에너지 검광</title>
 <style>body{background:#101c2c;color:#dafaff;font-family:system-ui;margin:30px auto;max-width:1100px;padding:16px}h1{font-size:26px}p{color:#99b5c7}img{display:block;width:100%;margin:20px 0}button{background:#234256;color:#dafaff;border:1px solid #47839a;padding:8px 14px;cursor:pointer}canvas{width:100%;image-rendering:pixelated}a{color:#6fefff}input{width:320px;accent-color:#6fefff}</style>
-<h1>전기 에너지 검광 + 방전</h1><p>투명한 청록색 에너지 면, 밝은 칼날, 가장자리에서 이어지는 방전. 캐릭터 합성은 크기와 방향 검토용입니다.</p>
+<h1>전기 에너지 검광 + 방전</h1><p>원본 검광의 등장·잔상·소멸 순서에 가는 방전을 더했습니다. 캐릭터 합성은 크기와 방향 검토용입니다.</p>
 <button id="normal">1배속</button> <button id="slow">1/3배속</button><img id="animation" src="__GIF__">
 <p>프레임별 검토 <input id="frame" type="range" min="0" max="11" value="3"><output id="time">60ms</output></p><canvas id="view" width="960" height="310"></canvas>
-<p><a href="ground.png">지상 시트</a> · <a href="air.png">공중 시트</a> · <a href="down.png">아래 시트</a> · <a href="frames.png">전체 프레임</a></p>
+<p><a href="ground.png">지상 시트</a> · <a href="air.png">공중 시트</a> · <a href="down.png">아래 시트</a> · <a href="frames.png">전체 프레임</a> · <a href="source-comparison.png">원본과 비교</a></p>
 <script>const sources=__DATA__,images={},canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),slider=document.getElementById('frame');
 function draw(){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,960,310);ctx.imageSmoothingEnabled=false;let i=0;for(const m of ['ground','air','down']){if(images[m]?.complete)ctx.drawImage(images[m],Number(slider.value)*512+134,120,320,288,i*320,15,320,288);i++;}document.getElementById('time').value=Number(slider.value)*20+'ms';}
 for(const [m,s] of Object.entries(sources)){images[m]=new Image();images[m].onload=draw;images[m].src=s;}slider.oninput=draw;
 document.getElementById('normal').onclick=()=>document.getElementById('animation').src='__GIF__';document.getElementById('slow').onclick=()=>document.getElementById('animation').src='__SLOW__';</script></html>'''
     (OUT/'review.html').write_text(page.replace('__GIF__',data(OUT/'preview.gif','image/gif')).replace('__SLOW__',data(OUT/'slow.gif','image/gif')).replace('__DATA__',json.dumps(payload)),encoding='utf-8')
-    (OUT/'animations.json').write_text(json.dumps(dict(frameSize=[512,448],pivot=[128,136],columns=12,durationsMs=[20]*12,motions=MOTIONS,timingNote='시안용 240ms. 게임 미적용.'),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (OUT/'animations.json').write_text(json.dumps(dict(frameSize=[512,448],pivot=[128,136],columns=12,durationsMs=[20]*12,motions=MOTIONS,sourceFrameMap=[0,1,2,3,4,5]+[None]*6,timingNote='원본 6프레임 순서·잔상 형태 유지. 20ms/프레임은 검토용 재생값. 게임 미적용.'),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'Created energy blade draft: {OUT}')
 
 
