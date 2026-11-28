@@ -2,7 +2,7 @@ import {hex} from '../../.local-tools/pixelfx/src/core/index.js';
 import {bake} from './warden-forked-slash.mjs';
 
 const output=new URL('../../art/warden/nail-flash/current/',import.meta.url);
-const [rim,face,lit,ion,blue]=['#7fbff2','#bce4ff','#edfbff','#52dfff','#397cc6'].map(hex);
+const [rim,face,lit,ion,blue]=['#7fbff2','#bce4ff','#edfbff','#53b8da','#367cb1'].map(hex);
 // Hand-keyed outer and inner brush edges, following the swing around the Warden.
 const side=[
   [[0,0],[29,2],[64,13],[65,23],[65,35],[39,43],[10,44]],
@@ -46,32 +46,35 @@ function paint(p,edges,k){
   // discharge crosses the hollow; the next runs forwards onto the cutting edge.
   const entry=k===2;
   const bolts=entry
-    ? [[.20,.60],[.29,.94],[.36,1.34],[.34,1.05],[.48,1.49],[.46,1.15],[.57,.70]]
-    : [[.40,.78],[.50,.55],[.48,.69],[.58,.16],[.60,.26],[.65,-.27],[.68,-.10],[.80,.13]];
-  const path=bolts.map(([t,z])=>at(t,z));
-  const branch=entry
-    ? [path[4],at(.43,1.66),at(.40,1.56),at(.35,1.78)]
-    : [path[5],at(.59,-.34),at(.61,-.45),at(.55,-.58)];
+    ? [[.20,.60],[.29,.94],[.35,1.34],[.38,1.05],[.46,1.49],[.50,1.15],[.57,.70]]
+    : [[.40,.78],[.48,.55],[.51,.69],[.58,.16],[.60,.26],[.65,-.27],[.68,-.10],[.80,.13]];
   const hot=entry?.40:.62;
+  const contactDepth=entry?.78:.18;
+  const arcPoint=(t,z)=>at(hot+(t-hot)*.80,contactDepth+(z-contactDepth)*.65);
+  const path=bolts.map(([t,z])=>arcPoint(t,z));
+  const branch=entry
+    ? [path[4],arcPoint(.51,1.59),arcPoint(.54,1.45),arcPoint(.63,1.55)]
+    : [path[5],arcPoint(.70,-.34),arcPoint(.73,-.20),arcPoint(.81,-.28)];
   brush(hot-.15,hot+.17,.08,.70,face);
   brush(hot-.10,hot+.11,.16,.43,lit);
   p.polyline(path,blue);
   p.polyline(branch,ion);
-  p.polyline(path.slice(3,6),lit);
-  for(let i=1;i<path.length;i++) p.glowLine(...path[i-1],...path[i],3,ion,.22);
+  p.polyline(path.slice(3,6),ion);
+  p.px(...path[4],face);
+  for(let i=1;i<path.length;i++) p.glowLine(...path[i-1],...path[i],2,ion,.18);
   // Alternate the electrodes between lips. Each filament is a single logical
   // pixel; the glow is concentrated at the kink and never widens the stroke.
   const filaments=entry
     ? [[.12,.14,.18,-.76],[.29,.18,.08,-.49],[.50,.17,.18,-.46],
        [.66,.16,.78,.54],[.78,.13,.15,-.83],[.29,.17,.42,.22]]
-    : [[.16,.18,.88,.80],[.32,.16,.08,-.58],[.41,.13,.70,.55],
-       [.56,.14,.66,.54],[.74,.17,.76,.84],[.22,.14,.38,-.26]];
+    : [[.24,.16,.85,.60],[.39,.16,.12,-.48],[.58,.14,.66,.52],
+       [.74,.15,.75,.48],[.86,.12,.20,-.64],[.41,.15,.45,.24]];
   for(const [start,span,lip,lift] of filaments) {
-    const tip=(u,h)=>at(start+span*u,lip+lift*h);
-    const wire=[tip(0,0),tip(.34,.74),tip(.29,.37),tip(.71,1),tip(.65,.55),tip(1,0)];
+    const tip=(u,h)=>at(start+span*(.1+.8*u),lip+.65*lift*h);
+    const wire=[tip(0,0),tip(.26,.62),tip(.39,.28),tip(.61,1),tip(.72,.53),tip(1,0)];
     p.polyline(wire,lift>0?blue:ion);
-    p.line(...wire[2],...wire[3],lift>0?ion:lit);
-    p.glowLine(...wire[2],...wire[3],2.8,ion,.25);
+    p.line(...wire[2],...wire[3],lift>0?ion:blue);
+    p.glowLine(...wire[2],...wire[3],1.9,ion,.20);
   }
 }
 for(const motion of ['ground','air','down']){
