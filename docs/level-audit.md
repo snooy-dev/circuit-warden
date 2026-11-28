@@ -4,7 +4,32 @@
 
 [원본 크기 전후·전체 시점 열기](../art/levels/level-audit/review.html)는 로컬 검토 묶음이다. 아래 대표 화면과 좌표 목록은 Git에 보존한다. 정지 화면의 전수 관찰과 실제 키 입력 검증을 구분하며, 모든 가능한 이동 궤적을 관찰했다는 의미는 아니다.
 
-## 발견한 문제와 적용한 수정
+## 먼지와 지형 가독성 후속 수정
+
+첫 감사 이후 사용자가 지적한 먼지 부족·벽 비침·가까운 장식의 혼동·불명확한 부품을 다시 수정했다. 현재 대표 화면과 로컬 비교 페이지는 이 후속본이다. 아래 첫 감사 기록은 이전 변경의 근거로 남긴다.
+
+- **먼지:** 원경 9종에 팬 테두리·핀 뿌리·콘덴서 상단·케이블 틈의 먼지를 추가했다. 중경 부품 30종에는 4종의 섬유 퇴적물을 원화의 불투명 윤곽에 맞춰 붙인다. 지형 상면도 더 넓은 퇴적과 닳아서 비어 있는 구간을 섞었다. 공중에 뜨던 최초 배치와 팬 안쪽의 수평 먼지 띠는 보정했다.
+- **불투명 지형:** 케이스 거리 음영의 알파를 255로 고정하고 색만 어둡게 한다. 벽·천장·공중 발판의 반투명 재질 뒤에 불투명한 몸체를 그린다. 서비스 통로의 큰 차폐면은 어둡게, 안쪽 접힌 면은 얇게 남긴다.
+- **가까운 배경:** 지형 바로 뒤에 실장된 부품의 밝기를 낮추고 실제 이동면의 단면과 접점을 유지한다. 정체가 불명확하고 거짓 계단처럼 보이던 대형 장식판 8개는 출력에서 제거했다.
+- **덕트:** 냉각 유도판을 8개 통풍 슬롯, 접힌 상단과 두 체결 귀가 읽히는 판금 덕트로 교체했다. C04·C06의 주 부품 및 C05·C08의 이웃 부품에 함께 적용한다.
+
+먼지의 위치는 [실제 PC의 축적 사진](https://www.pugetsystems.com/support/guides/preventative-maintenance-dust-buildup/)을, 불투명한 지형과 뒤쪽 구조의 명암 구분은 [Team Cherry의 교차로 화면](https://www.teamcherry.com.au/blog/hollow-knight-then-and-now)을 직접 비교했다. 먼지 원화·덕트·원경 수정은 내장 `image_gen` 경로이며 [원본과 프롬프트](../art/levels/layered-source/feedback-dust/)는 로컬 보관한다. [패킹 스크립트](../scripts/bake-level-feedback.py), 게임용 PNG, [접촉 좌표](../assets/levels/layered/component-dust.json), [출처·해시](../assets/levels/layered/feedback-dust.provenance.json)는 변경과 함께 보존한다.
+
+![피드백 이전과 현재. 왼쪽 이전, 오른쪽 현재](figures/level-audit/feedback-comparison.jpg)
+
+후속 검증은 직접 수행했다.
+
+| 실제 명령·범위 | 결과 |
+|---|---|
+| `scripts/survey-levels.py tmp/level-feedback/after --native` | 실제 SDL 창 39실·115시점 육안 검토. |
+| `scripts/survey-levels.py tmp/level-feedback/narrow --size 1024 720` | SDL 소프트웨어 출력 147시점 육안 검토. |
+| `-m tests.smoke.environment_opacity_smoke --output-dir tmp/level-feedback/opacity-final` | 115시점의 지형·케이스 내부 303,198개 표본. 자홍색/녹색 배경으로 바꿔도 출력 차이 0. 투명해야 할 문과 외곽 경계는 검사에서 제외한다. |
+| `-m tests.smoke.layered_environment_smoke --output-dir tmp/level-feedback/layers-final` | 네 구역의 네 층 가시성과 시차 순서 통과. 카메라 100 이동 시 42/80/100/108px, 훈련장은 50/96/120/130px. |
+| `tmp/level-audit/atmosphere_check.py` | 부유 먼지 변화 56/172/180/248px. 구역별 60회 그리기 중앙값 2.83/1.47/1.82/1.26ms. 화면 표시 대기를 포함한 FPS 측정은 아니다. |
+
+위 실행은 모두 `.venv/Scripts/python.exe`를 사용했다. 마지막 팬 먼지 위치 보정 뒤에는 냉각부만 `tmp/level-feedback/cooling-final --native --areas cooling`과 `tmp/level-feedback/cooling-narrow-final --areas cooling --size 1024 720`로 다시 촬영했다. 나머지 구역의 유효한 관찰을 재사용했다. 제작 패킹은 별도 도구 Python으로 수행했다. 이번에는 충돌·입력·전하·출구 배치를 바꾸지 않아 기존 동선 검사를 재실행하지 않았다. 사용자 직접 플레이의 미술·길 찾기 평가는 남아 있으며, 모든 이동 궤적을 검사한 것은 아니다.
+
+## 첫 감사에서 발견한 문제와 적용한 수정
 
 | 기준 | 감사 결과 | 적용 |
 |---|---|---|

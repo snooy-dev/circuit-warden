@@ -127,7 +127,7 @@ class PassageArt(GameObject):
                 x = nose+(end-nose)*u
                 lip = near+(far-near)*drop
                 columns.append((x,lip))
-            color = pico.SDL_Color(230,235,240,round(opacity*255))
+            color = pico.SDL_Color(128,141,149,round(opacity*255))
             indices = (c_int*18)(0,1,3,0,3,2,2,3,5,2,5,4,4,5,7,4,7,6)
             vertices = (pico.SDL_Vertex*8)()
             for i,(x,lip) in enumerate(columns):
@@ -139,6 +139,7 @@ class PassageArt(GameObject):
                                                        pico.SDL_FPoint(.1+.78*u,.08+.82*v))
             _sdl(pico.SDL_RenderGeometry(pico.renderer,self.stock.texture,vertices,8,indices,18))
             # 경사진 안쪽 절곡부에만 얇은 실제 단면이 드러난다.
+            color = pico.SDL_Color(210,218,217,round(opacity*255))
             for i,(x,lip) in enumerate(columns):
                 for j,y in enumerate((lip,lip+min(13,m.ceiling-lip))):
                     px,py = transform.point(x,y)

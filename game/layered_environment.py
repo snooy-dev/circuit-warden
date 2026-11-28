@@ -10,10 +10,10 @@ import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 from game_framework import RenderItem, draw_image, draw_rect
 
-from .environment_carriers import MOUNTED_BAYS, draw_carriers
+from .environment_carriers import MOUNTED_BAYS
 from .environment_atmosphere import airborne, distant, tinted
 from .environment_compositions import COMPOSITIONS, COVERS, HANGERS, walk_section_for
-from .environment_dust import deposits, draw_dust
+from .environment_dust import deposits, draw_dust, draw_component_dust
 from .environment_edges import draw_sections, grounded_solids
 from .environment_platforms import draw_mounts, draw_walk_section
 
@@ -23,7 +23,8 @@ DEPTH = {'far': .42, 'mid': .80, 'terrain': 1., 'front': 1.08}
 ORDER = {'far': -9, 'mid': -6, 'terrain': -3, 'front': 4}
 SHARED_STOCK = {'secondary-bus', 'board-edge', 'socket-sill', 'turned-lip',
                 'folded-rail', 'bound-leads', 'fan-grille', 'insulation-flange',
-                'settled-dust-1', 'settled-dust-2', 'settled-dust-3', 'settled-dust-4'}
+                'settled-dust-1', 'settled-dust-2', 'settled-dust-3', 'settled-dust-4',
+                'lint-mat', 'lint-web', 'lint-clumps', 'lint-residue'}
 
 
 def intersects(first, second):
@@ -69,9 +70,10 @@ def _case_mesh(openings, left, bottom, reverse_x, reverse_y):
             for col in range(cols+1):
                 x = l+(r-l)*col/cols
                 depth = min(hypot(max(a-x, 0, x-c), max(d-y, 0, y-e)) for a,d,c,e in openings)
-                light = exp(-depth/96)
-                color = pico.SDL_Color(round(148+103*light), round(166+83*light),
-                                       round(183+61*light), round(226+25*light))
+                light = exp(-depth/54)
+                # 지형 단면은 빛의 색만 바뀐다. 배경이 비치는 알파 음영은 쓰지 않는다.
+                color = pico.SDL_Color(round(72+95*light), round(84+91*light),
+                                       round(94+88*light), 255)
                 u, v = (x-left)/STOCK_WIDTH, (top-y)/STOCK_HEIGHT
                 uv = pico.SDL_FPoint(1-u if reverse_x else u, 1-v if reverse_y else v)
                 corners.append((x, y, color, uv))
@@ -155,16 +157,16 @@ class LayeredEnvironment:
             self._draw_fin_bank(base, body, transform, opacity)
             for bounds in solids:
                 if bounds not in base and intersects(bounds, transform.bounds):
+                    draw_rect(transform, bounds, (17,21,24), opacity)
                     draw_walk_section(bounds, walk_section_for('cooling','C02',bounds,room),
                                       self.image, transform, opacity, solids=solids)
             self._draw_deposits(key, solids, (), transform, opacity)
         elif layer == 'terrain':
-            draw_carriers(self.region, key, room, self.image, transform, opacity)
             if (self.region, key) in MOUNTED_BAYS:
                 mounted = self.bay_bounds(key)
                 if intersects(mounted, transform.bounds):
-                    color = (207,215,213) if key in ('kiln','C06') else (236,238,232)
-                    tinted(self.image(self.compositions[key].section), transform, mounted, opacity, color)
+                    self._draw_component(self.compositions[key].section, mounted,
+                                         transform, opacity, (202,210,207))
             if key in self.openings:
                 self._draw_case(key, transform, opacity)
             colliders = self.terrain() if callable(self.terrain) else self.terrain
@@ -181,7 +183,7 @@ class LayeredEnvironment:
                     continue
                 if bounds in ceilings:
                     if bottom < view_t:
-                        draw_rect(transform, bounds, (27,33,40), opacity)
+                        draw_rect(transform, bounds, (17,21,24), opacity)
                     continue
                 width = right-left
                 fixed = bounds in grounded
@@ -189,8 +191,9 @@ class LayeredEnvironment:
                 short_step = self.region == 'training' and 44 <= width < 90
                 broad_floor = fixed and (self.region == 'power' and width >= 650 or
                                          self.region == 'training' and width >= room[2]-room[0])
-                if fixed and bottom < view_t:
-                    draw_rect(transform, bounds, (26,33,40), opacity)
+                if bottom < view_t:
+                    # 판재 텍스처의 반투명 마모 자국 뒤에는 항상 불투명 몸체가 있다.
+                    draw_rect(transform, bounds, (17,21,24), opacity)
                 if width >= 40 and (horizontal or short_step) and not broad_floor:
                     section = walk_section_for(self.region, key, bounds, room)
                     skin = (left, max(bottom, top-section.height), right, top) if fixed else bounds
@@ -249,6 +252,10 @@ class LayeredEnvironment:
         layout = deposits(self.region, key, self.rooms[key], solids, tuple(ceilings),
                           tuple(self.platform_footprints.get(key, ())))
         draw_dust(layout, self.image, transform, opacity)
+
+    def _draw_component(self, name, bounds, transform, opacity, color=(207,211,209)):
+        tinted(self.image(name), transform, bounds, opacity, color)
+        draw_component_dust(self.region, name, bounds, self.image, transform, opacity, color)
 
     def _draw_case(self, key, transform, opacity):
         # 실제 지형과 문의 합집합을 빈 공간으로 남기고 외측 강판에만 빛을 얹는다.
@@ -321,7 +328,8 @@ class LayeredEnvironment:
             bounds = (x-width/2, y-width*fixture.h/fixture.w, x+width/2, y)
             bounds = parallax_bounds(bounds, transform.center, origin, 'mid')
             if intersects(bounds, transform.bounds):
-                tinted(fixture, transform, bounds, opacity, (199,202,199))
+                self._draw_component('bound-leads' if self.region == 'training' else 'roof-fixture',
+                                     bounds, transform, opacity, (199,202,199))
         # 중경 PCB의 가장자리만 이어 준다. 플레이 지형과의 접점은 terrain 패스가 그린다.
         bed = self.image('bay-bed')
         if self.region == 'training':
@@ -342,7 +350,7 @@ class LayeredEnvironment:
             x = right-12 if bay.center < .5 else left-width+12
             bounds = (x, base, x+width, base+width*adjacent.h/adjacent.w)
             if intersects(bounds, transform.bounds):
-                tinted(adjacent, transform, bounds, opacity, (185,192,194))
+                self._draw_component(bay.adjacent, bounds, transform, opacity, (185,192,194))
         elif key == 'center':
             # 변압기와 출력선 사이에서 절연 슬롯을 가로지르는 광결합기.
             next_left = self.bay_bounds('right')[0]
@@ -353,10 +361,10 @@ class LayeredEnvironment:
                 x = right+(gap-width)/2
                 bounds = (x, base, x+width, base+width*header.h/header.w)
                 if intersects(bounds, transform.bounds):
-                    draw_image(header, transform, bounds, opacity)
+                    self._draw_component(bay.adjacent, bounds, transform, opacity)
         bounds = (left, base, right, top)
         if (self.region, key) not in MOUNTED_BAYS and intersects(bounds, transform.bounds):
-            tinted(self.image(bay.section), transform, bounds, opacity, (207,211,209))
+            self._draw_component(bay.section, bounds, transform, opacity)
 
     def _draw_front(self, key, transform, opacity):
         l, b, r, t = self.rooms[key]

@@ -1,0 +1,33 @@
+{
+  "art_source": "host_image",
+  "route": "image_gen",
+  "source_directory": "art/levels/layered-source/feedback-dust",
+  "sources": {
+    "air-guide-master.png": "220f451334845cfd5f95eff21f348f8a6c89e18fef0d11c106375e7fe1f26ab2",
+    "dust-master.png": "b960b45f38ed3d28b2eceacdb6bc122cf31fefa5c3b3dcf3c2c667acc3ab88cd",
+    "dust-prompt.txt": "5ddb484620861ffca9c919afe59816b8966fc61ad83492e800ead21de8137a53",
+    "far-before.png": "289f549f9de2ec2035f2e39bf11eac9c45d982ec8f5554fd9af12397afb7cccb",
+    "far-master.png": "33ea5ece46c513229ccd6742f141b63428f4ec9126a8821a23078cbcab4e2e68",
+    "far-order.json": "033e46172b23fd870ca3728233a84e2b7f765398674283744d3e671326e4de97",
+    "far-prompt.txt": "7bbd2e227d09dc925f7d4e2745cf04751f622a9b2d121de4bd0bedd36d39182e",
+    "guide-prompt.txt": "b3f37adfa7bc7209bebd7ea9593e55676716c016157d604011e6f23bbb54fc50"
+  },
+  "packing": "알파 경계 자르기, 비례 축소, 중앙값 필터, 무디더 색상 양자화. 덕트만 이진 알파.",
+  "outputs": {
+    "assets/levels/layered/lint-mat.png": "e474e1ef23d97d095ddab2af57cb6eaae561a6fca68ca20e09210ee3d6215a7c",
+    "assets/levels/layered/lint-web.png": "dc9d02b701d66c2adb4a2a6db8d662cf1b1e257984b655da15bad58c8fae4845",
+    "assets/levels/layered/lint-clumps.png": "157e46074a94326f09355648dc29b68c3ce76841ec00a7568b9acdb4b3ae55a6",
+    "assets/levels/layered/lint-residue.png": "56cd537f29876229e3635e25235c4501ec506974194af780bc3d5b34ea387b77",
+    "assets/levels/layered/cooling/air-guide.png": "b89900c89f4c32412261c7453582d100b31b2d028febb99a6c42b14131d2013a",
+    "assets/levels/layered/power/far.png": "aa9d44c7b82dfc10fb39e7866b18fe97094fa56a6e5b7c762fab372083e3f7e5",
+    "assets/levels/layered/power/far-primary.png": "cb77b43c93b0cd1fea71e831277b82bb92e192a4a232bb4a495b4139c77f1e40",
+    "assets/levels/layered/power/far-output.png": "9d52db5bb75a4beadce2ea0237a2808a61ac909bc79e4a95b7eaebfa1925e2fa",
+    "assets/levels/layered/power/far-harness.png": "3fe57848747ee40b664934c0b2725b0574f6ac036f87543c469f1495f1905f1a",
+    "assets/levels/layered/storage/far.png": "35d3c0bf82b0dacbec5cfdb9b6fd7bb5c150a07daeca12d44865304028ee9ccf",
+    "assets/levels/layered/storage/far-output.png": "1bd6348463734696b62cbd0bd07269cd2ae4ff2021347ce45113423d8b26459f",
+    "assets/levels/layered/cooling/far.png": "0828510c5135e9671b88db9cfc9519fde0a90b71dc9e3d72eedebcd4ce3c7c59",
+    "assets/levels/layered/cooling/far-duct.png": "36ff3786e65306b7a73e80873a3d7f086fa17004861d2d89171e8e857ab2041c",
+    "assets/levels/layered/training/far.png": "cee4daafb7c1773a9b49b1c8f8dc69c0b96cc97212994210f8dfc18b84f6f4b3",
+    "assets/levels/layered/component-dust.json": "c1a6ec8157310447dd82486421c82fe245e3082672f819c96432e1e02cbb2fcf"
+  }
+}
