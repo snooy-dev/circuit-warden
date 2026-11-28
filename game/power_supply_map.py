@@ -8,7 +8,7 @@ from pathlib import Path
 from game_framework import Collider, GameObject, RenderItem, draw_image, draw_rect
 from game_framework.collision import blocking_contact, overlaps
 
-from .layered_environment import LayeredEnvironment, intersects, outside_rects, parallax_bounds
+from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -62,7 +62,6 @@ class PowerSupplyMap(GameObject):
         self._last_room = self.start_room
         self.scenery = LayeredEnvironment(images, 'power', self.rooms,
                                          lambda: terrain_by_room[self._visible_room()], self._visible_room)
-        self.scenery.shells = {key: self._shell_faces(key) for key in self.rooms}
         self.scenery.platform_faces = self.rims
         self.scenery.ceiling_faces = {
             key: {rect for rect in rims if rect[2]-rect[0] > rect[3]-rect[1]
@@ -81,10 +80,11 @@ class PowerSupplyMap(GameObject):
                 self.scenery.openings[key].append(doorway)
         rotor = data['layers'][0]['rotor']
         self.rotor = self.scenery.image('rotor')
+        self.fan_shroud = self.scenery.image('fan-shroud')
         self.rotor_speed = rotor['degrees_per_second']
         self.rotor_angle = 0.0
         self.items = list(self.scenery.items)
-        self.items.append(RenderItem(self._draw_rotor, -7))
+        self.items.append(RenderItem(self._draw_intake_fan, -7))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
@@ -97,25 +97,6 @@ class PowerSupplyMap(GameObject):
             feet = y - 41.5
             bounds = (x - w / 2, feet, x + w / 2, feet + h)
             self.items.append(RenderItem(partial(self._draw_station, station, prop, bounds), -1, bounds))
-
-    def _shell_faces(self, key):
-        # 방의 내측·출입구는 비워 두고 판금 테 바깥에만 두께를 준다.
-        footprint = self.footprints[key]
-        faces = []
-        for l, b, r, t in self.rims[key]:
-            x, y = (l+r)/2, (b+t)/2
-            if r-l >= t-b:
-                slabs = [(l, t, r, t+104), (l, b-128, r, b)]
-                samples = [(x, t+1), (x, b-1)]
-            else:
-                slabs = [(l-88, b, l, t), (r, b, r+88, t)]
-                samples = [(l-1, y), (r+1, y)]
-            for slab, (px, py) in zip(slabs, samples):
-                if any(a < px < c and d < py < e for a, d, c, e in footprint):
-                    continue
-                # 계단식 외곽에서 같은 방의 다른 층을 가리는 조각을 제거한다.
-                faces.extend(outside_rects(slab, footprint))
-        return tuple(faces)
 
     def _visible_room(self):
         self._last_room = self.room_at(self.level.player.center) or self._last_room
@@ -244,18 +225,24 @@ class PowerSupplyMap(GameObject):
         self.reached_output = hypot(x - self.output[0], y - self.output[1]) <= self.output_reach
         return self.reached_output
 
-    def _draw_rotor(self, transform, opacity):
+    def _draw_intake_fan(self, transform, opacity):
         if self._visible_room() != self.start_room or 'mid' not in self.scenery.visible_layers:
             return
         l, b, r, t = self.rooms[self.start_room]
         origin = ((l + r) / 2, (b + t) / 2)
-        left, bottom, right, top = self.scenery.bay_bounds(self.start_room)
-        # 흡기 후판에 뚫린 개구의 중심과 반지름. 철판이 날개 끝을 가린다.
-        x, y = left + (right-left)*.54, bottom + (top-bottom)*.515
-        radius = (right-left)*.144
-        bounds = parallax_bounds((x-radius, y-radius, x+radius, y+radius), transform.center, origin, 'mid')
-        if intersects(bounds, transform.bounds):
-            draw_image(self.rotor, transform, bounds, opacity, angle=self.rotor_angle)
+        width = 470
+        height = width * self.fan_shroud.h / self.fan_shroud.w
+        left, bottom = l + 116, b + 22
+        bounds = parallax_bounds((left, bottom, left + width, bottom + height), transform.center, origin, 'mid')
+        if not intersects(bounds, transform.bounds):
+            return
+        # 회전자 중심을 원화의 개구에 맞추고 날개 끝을 프레임 뒤로 보낸다.
+        left, bottom, _, _ = bounds
+        x, y = left + width * .5, bottom + height * .54
+        radius = width * .336
+        draw_image(self.rotor, transform, (x-radius, y-radius, x+radius, y+radius), opacity,
+                   angle=self.rotor_angle)
+        draw_image(self.fan_shroud, transform, bounds, opacity)
 
     def _visible_device(self, bounds):
         return 'terrain' in self.scenery.visible_layers and any(
@@ -274,8 +261,15 @@ class PowerSupplyMap(GameObject):
         if not self._visible_device(bounds):
             return
         closed = bounds in self.closed_shutters
-        panel = bounds if closed else (x, t-14, r, t)
-        draw_image(self.scenery.image('shutter'), transform, panel, opacity)
+        shutter = self.scenery.image('shutter')
+        if closed:
+            draw_image(shutter, transform, bounds, opacity)
+        else:
+            # 열린 문은 윗틀에 수납된다. 같은 배율에서 드러난 상단 립만 보인다.
+            lip = min(14, t-y)
+            source_height = max(1, round(shutter.h * lip / (t-y)))
+            draw_image(shutter, transform, (x, t-lip, r, t), opacity,
+                       source=(0, 0, shutter.w, source_height))
         draw_rect(transform, (x+3, t-9, r-3, t-4),
                   (244, 162, 75) if closed else (108, 227, 202), opacity)
 
@@ -285,11 +279,13 @@ class PowerSupplyMap(GameObject):
         if key == 'pickup' and self.induction or key == 'buffer' and self.buffer_cell:
             return
         draw_image(self.scenery.image('station-' + prop), transform, bounds, opacity)
-        x, y, r, t = bounds
         on = (prop == 'conduit' and self.induction or key == 'relay' and self.power_restored
               or key == 'hatch-release' and self.hatch_released or key == 'output' and self.boss_defeated)
         if on:
-            draw_rect(transform, (x+6, y+3, r-6, y+8), (123, 252, 216), opacity)
+            x, y, r, _ = bounds
+            center = (x + r) / 2
+            for dx in (-13, 0, 13):
+                draw_rect(transform, (center+dx-3, y+6, center+dx+3, y+10), (123, 252, 216), opacity)
 
     def draw_map(self, transform, current, player):
         left, bottom, right, top = transform.bounds

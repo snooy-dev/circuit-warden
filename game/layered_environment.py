@@ -1,7 +1,8 @@
 """서로 다른 깊이의 환경 부품과 충돌면을 실제 월드 좌표에 그린다."""
 
-from functools import partial
-from math import ceil, floor
+from ctypes import byref, c_int
+from functools import lru_cache, partial
+from math import ceil, exp, floor, hypot
 from pathlib import Path
 
 import pico2d.pico2d as pico
@@ -9,9 +10,10 @@ import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 from game_framework import RenderItem, draw_image, draw_rect
 
-from .environment_compositions import COMPOSITIONS, COVERS
+from .environment_carriers import MOUNTED_BAYS, draw_carriers
+from .environment_compositions import COMPOSITIONS, COVERS, HANGERS, walk_section_for
 from .environment_edges import draw_sections, grounded_solids
-from .environment_platforms import PlatformMounts
+from .environment_platforms import draw_walk_section
 
 
 ART_ROOT = Path(__file__).resolve().parents[1] / 'assets/levels/layered'
@@ -46,6 +48,34 @@ def outside_rects(rect, openings):
     return pieces
 
 
+# 거리장과 재질 좌표는 카메라가 아닌 방의 강판 좌표에 고정한다.
+STOCK_WIDTH, STOCK_HEIGHT = 1220, 762
+
+
+@lru_cache(maxsize=192)
+def _case_mesh(openings, left, bottom, reverse_x, reverse_y):
+    right, top = left+STOCK_WIDTH, bottom+STOCK_HEIGHT
+    corners, indices = [], []
+    for l, b, r, t in outside_rects((left,bottom,right,top), openings):
+        cols, rows = max(1, ceil((r-l)/80)), max(1, ceil((t-b)/80))
+        first = len(corners)
+        for row in range(rows+1):
+            y = b+(t-b)*row/rows
+            for col in range(cols+1):
+                x = l+(r-l)*col/cols
+                depth = min(hypot(max(a-x, 0, x-c), max(d-y, 0, y-e)) for a,d,c,e in openings)
+                light = exp(-depth/96)
+                color = pico.SDL_Color(round(148+103*light), round(166+83*light),
+                                       round(183+61*light), round(226+25*light))
+                u, v = (x-left)/STOCK_WIDTH, (top-y)/STOCK_HEIGHT
+                uv = pico.SDL_FPoint(1-u if reverse_x else u, 1-v if reverse_y else v)
+                corners.append((x, y, color, uv))
+                if row < rows and col < cols:
+                    i = first+row*(cols+1)+col
+                    indices.extend((i,i+1,i+cols+2, i,i+cols+2,i+cols+1))
+    return corners, (c_int*len(indices))(*indices)
+
+
 def parallax_bounds(bounds, camera, origin, layer):
     """카메라에서 본 변위가 x·y 모두 해당 깊이의 비율이 되도록 이동한다."""
     follow = 1 - DEPTH[layer]
@@ -58,13 +88,11 @@ class LayeredEnvironment:
     def __init__(self, images, region, rooms, terrain, current_room):
         self.region, self.rooms, self.current_room = region, rooms, current_room
         self.terrain = terrain
-        self.shells = {}
         self.openings = {}
         self.doors = {}
         self.platform_faces = {}
         self.ceiling_faces = {}
         self.platform_footprints = {}
-        self.platform_mounts = PlatformMounts(region)
         self.images = images
         self.textures = {}
         self.shade = images.load(ART_ROOT / 'ambient-shade.png')._borrow()
@@ -73,7 +101,7 @@ class LayeredEnvironment:
         self.items = tuple(RenderItem(partial(self._draw, layer), order)
                            for layer, order in ORDER.items())
         self.compositions = {key: COMPOSITIONS[region, key] for key in rooms}
-        for name in ('far', 'terrain', 'wall', 'section-roof', 'section-foot'):
+        for name in ('far', 'terrain', 'wall', 'section-roof', 'section-foot', 'bay-bed', 'front-yoke'):
             self.image(name)
         for bay in self.compositions.values():
             self.image(bay.far)
@@ -110,36 +138,54 @@ class LayeredEnvironment:
             bounds = centered(*origin, image.w*scale, image.h*scale)
             draw_image(image, transform, parallax_bounds(bounds, transform.center, origin, layer), opacity)
         elif layer == 'terrain':
+            draw_carriers(self.region, key, room, self.image, transform, opacity)
+            if (self.region, key) in MOUNTED_BAYS:
+                mounted = self.bay_bounds(key)
+                if intersects(mounted, transform.bounds):
+                    draw_image(self.image(self.compositions[key].section), transform, mounted, opacity)
             if key in self.openings:
-                for solid in outside_rects(transform.bounds, self.openings[key]):
-                    draw_rect(transform, solid, (25, 31, 37), opacity)
-            for bounds in self.shells.get(key, ()):
-                if intersects(bounds, transform.bounds):
-                    self._tiles(self.image('wall'), bounds, 440, 210, transform, opacity*.24)
+                self._draw_case(key, transform, opacity)
             colliders = self.terrain() if callable(self.terrain) else self.terrain
             solids = tuple(getattr(collider, 'bounds', collider) for collider in colliders)
-            self.platform_mounts.draw(solids, room, self.image('wall'), transform, opacity,
-                                      fixed=self.platform_faces.get(key, ()),
-                                      footprint=self.platform_footprints.get(key, ()))
             ceilings = self.ceiling_faces.get(key, ())
             casing = self.platform_faces.get(key)
             grounded = casing if casing is not None else grounded_solids(solids, room[1])
+            walk_faces = []
+            view_l, view_b, view_r, view_t = transform.bounds
             for bounds in solids:
-                if not intersects(bounds, transform.bounds):
+                left, bottom, right, top = bounds
+                # 발판 윗면이 화면 바로 위에 있어도 원화의 아래 단면은 보일 수 있다.
+                if right <= view_l or left >= view_r or top <= view_b:
                     continue
                 if bounds in ceilings:
-                    draw_rect(transform, bounds, (27,33,40), opacity)
-                elif bounds in grounded:
-                    left, bottom, right, top = bounds
+                    if bottom < view_t:
+                        draw_rect(transform, bounds, (27,33,40), opacity)
+                    continue
+                width = right-left
+                fixed = bounds in grounded
+                horizontal = self.region in ('storage','cooling') or width >= 1.15*(top-bottom)
+                short_step = self.region == 'training' and 44 <= width < 90
+                broad_floor = fixed and (self.region == 'power' and width >= 650 or
+                                         self.region == 'training' and width >= room[2]-room[0])
+                if fixed and bottom < view_t:
                     draw_rect(transform, bounds, (26,33,40), opacity)
-                    if self.region in ('storage','cooling') or right-left >= 1.15*(top-bottom):
+                if width >= 40 and (horizontal or short_step) and not broad_floor:
+                    section = walk_section_for(self.region, key, bounds, room)
+                    skin = (left, max(bottom, top-section.height), right, top) if fixed else bounds
+                    if min(skin[1], top-section.height) < view_t:
+                        walk_faces.append((skin, section))
+                elif intersects(bounds, transform.bounds):
+                    if fixed and horizontal:
                         cap = min(19, top-bottom)
                         self._tiles(self.image('terrain'), (left,top-cap,right,top), 255, cap, transform, opacity)
-                else:
-                    self.draw_terrain(bounds, transform, opacity, surface=self.region in ('storage', 'cooling'))
+                    elif not fixed:
+                        self.draw_terrain(bounds, transform, opacity)
+            doorways = self.doors.get(key, ())
             draw_sections(solids, room, self.image, transform, opacity,
                           rim=self.platform_faces.get(key, ()), footprint=self.platform_footprints.get(key, ()),
-                          doorways=self.doors.get(key, ()))
+                          doorways=doorways, region=self.region)
+            for bounds, section in walk_faces:
+                draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids, doorways=doorways)
         else:
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
@@ -149,6 +195,35 @@ class LayeredEnvironment:
                     self._draw_front(room_key, transform, opacity)
             if layer == 'mid':
                 self._draw_shade(key, transform, opacity)
+
+    def _draw_case(self, key, transform, opacity):
+        # 실제 지형과 문의 합집합을 빈 공간으로 남기고 외측 강판에만 빛을 얹는다.
+        # 분할 조각들이 한 재질 좌표를 공유해 방이 꺾이는 곳에서도 결이 끊기지 않는다.
+        origin_x, origin_y = self.rooms[key][:2]
+        l, b, r, t = transform.bounds
+        image = self.image('case-stock')
+        openings = tuple(self.openings[key])
+        blend = c_int()
+        _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
+        try:
+            _sdl(pico.SDL_SetTextureBlendMode(image.texture, pico.SDL_BLENDMODE_BLEND))
+            for col in range(floor((l-origin_x)/STOCK_WIDTH), ceil((r-origin_x)/STOCK_WIDTH)):
+                for row in range(floor((b-origin_y)/STOCK_HEIGHT), ceil((t-origin_y)/STOCK_HEIGHT)):
+                    corners, indices = _case_mesh(openings, origin_x+col*STOCK_WIDTH, origin_y+row*STOCK_HEIGHT,
+                                                  col % 2, row % 2)
+                    if not corners:
+                        continue
+                    vertices = (pico.SDL_Vertex*len(corners))()
+                    for i, (x, y, color, uv) in enumerate(corners):
+                        vertex = vertices[i]
+                        vertex.position.x, vertex.position.y = transform.point(x, y)
+                        vertex.color = color
+                        vertex.color.a = round(color.a*opacity)
+                        vertex.tex_coord = uv
+                    _sdl(pico.SDL_RenderGeometry(pico.renderer, image.texture, vertices, len(vertices),
+                                                 indices, len(indices)))
+        finally:
+            _sdl(pico.SDL_SetTextureBlendMode(image.texture, blend.value))
 
     def _draw_shade(self, key, transform, opacity):
         l, b, r, t = self.rooms[key]
@@ -182,26 +257,57 @@ class LayeredEnvironment:
         l, b, r, t = self.rooms[key]
         # 세 훈련 구간은 같은 연속된 작업대다. 경계 양쪽이 같은 축을 사용한다.
         origin = (0 if self.region == 'training' else (l+r)/2, (b+t)/2)
-        left, base, right, top = parallax_bounds(self.bay_bounds(key), transform.center, origin, 'mid')
-        vl, vb, vr, vt = transform.bounds
-        first, last = floor((vl-left)/bay.width), ceil((vr-left)/bay.width)
-        if self.region == 'training':
-            first = first if key == 'left' else max(0, first)
-            last = last if key == 'right' else min(1, last)
-        for col in range(first, last):
-            x = left + col*bay.width
-            section = bay.adjacent if col else bay.section
-            image = self.image(section)
-            bounds = (x, base, x+bay.width+1, top)
+        placement = self.bay_bounds(key)
+        left, base, right, top = parallax_bounds(placement, transform.center, origin, 'mid')
+        hanger = HANGERS.get((self.region, key))
+        if hanger is not None:
+            center, width, inset = hanger
+            fixture = self.image('roof-fixture')
+            x, y = l+(r-l)*center, t-inset
+            bounds = (x-width/2, y-width*fixture.h/fixture.w, x+width/2, y)
+            bounds = parallax_bounds(bounds, transform.center, origin, 'mid')
             if intersects(bounds, transform.bounds):
-                draw_image(image, transform, bounds, opacity)
-            # 위아래의 절단면은 같은 깊이로 화면 너머까지 이어진다. 구멍의 알파도 보존한다.
-            if vb < base:
-                draw_image(image, transform, (x,vb,x+bay.width+1,base+1), opacity,
-                           source=(0,image.h-2,image.w,2))
-            if vt > top:
-                draw_image(image, transform, (x,top-1,x+bay.width+1,vt), opacity,
-                           source=(0,0,image.w,2))
+                draw_image(fixture, transform, bounds, opacity)
+        # 중경 PCB의 가장자리만 이어 준다. 플레이 지형과의 접점은 terrain 패스가 그린다.
+        bed = self.image('bay-bed')
+        if self.region == 'training':
+            bed_left = parallax_bounds(self.rooms[key], transform.center, origin, 'mid')[0]
+            bed_width = r-l
+        else:
+            bed_left = left if bay.center < .5 else left-bay.width*.84+12
+            bed_width = bay.width*1.84-12
+        bed_depth = min(68, bed_width*bed.h/bed.w)
+        sill = (bed_left, base-bed_depth, bed_left+bed_width+1, base+3)
+        if intersects(sill, transform.bounds):
+            draw_image(bed, transform, sill, opacity)
+
+        if self.region != 'training':
+            # 한쪽 끝에서만 이웃 기계가 이어진다. 양 끝에 동일 단면을 반복하지 않는다.
+            adjacent = self.image(bay.adjacent)
+            width = bay.width*.84
+            x = right-12 if bay.center < .5 else left-width+12
+            bounds = (x, base, x+width, base+width*adjacent.h/adjacent.w)
+            if intersects(bounds, transform.bounds):
+                draw_image(adjacent, transform, bounds, opacity)
+        elif key == 'center':
+            # 계기와 오른쪽 제어 기판 사이의 같은 트레이에 팬 헤더 한 개를 체결한다.
+            next_left = self.bay_bounds('right')[0]
+            gap = next_left-placement[2]
+            width = min(430, gap-64)
+            if width > 0:
+                header = self.image(bay.adjacent)
+                x = right+(gap-width)/2
+                # 헤더 하단이 앞 기판에 가려지므로 낮은 소켓 받침을 트레이에 물린다.
+                seat = base+96
+                cradle = (x+width*.06, base, x+width*.94, seat+4)
+                if intersects(cradle, transform.bounds):
+                    draw_image(self.image('wall'), transform, cradle, opacity)
+                bounds = (x, seat, x+width, seat+width*header.h/header.w)
+                if intersects(bounds, transform.bounds):
+                    draw_image(header, transform, bounds, opacity)
+        bounds = (left, base, right, top)
+        if (self.region, key) not in MOUNTED_BAYS and intersects(bounds, transform.bounds):
+            draw_image(self.image(bay.section), transform, bounds, opacity)
 
     def _draw_front(self, key, transform, opacity):
         l, b, r, t = self.rooms[key]
@@ -211,23 +317,34 @@ class LayeredEnvironment:
         cover = COVERS.get((self.region, key))
         if cover:
             start, end, drop = cover
-            soffit = (l+(r-l)*start, t-drop, l+(r-l)*end, t+34)
+            roof = self.image('section-roof')
+            width = (r-l)*(end-start)
+            soffit = (l+(r-l)*start, t-drop, l+(r-l)*end, t-drop+width*roof.h/roof.w)
             soffit = parallax_bounds(soffit, transform.center, origin, 'front')
             if intersects(soffit, transform.bounds):
-                draw_image(self.image('section-roof'), transform, soffit, opacity)
+                draw_image(roof, transform, soffit, opacity)
+
         bounds = centered(l+(r-l)*u, b+(t-b)*v, height*image.w/image.h, height)
-        left, base, right, top = parallax_bounds(bounds, transform.center, origin, 'front')
-        vl, _, _, vt = transform.bounds
+        left, bottom, right, top = parallax_bounds(bounds, transform.center, origin, 'front')
+        # 클램프가 앞 부품의 체결점과 포개지며 어깨는 가까운 케이스 쪽으로 물러난다.
         if name == 'front':
-            root = (vl, base, left+1, top)
-            seam = (2, 0, 2, image.h)
+            pin_u, pin_v = {'power': (.25, .54), 'storage': (.24, .25),
+                            'cooling': (.21, .69), 'training': (.33, .57)}[self.region]
         else:
-            root = (left, top-1, right, vt)
-            seam = (0, 2, image.w, 2)
-        if root[0] < root[2] and root[1] < root[3] and intersects(root, transform.bounds):
-            draw_image(image, transform, root, opacity, source=seam)
-        if intersects((left, base, right, top), transform.bounds):
-            draw_image(image, transform, (left, base, right, top), opacity)
+            pin_u, pin_v = .84, .77
+        pin_x = left + pin_u*(right-left)
+        pin_y = top - pin_v*height
+        yoke = self.image('front-yoke')
+        h = max(85, height*.85)
+        w = h*yoke.w/yoke.h
+        to_right = u > .5
+        x = pin_x - (w*.055 if to_right else w*.945)
+        y = pin_y - h*.17
+        shoulder = (x,y,x+w,y+h)
+        if intersects(shoulder, transform.bounds):
+            draw_image(yoke, transform, shoulder, opacity, flip_x=to_right)
+        if intersects((left, bottom, right, top), transform.bounds):
+            draw_image(image, transform, (left, bottom, right, top), opacity)
 
     def draw_terrain(self, bounds, transform, opacity, *, surface=False):
         """짧은 발판은 끝까지 맞추고 긴 판재와 수직 벽은 보이는 타일만 그린다."""

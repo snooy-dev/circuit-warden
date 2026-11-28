@@ -4,7 +4,8 @@ from math import expm1
 
 import pico2d.pico2d as pico
 
-from game_framework import Canvas, Collider, GameObject, ImageStore, Label, LevelScene, RenderItem, draw_rect
+from engine.rendering.drawing import _sdl
+from game_framework import Canvas, Collider, GameObject, ImageStore, Label, LevelScene, RenderItem, draw_image
 
 from .character import Character, load_clips
 from .charge import ChargeArt
@@ -23,6 +24,8 @@ class RegionMap(GameObject):
     def __init__(self, images, buffer_cell):
         super().__init__()
         self.images = images
+        self.exit_sensor = images.load('levels/layered/service-sensor.png')._borrow()
+        _sdl(pico.SDL_SetTextureScaleMode(self.exit_sensor.texture, pico.SDL_ScaleModeNearest))
         self.buffer_cell = buffer_cell
         self.environments = {}
         self.opened = set()
@@ -78,15 +81,14 @@ class RegionMap(GameObject):
         return f'W  {destination} {name}'
 
     def draw_exits(self, transform, opacity):
+        image = self.exit_sensor
+        width, height = image.w // 2, image.h
         for destination, (x, y) in self.room.exits.items():
             gate = self.gate(destination)
             locked = gate is not None and gate not in self.opened
-            color = (224, 157, 80) if locked else (145, 211, 184)
-            draw_rect(transform, (x - 34, y, x + 34, y + 6), (41, 53, 52), opacity)
-            for dx in (-24, 0, 24):
-                draw_rect(transform, (x + dx - 4, y + 3, x + dx + 4, y + 7), color, opacity)
-            draw_rect(transform, (x + 26, y + 4, x + 35, y + 54), (50, 60, 59), opacity)
-            draw_rect(transform, (x + 25, y + 45, x + 36, y + 54), color, opacity)
+            left = x + 6
+            bounds = (left, y, left + 2 * width, y + 2 * height)
+            draw_image(image, transform, bounds, opacity, source=(width * locked, 0, width, height))
 
     def render_items(self):
         return (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))

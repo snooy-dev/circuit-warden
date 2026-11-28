@@ -17,6 +17,7 @@ TRAINING_ART = Path(__file__).resolve().parents[1] / 'assets/levels/calibration'
 _layout = json.loads((TRAINING_ART / 'layout.json').read_text(encoding='utf-8-sig'))
 LOW_WALL = tuple(_layout['low_wall'])
 PLATFORMS = tuple(map(tuple, _layout['platforms']))
+CASE_SOLIDS = tuple(map(tuple, _layout['case_solids']))
 REJOIN_ENCOUNTER = tuple(map(tuple, _layout['dust_lane']))
 
 
@@ -24,7 +25,7 @@ class TrainingMap(GameObject):
     colliders = (Collider(GROUND, 'terrain', blocks={'player'}),
                  *(Collider(bounds, 'terrain', blocks={'player', 'enemy'})
                    for bounds in (*WALLS, LOW_WALL)),
-                 *(Collider(bounds, 'terrain', blocks={'player'}) for bounds in PLATFORMS))
+                 *(Collider(bounds, 'terrain', blocks={'player', 'enemy'}) for bounds in (*PLATFORMS, *CASE_SOLIDS)))
 
     def __init__(self, images=None):
         super().__init__()

@@ -1,174 +1,120 @@
-"""착지 레일 아래에서 부품을 실제 바닥과 벽에 체결한다."""
+"""방에서 지정한 부품 단면을 실제 착지 경계에 맞춰 그린다."""
 
+from ctypes import byref, c_float, c_int
 from dataclasses import dataclass
-from functools import lru_cache
-from math import atan2, degrees, dist, hypot
+from math import floor
 
-from game_framework import draw_image
+import pico2d.pico2d as pico
 
+from engine.rendering.drawing import _sdl
 
-# 현재 구역의 월드 판재에서 기둥 단면에 맞는 띠를 가져온다.
-STOCK = {'power': (17, 19, 21, 94), 'training': (11, 14, 23, 74),
-         'storage': (16, 18, 23, 78), 'cooling': (24, 12, 23, 99)}
-BOLT = (0, 0, 16, 16)
+from .character import BODY_HEIGHT
 
 
 @dataclass(frozen=True)
-class Mount:
-    rail: tuple
-    seat: tuple
-    anchor: tuple
-    wall: bool = False
+class WalkSection:
+    asset: str
+    height: int
+    ends: tuple = (.15, .15)
 
 
-def _horizontal(bounds):
+def _visible_spans(bounds, art_bottom, solids, doorways):
     left, bottom, right, top = bounds
-    return right - left >= 1.15 * (top - bottom)
+    covered = [(max(left, a), min(right, c)) for a, b, c, d in solids if b <= top < d and a < right and c > left]
+    if art_bottom >= bottom and not covered:
+        return ((left, right, art_bottom),)
 
-
-def _rests_on(rail, host):
-    left, bottom, right, _ = rail
-    a, b, c, d = host
-    return b < bottom <= d and min(right, c) - max(left, a) >= (right - left) * .52
-
-
-def _wall_seat(rail, wall):
-    left, bottom, right, _ = rail
-    a, b, c, d = wall
-    if d - b < 60:
-        return None
-    if c <= left + 6:
-        x, start = c, left + min(32, (right - left) * .25)
-    elif a >= right - 6:
-        x, start = a, right - min(32, (right - left) * .25)
-    else:
-        return None
-    reach = abs(start - x)
-    y = min(bottom - max(35, reach * .86), d - 12)
-    if y < b + 12 or reach > 136 or bottom - y > 162:
-        return None
-    return Mount(rail, (start, bottom), (x, y), wall=True)
-
-
-def _floor_seat(rail, floor):
-    left, bottom, right, _ = rail
-    a, _, c, top = floor
-    drop = bottom - top
-    if drop < 0:
-        return None
-    rail_margin = min(24, (right - left) / 4)
-    floor_margin = min(14, (c - a) / 4)
-    # 받침 바닥을 살짝 옮겨 착지면 밖으로 수평 모서리가 생기지 않게 한다.
-    direction = 1 if (a + c) / 2 >= (left + right) / 2 else -1
-    lean = min(58, drop * .54, (right - left) * .28)
-    center = (left + right) / 2
-    anchor = min(c - floor_margin, max(a + floor_margin, center + direction * lean / 2))
-    start = min(right - rail_margin, max(left + rail_margin, anchor - direction * lean))
-    if abs(start - anchor) > .86 * drop + 4:
-        return None
-    return Mount(rail, (start, bottom), (anchor, top))
-
-
-def _room_interval(first, second, bounds):
-    lo, hi = 0., 1.
-    for start, end, minimum, maximum in zip(first, second, bounds[:2], bounds[2:]):
-        step = end - start
-        if step:
-            a, b = sorted(((minimum - start) / step, (maximum - start) / step))
-            lo, hi = max(lo, a), min(hi, b)
-        elif not minimum <= start <= maximum:
-            return None
-    return (lo, hi) if lo <= hi else None
-
-
-def _inside(first, second, footprint):
-    """격벽이 있는 방에서는 이어진 내측 공간에만 지지대를 낸다."""
-    if not footprint:
-        return True
-    intervals = [_room_interval(first, second, bounds) for bounds in footprint]
-    end = 0.
-    for lo, hi in sorted(interval for interval in intervals if interval is not None):
-        if lo > end:
-            return False
-        end = max(end, hi)
-    return end == 1.
-
-
-@lru_cache(maxsize=64)
-def _layout(solids, room_floor, fixed, footprint=()):
-    mounts = []
-    for rail in solids:
-        left, bottom, right, _ = rail
-        if (rail in fixed or not _horizontal(rail) or right - left < 48 or bottom <= room_floor
-                or any(_rests_on(rail, host) for host in solids)):
+    # 물리적 판재 밖으로 나가는 부분만 아랫길의 캐릭터 높이와 문을 가리지 않게 자른다.
+    headroom = BODY_HEIGHT + 10
+    limits = [(a, c, d + headroom) for a, _, c, d in solids if d <= bottom]
+    limits.extend((a, c, d) for a, b, c, d in doorways if b < bottom)
+    limits = [(max(left, a), min(right, c), min(bottom, low)) for a, c, low in limits
+              if left < c and a < right and art_bottom < min(bottom, low)]
+    edges = sorted({left, right, *(x for a, c in covered for x in (a, c)),
+                    *(x for a, c, _ in limits for x in (a, c))})
+    spans = []
+    for a, c in zip(edges, edges[1:]):
+        if any(x < c and a < end for x, end in covered):
             continue
-        walls = [_wall_seat(rail, wall) for wall in solids]
-        floors = [_floor_seat(rail, floor) for floor in solids]
-        choices = [mount for mount in (*walls, *floors) if mount is not None
-                   and _inside(mount.seat, mount.anchor, footprint)]
-        if choices:
-            mounts.append(min(choices, key=lambda mount: dist(mount.seat, mount.anchor)))
-    return tuple(mounts)
-
-
-def _visible(view, first, second, margin):
-    l, b, r, t = view
-    return (max(first[0], second[0]) + margin > l and min(first[0], second[0]) - margin < r
-            and max(first[1], second[1]) + margin > b and min(first[1], second[1]) - margin < t)
-
-
-class PlatformMounts:
-    def __init__(self, region):
-        self.stock = STOCK[region]
-
-    def draw(self, solids, room, image, transform, opacity, *, fixed=(), footprint=()):
-        footprint = tuple(footprint)
-        for mount in _layout(solids, room[1], tuple(fixed), footprint):
-            if _visible(transform.bounds, mount.seat, mount.anchor, 80):
-                self._draw_mount(mount, image, transform, opacity, footprint)
-
-    def _draw_mount(self, mount, image, transform, opacity, footprint):
-        left, _, right, _ = mount.rail
-        x, y = mount.seat
-        a, b = mount.anchor
-        span = right - left
-        rise = y - b
-        width = min(27, max(15, span * .11))
-        shade = opacity * .9
-
-        def beam(first, second, breadth):
-            dx, dy = second[0] - first[0], second[1] - first[1]
-            cx, cy = (first[0] + second[0]) / 2, (first[1] + second[1]) / 2
-            h = hypot(dx, dy) + 6
-            draw_image(image, transform, (cx - breadth / 2, cy - h / 2, cx + breadth / 2, cy + h / 2),
-                       shade, source=self.stock, angle=degrees(atan2(dx, dy)))
-
-        if rise > 100 and not mount.wall:
-            # 긴 포스트에만 짧은 보강재를 달아 아래쪽 이동 공간을 비워 둔다.
-            direction = 1 if (left + right) / 2 > x else -1
-            spread = min(76, span * .22)
-            seam = min(rise * .38, 92)
-            knee = (x + (a - x) * seam / rise, y - seam)
-            brace_seat = (x + direction * spread, y)
-            if _inside(knee, brace_seat, footprint):
-                beam(knee, brace_seat, width * .62)
-
-        beam((a, b), (x, y + min(7, mount.rail[3] - y)), width)
-        if mount.wall:
-            # 옆면 안쪽에서 내려오는 소켓이 벽과 빗대를 겹쳐 묶는다.
-            direction = 1 if x > a else -1
-            cx = a + direction * 5
-            draw_image(image, transform, (cx - 10, b - 18, cx + 10, b + 18), shade, source=self.stock)
-            self._bolt(image, transform, cx, b, opacity)
+        low = max((limit for x, end, limit in limits if x < c and a < end), default=art_bottom)
+        if spans and spans[-1][1:] == (a, low):
+            spans[-1] = (spans[-1][0], c, low)
         else:
-            draw_image(image, transform, (a - width * .8, b - 3, a + width * .8, b + 14),
-                       shade, source=self.stock)
-            self._bolt(image, transform, a, b + 7, opacity)
+            spans.append((a, c, low))
+    return tuple(spans)
 
-        draw_image(image, transform, (x - width * .8, y - 16, x + width * .8, y + 6),
-                   shade, source=self.stock)
-        self._bolt(image, transform, x, y - 8, opacity)
 
-    @staticmethod
-    def _bolt(image, transform, x, y, opacity):
-        draw_image(image, transform, (x - 7, y - 7, x + 7, y + 7), opacity * .9, source=BOLT)
+def _strips(left, right, image, height, ends):
+    span = right - left
+    if image.w < 3:
+        return ((left, right, 0, image.w),)
+    lead, tail = (max(1, round(image.w * part)) for part in ends)
+    lead = min(lead, image.w - 2)
+    tail = min(tail, image.w - lead - 1)
+    scale = height / image.h
+    l_end = left + min(span * .225, max(7, lead * scale))
+    r_end = right - min(span * .225, max(7, tail * scale))
+    return ((left, l_end, 0, lead), (l_end, r_end, lead, image.w-tail), (r_end, right, image.w-tail, image.w))
+
+
+def _draw_face(image, transform, quads, opacity):
+    """반해상도에서도 공유 모서리가 붙도록 세 조각을 같은 텍스처 메시로 합성한다."""
+    if not quads:
+        return
+    vertices, indices = [], []
+    scale_x, scale_y = c_float(), c_float()
+    pico.SDL_RenderGetScale(pico.renderer, byref(scale_x), byref(scale_y))
+    sx, sy = scale_x.value, scale_y.value
+    color = pico.SDL_Color(255, 255, 255, round(opacity*255))
+    for left, bottom, right, top, u0, u1, v in quads:
+        x0, y0 = transform.point(left, top)
+        x1, y1 = transform.point(right, bottom)
+        # 공통 모서리를 월드 렌더 타깃의 실제 픽셀에 한 번만 투영한다.
+        x0, x1 = (floor(x*sx + .0001) for x in (x0, x1))
+        y0, y1 = (floor(y*sy + .0001) for y in (y0, y1))
+        first = len(vertices)
+        vertices.extend(pico.SDL_Vertex(pico.SDL_FPoint(x, y), color, pico.SDL_FPoint(u, v))
+                        for x,y,u,v in ((x0,y0,u0,0), (x1,y0,u1,0), (x1,y1,u1,v), (x0,y1,u0,v)))
+        indices.extend((first, first+1, first+2, first, first+2, first+3))
+    blend = c_int()
+    _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
+    try:
+        _sdl(pico.SDL_SetTextureBlendMode(image.texture, pico.SDL_BLENDMODE_BLEND))
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+        _sdl(pico.SDL_RenderGeometry(pico.renderer, image.texture,
+                                     (pico.SDL_Vertex*len(vertices))(*vertices), len(vertices),
+                                     (c_int*len(indices))(*indices), len(indices)))
+    finally:
+        try:
+            _sdl(pico.SDL_RenderSetScale(pico.renderer, sx, sy))
+        finally:
+            _sdl(pico.SDL_SetTextureBlendMode(image.texture, blend.value))
+
+
+def draw_walk_section(bounds, section, image_named, transform, opacity, *, solids=(), doorways=()):
+    """원화 상단에서 착지면을 잡고 원화의 양끝을 한 번씩만 배치한다."""
+    left, bottom, right, top = bounds
+    view = transform.bounds
+    if view is None:
+        return
+    view_left, view_bottom, view_right, view_top = view
+    # 이미 두꺼운 충돌 판재에는 원화 전체를 실제 두께에 맞춘다.
+    height = max(section.height, top-bottom)
+    art_bottom = top - height
+    if right <= view_left or left >= view_right or top <= view_bottom or art_bottom >= view_top:
+        return
+    image = image_named(section.asset)
+    spans = _visible_spans(bounds, art_bottom, solids, doorways)
+    quads = []
+    for a, c, sx0, sx1 in _strips(left, right, image, height, section.ends):
+        if c <= view_left or a >= view_right:
+            continue
+        sample = (sx1-sx0)/(c-a)
+        for x, end, low in spans:
+            l, r = max(x, a), min(end, c)
+            if l >= r or low >= view_top:
+                continue
+            u0 = (sx0 + (l-a)*sample) / image.w
+            u1 = (sx0 + (r-a)*sample) / image.w
+            quads.append((l, low, r, top, u0, u1, (top-low)/height))
+    _draw_face(image, transform, quads, opacity)
