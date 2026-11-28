@@ -11,14 +11,25 @@ REVISION = "7761cb3cb24e2804f32556224f1c0a108bde4503"
 SOURCE = f"https://raw.githubusercontent.com/AHY8507/Hollow-Knight/{REVISION}/assets/game/effects"
 CELL = (512, 448)
 
-# Paths in local silhouette pixels. The current propagates along the cutting edge.
-TRACES = {
-    ("side", False): [(48, 18), (78, 26), (73, 22), (98, 31), (94, 25),
-                      (113, 38), (119, 48), (111, 50), (114, 52), (95, 64), (78, 69)],
-    ("side", True): [(30, 39), (54, 33), (51, 36), (70, 29), (85, 25)],
-    ("down", False): [(17, 62), (19, 88), (23, 83), (30, 105), (32, 99),
-                      (45, 119), (62, 128), (61, 123), (79, 118), (92, 104)],
-    ("down", True): [(23, 27), (19, 49), (22, 46), (20, 67), (25, 82)],
+# Each fork shares a junction with its trunk. Coordinates are local to the alpha box.
+# The second exposure breaks down along a different path through the same blade.
+DISCHARGES = {
+    "side": [
+        ([(35,14),(91,28),(77,24),(118,42),(104,43),(119,51),(85,69),(94,58),(56,77)],
+         [(104,43),(94,36),(90,38),(68,27)]),
+        ([(54,18),(100,31),(89,32),(120,45),(108,49),(117,52),(78,71),(84,63),(49,79)],
+         [(108,49),(99,52),(101,48),(85,44)]),
+        ([(21,42),(62,31),(52,36),(90,24)], [(62,31),(71,30),(76,26)]),
+        ([(45,36),(65,30),(59,34),(83,26)], []),
+    ],
+    "down": [
+        ([(16,42),(21,98),(26,88),(38,120),(42,107),(59,133),(72,120),(68,129),(105,90)],
+         [(59,133),(49,127),(46,130),(30,115)]),
+        ([(16,55),(22,90),(26,84),(35,110),(39,104),(53,130),(72,117),(68,126),(104,98)],
+         [(53,130),(52,120),(48,121),(41,103)]),
+        ([(24,18),(18,53),(23,46),(19,73),(27,86)], [(19,73),(23,67),(26,72)]),
+        ([(21,33),(18,56),(23,51),(21,70)], []),
+    ],
 }
 
 
@@ -29,18 +40,22 @@ def electrify(frame, motion, index):
         return frame.copy()
     mask = alpha.crop(box)
     tail = index >= 4
-    depth = ImageChops.multiply(mask.filter(ImageFilter.MinFilter(9)),
+    depth = ImageChops.multiply(mask.filter(ImageFilter.MinFilter(7)),
                                 ImageOps.grayscale(frame.crop(box)))
-    color = ImageOps.colorize(depth, "#187cb5", "#c4ffff" if tail else "#f1fffe",
-                              mid="#32e6ed", midpoint=153)
-    trace = TRACES["down" if motion == "down" else "side", tail]
-    # A blue channel around the white pulse gives it contrast inside the bright blade.
-    draw = ImageDraw.Draw(color)
-    draw.line(trace, fill="#157dae", width=3)
-    draw.line(trace, fill="#55f7ff", width=1)
-    start = 0 if index % 2 == 0 else len(trace) // 2
-    draw.line(trace[start:start + 3], fill="#f2ffff", width=2)
-    color.putalpha(mask.point(lambda a: round(a * .72)) if tail else mask)
+    color = ImageOps.colorize(depth, "#12396a", "#105aa7" if tail else "#168fbe",
+                              mid="#216ccc", midpoint=148)
+    trunk, branch = DISCHARGES["down" if motion == "down" else "side"][index - 2]
+    # A tapered white arc is both the light source and the brightest shape in the blade.
+    arc = Image.new("L", mask.size)
+    pen = ImageDraw.Draw(arc)
+    for path, width in [(trunk, 2 if tail else 5), (branch, 2)]:
+        for j, (a, b) in enumerate(zip(path, path[1:])):
+            pen.line((a, b), fill=255, width=1 if j in (0, len(path)-2) else width)
+    glow = arc.filter(ImageFilter.GaussianBlur(3))
+    color.paste("#56f6ff", mask=glow)
+    color.paste("#83ffff" if index == 5 else "#edffff", mask=arc)
+    opacity = (1, 1, .82, .48)[index - 2]
+    color.putalpha(mask.point(lambda a: round(a * opacity)))
     result = Image.new("RGBA", CELL)
     result.paste(color, box[:2])
     return result
@@ -67,7 +82,7 @@ def build():
         ("down", "DownSlashEffect", .75, (188, 224)),
     ]
     review = Image.new("RGB", (872, 516), "#192430")
-    electric_dir = OUTPUT / "electric"
+    electric_dir = OUTPUT / "discharge"
     electric_dir.mkdir(exist_ok=True)
     labels = ImageDraw.Draw(review)
     for index in range(6):
