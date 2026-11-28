@@ -1,6 +1,5 @@
 // The filled sweep is drawn first. Its own edge supplies both contacts of every spark.
 import {hex} from '../../.local-tools/pixelfx/src/core/index.js';
-import {afterglow} from './warden-afterglow.mjs';
 import {bake, stroke} from './warden-forked-slash.mjs';
 
 const output = new URL('../../art/warden/crescent-studies/',import.meta.url);
@@ -46,9 +45,8 @@ function leaf(p,at,a,b,edge,thickness,color) {
   band(p,at,a,b,()=>edge,u=>edge+thickness*swell(u)**.62,color);
 }
 function spark(p,at,k,t,span,depth,height) {
-  if(k<3 || k>7) return;
   const start=t+.035*(k-4);
-  const envelope=[.64,1,.88,.61,.33][k-3];
+  const envelope=[.85,1,.90][k-3];
   const offset=height*envelope;
   function point(u,h) {
     const s=start+span*u;
@@ -71,11 +69,37 @@ function spark(p,at,k,t,span,depth,height) {
   p.glowLine(...line[3],...line[4],3,ion,.28);
 }
 
+// A streamer jumps from a second contact, forks, and strikes the opposite lip.
+// Keep its core one pixel wide so the blade face remains visible through the gap.
+function streamer(p,at,start,end,depth,lift) {
+  const point=(t,d)=>at(start+(end-start)*t,depth+d*lift);
+  const path=[point(0,0),point(.28,.33),point(.44,.91),point(.41,.40),
+              point(.72,1),point(.82,.47),point(1,0)];
+  stroke(p,path,1.25,channel);
+  p.polyline(path,ion);
+  p.polyline(path.slice(2,5),core);
+  const twig=[path[4],point(.78,1.29),point(.84,1.13),point(.96,1.48)];
+  p.polyline(twig,ion);
+  p.glowLine(...path[1],...path[2],3,ion,.32);
+  p.glowLine(...path[4],...path[5],3,ion,.38);
+  p.glow(...path.at(-1),3.5,ion,.40);
+}
+
+// The return stroke progresses along the edge within the three blade frames.
+function discharge(p,at,k,start,span,depth,height) {
+  spark(p,at,k,start,span,depth,height);
+  const polarity=Math.sign(height);
+  const farLip=polarity>0 ? .93 : .06;
+  const shift=.04*(k-4);
+  streamer(p,at,.48+shift,.84+shift,farLip,polarity*.66);
+  if(k===4) streamer(p,at,.10,.35,depth,-polarity*.51);
+}
+
 // Broad white enamel, with a short surface discharge at its shoulder.
 function ivory(p,at,k) {
   leaf(p,at,0,1,0,1.13,jade);
   leaf(p,at,.01,.98,.035,.91,milk);
-  spark(p,at,k,.24,.48,.08,12);
+  discharge(p,at,k,.24,.48,.08,12);
 }
 
 // A single belly combs into brush tips. Charge bridges a notch in the brush.
@@ -88,7 +112,7 @@ function quill(p,at,k) {
   // Pull two fine bristles inward from the same wet belly of the stroke.
   band(p,at,.10,.48,u=>1.55-.75*u,u=>1.55-.75*u+.16*swell(u),frost);
   band(p,at,.20,.50,u=>1.62-.64*u,u=>1.62-.64*u+.11*swell(u),jade);
-  spark(p,at,k,.27,.42,.90,-13);
+  discharge(p,at,k,.27,.42,.90,-13);
 }
 
 // A long bevel and a triangular reflected plane. A hairline jumps the facet corner.
@@ -98,7 +122,7 @@ function bevel(p,at,k) {
   p.poly([[.28,.12],[.47,-.11],[.62,.025],[.49,.36]].map(([t,d])=>at(t,d)),jade);
   p.poly([[.15,.10],[.48,.03],[.68,.18],[.43,.50]].map(([t,d])=>at(t,d)),milk);
   p.poly([[.44,.61],[.60,.39],[.78,.27],[.67,.52]].map(([t,d])=>at(t,d)),dusk);
-  spark(p,at,k,.33,.41,.55,17);
+  discharge(p,at,k,.33,.41,.55,17);
 }
 
 // The reflected edge lags a narrow main blade, then rejoins it near the tip.
@@ -107,7 +131,7 @@ function echo(p,at,k) {
   leaf(p,at,.08,.94,.53+lag,.49,teal);
   leaf(p,at,.19,.90,.60+lag,.24,frost);
   leaf(p,at,0,1,-.06,.73,milk);
-  spark(p,at,k,.32,.43,.50,-17);
+  discharge(p,at,k,.32,.43,.50,-17);
 }
 
 // A wide, cool inner face reflects one travelling patch of white light.
@@ -118,17 +142,17 @@ function tide(p,at,k) {
   band(p,at,focus-.20,focus+.22,u=>.24+.19*u,u=>.24+.19*u+.42*swell(u),frost);
   leaf(p,at,.18,.81,.88,.28,teal);
   band(p,at,.38,.82,u=>1.01+.18*swell(u),u=>1.01+.36*swell(u),jade);
-  spark(p,at,k,focus-.17,.40,.81,-14);
+  discharge(p,at,k,focus-.17,.40,.81,-14);
 }
 
 const phases=[
-  null,null,null,[0,.80,.83],[0,1,1],[.15,1,.79],[.43,.99,.47],
-  [.62,.98,.24],[.77,.95,.09],null,null,null,
+  null,null,null,[0,.80,.83],[0,1,1],[.17,1,.68],[.55,.98,.31],
+  [.65,.96,.20],null,null,null,null,
 ];
 for (const [name,draw] of Object.entries({ivory,quill,bevel,echo,tide})) {
   for(const motion of ['ground','air','down']) {
     bake(name,(p,shape,k)=>{
-      if(k>=9) return;
+      if(k>=8) return;
       if(k<3) {
         const [x,y]=shape.leader[0], [tx,ty]=shape.leader.at(-1);
         const f=k===1?.33:.78;
@@ -136,7 +160,20 @@ for (const [name,draw] of Object.entries({ivory,quill,bevel,echo,tide})) {
         return;
       }
       const at=surface(motion==='down'?down:side,...phases[k]);
-      draw(p,at,k);
-    },motion,phases.map((_,i)=>i),output,afterglow(.46,.045));
+      if(k<6) draw(p,at,k);
+      else {
+        // The reference's last mark occupies only the exit lip of the sweep.
+        leaf(p,at,0,1,.19,.87,k===6?jade:teal);
+        leaf(p,at,.20,.84,.29,.32,frost);
+        if(k===6) p.glowLine(...at(.46,.35),...at(.68,.35),2,jade,.12);
+      }
+    },motion,phases.map((_,i)=>i),output,(frame,k)=>{
+      if(k!==6 && k!==7) return;
+      const opacity=k===6 ? .72 : .31;
+      for(let i=0;i<frame.color.length;i++) {
+        const c=frame.color[i];
+        frame.color[i]=(c&0xffffff)|(Math.round((c>>>24)*opacity)<<24);
+      }
+    });
   }
 }

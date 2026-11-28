@@ -32,11 +32,12 @@ def build(forks=False, crescents=False):
     font = ImageFont.truetype('malgun.ttf', 15)
     boards = [Image.new('RGB', (727, 39+155*len(styles)), '#111d2a') for _ in body_poses]
     if extended:
+        detail_frames = (peak,6,8) if crescents else (peak,7,9)
         detail = Image.new('RGB', (640, 28+112*len(styles)), '#192736')
         headings = ImageDraw.Draw(detail)
         headings.text((126,4), '최대 검광' if crescents else '최대 방전', font=font, fill='#a8fff4')
-        headings.text((314,4), '검광 회수', font=font, fill='#a8fff4')
-        headings.text((499,4), '남은 잔광', font=font, fill='#a8fff4')
+        headings.text((314,4), '끝에 남은 잔선' if crescents else '검광 회수', font=font, fill='#a8fff4')
+        headings.text((499,4), '소멸' if crescents else '남은 잔광', font=font, fill='#a8fff4')
     if crescents:
         closeup = Image.new('RGB', (600,230), '#1b2b3c')
     for board in boards:
@@ -65,9 +66,9 @@ def build(forks=False, crescents=False):
                     ImageDraw.Draw(closeup).text((x+10,4),label,font=font,fill='#dcf7f7')
                     patch = layer.crop((244,171,410,281)).resize((300,199),Image.Resampling.NEAREST)
                     closeup.paste(patch,(x,28),patch)
-                if extended and motion == 'ground' and i in (peak,7,9):
+                if extended and motion == 'ground' and i in detail_frames:
                     patch = layer.crop((238,172,398,282))
-                    x = {peak:100, 7:279, 9:458}[i]
+                    x = [100,279,458][detail_frames.index(i)]
                     detail.paste(patch, (x,28+row*112), patch)
                     if i == peak:
                         ImageDraw.Draw(detail).text((10,row*112+70),title,font=font,fill='#e0f1f4')
