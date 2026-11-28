@@ -1,92 +1,114 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { createFrame, composite, hex, painterFor } from '../../.local-tools/pixelfx/src/core/index.js';
 import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
-const colors = ['#1550a4', '#007fca', '#0dc8ef', '#74f6ff', '#dbffff'].map(hex);
-const output = new URL('../../assets/warden-fx/', import.meta.url);
-mkdirSync(output, {recursive: true});
 const width = 512, height = 448, columns = 5;
+const output = new URL('../../assets/warden-fx/', import.meta.url);
+const [blue, cyan, ice, white] = ['#178ad0','#27cce9','#a2f7ff','#f0ffff'].map(hex);
 
-// 좌표는 256×224 몸체 셀 기준. 첫 점은 검끝, 이후 점 세 개마다 베지에 곡선 한 구간이다.
-// 검날을 따라 모인 전하가 바깥날에서 터지고 안쪽의 가는 가지가 늦게 닫힌다.
-const motions = {
-  ground: [
-    {curve:[[183,98],[216,96],[210,75],[173,77]], width:7,
-     wires:[[[154,104],[166,98],[168,101],[184,98],[195,91]]]},
-    {curve:[[76,102],[39,109],[154,151],[250,140],[348,130],[333,76],[209,68]], width:15,
-     wires:[[[67,109],[87,109],[80,114],[108,120],[103,122],[143,131]],
-            [[167,137],[197,122],[188,130],[224,117],[219,123],[263,107],[258,114],[303,106]],
-            [[222,120],[233,108],[233,114],[246,107]],
-            [[304,91],[282,94],[288,89],[257,84],[264,81],[239,77]]]},
-    {curve:[[174,139],[235,154],[304,129],[306,107]], width:4,
-     wires:[[[240,140],[256,133],[253,137],[282,125]]]},
-  ],
-  air: [
-    {curve:[[190,93],[222,89],[217,68],[181,67]], width:7,
-     wires:[[[161,100],[174,92],[175,96],[190,93],[202,84]]]},
-    {curve:[[82,102],[53,126],[196,153],[271,110],[347,74],[308,49],[224,54]], width:15,
-     wires:[[[77,110],[96,113],[88,118],[117,120],[111,124],[155,127]],
-            [[169,130],[196,110],[189,119],[224,100],[218,109],[253,92],[247,101],[297,80]],
-            [[222,103],[235,87],[233,95],[247,85]],
-            [[297,65],[278,73],[284,66],[259,68],[266,61],[246,60]]]},
-    {curve:[[182,132],[242,135],[301,105],[312,82]], width:4,
-     wires:[[[240,125],[260,112],[256,119],[280,105]]]},
-  ],
-  down: [
-    {curve:[[70,102],[39,106],[36,179],[77,211],[89,224],[109,228],[130,229]], width:12,
-     wires:[[[101,108],[88,104],[86,107],[70,102],[56,115]],
-            [[56,174],[68,184],[64,172],[77,193]]]},
-    {curve:[[88,68],[59,25],[48,31],[30,51],[-38,145],[66,339],[192,244]], width:19,
-     wires:[[[65,44],[65,58],[59,53],[60,69],[48,80]],
-            [[10,130],[33,153],[27,133],[47,163],[43,145],[60,166]],
-            [[55,238],[89,248],[77,230],[105,248],[100,235],[133,255],[155,264]],
-            [[103,246],[110,226],[113,239],[125,233]]]},
-    {curve:[[70,237],[109,272],[165,274],[195,237]], width:6,
-     wires:[[[108,255],[124,252],[119,258],[145,254]]]},
-  ],
-};
+// 검이 몸 뒤로 빠지는 세 번째 포즈에서 아래쪽 궤적이 검끝과 연결된다.
+// 도형은 검을 기준으로 그린 닫힌 베지에 윤곽이다.
+const sideFan = [
+  [76,102], [125,119,195,124,224,113], [252,102,234,85,169,69],
+  [227,68,310,79,324,101], [340,127,303,145,254,145],
+  [188,146,134,129,87,114], [123,123,155,126,177,127],
+  [140,120,94,112,76,102],
+];
+const downFan = [
+  [88,68], [62,42,54,40,42,47], [0,73,-6,167,30,215],
+  [62,272,141,302,171,253], [185,236,190,210,190,182],
+  [172,219,155,229,133,224], [144,224,147,219,151,216], [110,233,59,202,46,166], [30,138,30,119,34,106],
+  [35,74,44,46,61,50], [70,55,82,65,88,68],
+];
+const sideLoad = [
+  [154,105], [173,98,193,99,210,84], [209,93,199,100,184,102],
+  [174,104,162,104,154,105],
+];
+const downLoad = [
+  [89,107], [63,102,47,106,41,125], [26,160,58,211,98,224],
+  [132,236,160,223,174,196], [170,236,151,255,121,255],
+  [75,255,24,211,18,161], [13,124,32,95,59,100], [74,101,80,106,89,107],
+];
+const sideStreaks = [
+  [[162,121],[210,125],[247,124],[214,128]],
+  [[251,123],[275,120],[300,117],[277,122]],
+  [[232,134],[250,131],[270,130]],
+];
+const downStreaks = [
+  [[62,225],[92,245],[111,252],[90,247]],
+  [[120,255],[143,257],[157,254],[144,259]],
+  [[165,253],[176,246],[183,237]],
+];
 
-function ribbon(painter, {curve, width: thickness}, heat) {
-  const edges = [[], [], [], [], []];
-  const segments = (curve.length - 1) / 3;
-  for (let i = 0; i < segments; i++) {
-    const [a,b,c,d] = curve.slice(i*3,i*3+4);
-    for (let step = i ? 1 : 0; step <= 48; step++) {
-      const t = step/48, u = 1-t;
-      const point = axis => u**3*a[axis]+3*u*u*t*b[axis]+3*u*t*t*c[axis]+t**3*d[axis];
-      const tangent = axis => u*u*(b[axis]-a[axis])+2*u*t*(c[axis]-b[axis])+t*t*(d[axis]-c[axis]);
-      const dx = tangent(0), dy = tangent(1);
-      const span = thickness*Math.sin(Math.PI*(i+t)/segments)/Math.hypot(dx,dy);
-      for (const [index, amount] of [0,.16,.36,.68,1].entries()) {
-        edges[index].push([(point(0)+dy*span*amount)/2,(point(1)-dx*span*amount)/2]);
-      }
+function contour(points) {
+  const result = [points[0]];
+  for (const [cx,cy,dx,dy,x,y] of points.slice(1)) {
+    const [ax,ay] = result.at(-1);
+    for (let step=1; step<=20; step++) {
+      const t=step/20, s=1-t;
+      result.push([s**3*ax+3*s*s*t*cx+3*s*t*t*dx+t**3*x,
+                   s**3*ay+3*s*s*t*cy+3*s*t*t*dy+t**3*y]);
     }
   }
-  // 아주 가는 양 끝도 픽셀 한 줄로 이어 검끝과 방전의 접점을 보존한다.
-  painter.polyline(edges[0],colors[heat === 2 ? 3 : 2]);
-  const shades = heat === 2 ? [4,3,2,1] : heat === 1 ? [3,2,1,0] : [2,2,1,0];
-  for (let band = 3; band >= 0; band--) {
-    painter.poly(edges[0].concat(edges[band+1].slice().reverse()),colors[shades[band]]);
-  }
+  return result;
 }
 
-for (const [name, poses] of Object.entries(motions)) {
+function render(name, index) {
+  const down = name === 'down', air = name === 'air';
+  const frame = createFrame(width/2,height/2);
+  const painter = painterFor(frame).place(64,68);
+  function project(points) {
+    return points.map(([x,y]) => {
+      if (air && index === 1) { x += 7; y -= 5; }
+      else if (air) {
+        y = 103+(y-103)*1.12-(x-76)*.145;
+        x = 82+(x-76)*.94;
+      }
+      return [x/2,y/2];
+    });
+  }
+  if (index === 3) {
+    for (const [i, streak] of (down ? downStreaks : sideStreaks).entries()) {
+      painter.poly(project(streak),i === 0 ? ice : cyan);
+      painter.polyline(project(streak.slice(0,2)),i === 0 ? white : blue);
+    }
+  } else {
+    const load = index === 1;
+    const shape = down ? (load ? downLoad : downFan) : (load ? sideLoad : sideFan);
+    const boundary = project(contour(shape));
+    painter.poly(boundary,white);
+    // 아래와 바깥쪽 가장자리만 식는다. 밝은 면은 넓게 남긴다.
+    painter.polyline(boundary.slice(0,7),ice);
+    const mask = frame.color.slice();
+    const pixel = (x,y) => mask[y*frame.w+x] || 0;
+    for (let y=2; y<frame.h-2; y++) for (let x=2; x<frame.w-2; x++) {
+      if (!pixel(x,y)) continue;
+      const inward = down ? -1 : 1;
+      if (!pixel(x+inward,y+1)) frame.color[y*frame.w+x]=blue;
+      else if (!pixel(x+2*inward,y+2)) frame.color[y*frame.w+x]=cyan;
+      else if (!pixel(x+2*inward,y+4)) frame.color[y*frame.w+x]=ice;
+    }
+    if (!load) {
+      const seam = down
+        ? [[38,187],[55,207],[51,196],[75,218],[70,207],[92,224]]
+        : [[247,131],[272,121],[266,127],[286,118],[282,124],[299,115]];
+      painter.polyline(project(seam),cyan);
+      painter.polyline(project(seam.slice(2,4)),ice);
+    }
+  }
+  const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
+  composite(frame,rgba,null);
+  return rgba;
+}
+
+for (const name of ['ground','air','down']) {
   const sheetWidth = columns*width;
   const sheet = new Uint8Array(sheetWidth*height*4);
-  for (const [index, pose] of poses.entries()) {
-    const frame = createFrame(width/2,height/2);
-    const painter = painterFor(frame).place(64,68);
-    ribbon(painter,pose,[1,2,0][index]);
-    for (const wire of pose.wires) {
-      const points = wire.map(([x,y]) => [x/2,y/2]);
-      painter.polyline(points,colors[index === 2 ? 1 : 2]);
-      painter.polyline(points.slice(1,3),colors[index === 2 ? 2 : 3]);
-    }
-    const rgba = new Uint8ClampedArray(frame.w*frame.h*4);
-    composite(frame,rgba,null);
+  for (const index of [1,2,3]) {
+    const rgba = render(name,index);
     for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
-      const src = (Math.floor(y/2)*frame.w+Math.floor(x/2))*4;
-      sheet.set(rgba.subarray(src,src+4),(y*sheetWidth+(index+1)*width+x)*4);
+      const src = (Math.floor(y/2)*width/2+Math.floor(x/2))*4;
+      sheet.set(rgba.subarray(src,src+4),(y*sheetWidth+index*width+x)*4);
     }
   }
   writeFileSync(new URL(name+'.png',output),encodePNG(sheetWidth,height,sheet));

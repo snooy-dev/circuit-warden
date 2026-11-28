@@ -54,35 +54,31 @@ function drawSparks(p, index, sparks, palette) {
   }
 }
 
-const hitBranches = [
-  [[-8, 0], [0, 0], [7, -4], [14, -2], [22, -7], [29, -5], [37, -10]],
-  [[0, 0], [6, 3], [11, 3], [15, 9], [25, 8], [31, 15]],
-  [[4, -2], [7, -10], [13, -13], [16, -20], [22, -21]],
-  [[14, -2], [17, -10], [23, -12], [24, -16]],
-  [[15, 9], [16, 14], [22, 17]],
-  [[0, 0], [-4, 6], [-10, 5], [-15, 11]],
+const hitRays = [
+  [42, 9, 1], [-34, -7, 1], [31, 17, .79], [27, -5, .65], [-22, -11, .7],
 ];
-const hitSparks = makeSparks(67, 12, -.12, 1.16, 20, 33, 3);
-const hitReturn = makeSparks(11, 3, Math.PI, .88, 12, 20, 1);
+const hitSparks = makeSparks(67, 6, .17, .65, 23, 34, 1);
+const hitReturn = makeSparks(11, 2, Math.PI + .15, .48, 15, 24, 1);
 
 function hit(p, index) {
-  if (index < 5) {
-    const scale = [.61, .96, 1.03, 1.07, 1.11][index];
-    const alpha = [1, .96, .76, .42, .23][index];
-    p.glow(4, -1, 18, blade[2], alpha * .3);
-    for (const [arm, line] of hitBranches.entries()) {
-      // 중심에서 떨어져 나간 갈래는 끝쪽 두세 마디만 남는다.
-      const tailStart = index < 2 ? 0 : Math.min(index - 1, line.length - 2);
-      const points = line.slice(tailStart).map(([x, y], i) => [
-        x * scale,
-        y * scale + (i % 2 ? index % 2 * 1.6 : 0),
-      ]);
-      const stroke = arm === 0 ? Math.max(1, 4.1 - index) : index < 3 && arm < 3 ? 2.25 : 1;
-      channel(p, points, blade, alpha * (arm < 3 ? 1 : .82), stroke, index < 2 && arm < 3);
+  if (index < 4) {
+    const reach = [.9, 1, 1.03, 1.05][index];
+    const start = [0, 0, .43, .72][index];
+    const fade = [1, .90, .72, .42][index];
+    for (const [x, y, strength] of hitRays) {
+      const alpha = fade * strength;
+      if (index < 2 && strength === 1) {
+        p.glowLine(0, 0, x * reach * .94, y * reach * .94, 3, blade[2], alpha * .28);
+        p.beam(0, 0, x * reach * .58, y * reach * .58, 3,
+          u => opacity(blade[3], alpha * (1 - u) * .85));
+      }
+      p.line(x * start, y * start, x * reach, y * reach, u => opacity(
+        index < 2 && u < .72 ? blade[5] : blade[3], alpha * (1 - u * u * .78)));
     }
     if (index < 2) {
-      p.poly([[-5, 0], [0, -4], [9, -2], [4, 3], [0, 4]], blade[3]);
-      p.poly([[-3, 0], [0, -2], [6, -1], [2, 2], [0, 2]], blade[5]);
+      p.glow(0, 0, 9, blade[2], fade * .35);
+      p.poly([[-5, -1], [0, -2], [6, 1], [1, 2]], blade[4]);
+      p.px(0, 0, blade[5]);
     }
   }
   drawSparks(p, index, hitSparks, blade);
