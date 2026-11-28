@@ -160,7 +160,7 @@ class SpritePlayer:
         return self.clip.frames[min(index, len(ends) - 1)]
 
 
-def draw_sprite(frame, transform, position, size, opacity=1, flip_x=False):
+def draw_sprite(frame, transform, position, size, opacity=1, flip_x=False, *, angle=0):
     if not isinstance(transform, (WorldTransform, UITransform)):
         raise TypeError('월드 또는 UI 변환이 필요합니다.')
     x, y = _pair(position)
@@ -173,4 +173,4 @@ def draw_sprite(frame, transform, position, size, opacity=1, flip_x=False):
     bottom = y - (py if isinstance(transform, UITransform) else 1 - py) * height
     left = x - px * width
     draw_image(frame.image._borrow(), transform, (left, bottom, left + width, bottom + height),
-               opacity, source=frame.rect, flip_x=flip_x)
+               opacity, source=frame.rect, flip_x=flip_x, angle=angle)

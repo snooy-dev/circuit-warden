@@ -91,6 +91,8 @@ def _load_clip(images, animation, root=None):
 
 
 WARDEN_ART = Path(__file__).resolve().parents[1] / 'art/game-ready/warden'
+WARDEN_FX = Path(__file__).resolve().parents[1] / 'assets/warden-fx'
+ATTACK_FX = {'ground-attack': 'ground', 'air-attack': 'air', 'downstrike': 'down'}
 WARDEN_MOTIONS = (
     'idle', 'walk', 'run-start', 'run', 'sprint', 'jump-start', 'jump-rise', 'jump-fall',
     'jump-land', 'ground-dash', 'air-dash', 'ground-attack', 'air-attack', 'downstrike',
@@ -121,6 +123,9 @@ def load_clips(images):
             if clip.loop != (name in ('idle', 'walk', 'run', 'sprint', 'jump-fall')):
                 raise ValueError('동작의 loop 설정을 확인하세요.')
             clips[name] = clip
+            if name in ATTACK_FX:
+                fx = ATTACK_FX[name]
+                clips[f'{fx}_fx'] = _load_clip(images, dict(animation, file=f'{fx}.png'), WARDEN_FX)
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise ValueError(f'애니메이션 설정 오류: {path} ({name}): {error}') from error
 
@@ -154,9 +159,14 @@ class Character(GameObject):
     down_blade = Collider((-downstrike.HALF_WIDTH, -downstrike.REACH, downstrike.HALF_WIDTH, 0),
                           'sword', overlaps={'enemy'})
 
-    def __init__(self, clips):
+    def __init__(self, clips, emit_motion_fx=None):
         super().__init__()
         self.clips = clips
+        self.emit_motion_fx = emit_motion_fx
+        self.attack_overlays = {}
+        for name, fx in ATTACK_FX.items():
+            if f'{fx}_fx' in clips:
+                self.attack_overlays.update(zip(clips[name].frames, clips[f'{fx}_fx'].frames, strict=True))
         self.player = SpritePlayer(clips['idle'])
         self.pose_player = SpritePlayer(clips['idle'])
         self.x = 0.0
@@ -768,6 +778,7 @@ class Character(GameObject):
         self._machine.end_jump()
 
     def _take_off(self):
+        self._emit_motion('jump')
         self.rebounding = False
         self.jump_phase, self.jump_elapsed = 'rise', 0.0
         self.velocity_y = self.rise_pose_speed = JUMP_SPEED
@@ -825,6 +836,7 @@ class Character(GameObject):
         if self.jump_phase in ('rise', 'fall'):
             if self.grounded:
                 self.jump_phase, self.jump_elapsed = 'land', 0.0
+                self._emit_motion('land')
             else:
                 self.jump_phase = 'rise' if self.velocity_y > 1e-9 else 'fall'
         airborne_time = dt - max(0.0, remaining)
@@ -836,6 +848,8 @@ class Character(GameObject):
 
     def _play_dash_phase(self, phase):
         self.dash_phase = phase
+        if phase == 'dash':
+            self._emit_motion('dash')
         self.dash_facing = self.facing
         direction = 'right' if self.facing > 0 else 'left'
         motion = phase
@@ -846,6 +860,10 @@ class Character(GameObject):
                 motion = 'air_dash'
         self.player.play(self.clips[f'{motion}_{direction}'], restart=True)
         self.dash_remaining = sum(self.player.clip.durations)
+
+    def _emit_motion(self, name):
+        if self.emit_motion_fx is not None:
+            self.emit_motion_fx(name, self.collision_position, self.facing)
 
     def _update_dash(self, dt):
         remaining = dt
@@ -933,8 +951,11 @@ class Character(GameObject):
             opacity *= .35
         x, y = self.visual_center
         position = (x, y - BODY_HEIGHT / 2)
-        draw_sprite(frame, transform, position,
-                    (width * DISPLAY_SCALE, height * DISPLAY_SCALE), opacity, flip_x=flip_x)
+        size = (width * DISPLAY_SCALE, height * DISPLAY_SCALE)
+        draw_sprite(frame, transform, position, size, opacity, flip_x=flip_x)
+        overlay = self.attack_overlays.get(frame)
+        if overlay is not None:
+            draw_sprite(overlay, transform, position, size, opacity, flip_x=flip_x)
 
     def render_items(self):
         return (RenderItem(self._draw, opacity=self.spawn_opacity),)

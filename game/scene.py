@@ -14,7 +14,7 @@ from engine.rendering.drawing import _sdl
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, draw_rect
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
-from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, Character, _load_clip, load_clips
+from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
 from .effects import SpriteEffect
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
@@ -53,8 +53,11 @@ def load_combat_clips(images):
     path = COMBAT_ASSETS / 'animations.json'
     try:
         animations = json.loads(path.read_text(encoding='utf-8'))
-        clips = {name: _load_clip(images, animations[name], COMBAT_ASSETS)
-                 for name in ('hit_spark', 'charge_spent')}
+        clips = {'charge_spent': _load_clip(images, animations['charge_spent'], COMBAT_ASSETS)}
+        path = WARDEN_FX / 'animations.json'
+        animations = json.loads(path.read_text(encoding='utf-8'))
+        clips.update({name: _load_clip(images, animations[name], WARDEN_FX)
+                      for name in ('hit_spark', 'hurt', 'dash', 'jump', 'land')})
         if any(clip.loop for clip in clips.values()):
             raise ValueError('전투 효과는 단발 클립이어야 합니다.')
         if abs(sum(clips['charge_spent'].durations) - DURATION) > 1e-9:
@@ -140,7 +143,7 @@ class GameplayLevel(Level):
         return self.enemies[0] if not self.power_supply and self.enemies else None
 
     def _spawn_combatants(self, clips):
-        self.player = self.spawn(Character(clips))
+        self.player = self.spawn(Character(clips, self._show_motion_fx))
         self.player.world_bounds = self.world_bounds
         if self.power_supply:
             self.player.x, self.player.y = self.layout.player_start
@@ -153,6 +156,9 @@ class GameplayLevel(Level):
                     self.boss = enemy
         else:
             self.enemies.append(self.spawn(Enemy(self._enemy_clips['metal_dust'])))
+
+    def _show_motion_fx(self, name, position, facing):
+        self.spawn(SpriteEffect(self.combat_clips[name], position, facing, 1))
 
     def _reset_environment(self):
         previous = tuple(charge.position for charge in self.charges)
@@ -249,8 +255,7 @@ class GameplayLevel(Level):
             struck.last_hit_attack = attack_id
             struck.take_hit()
             self.player.rebound_from_downstrike(feet_y)
-            self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, self.player.attack_facing, 1,
-                                    draw_order=1))
+            self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, 1, 1, draw_order=1, angle=90))
             self._sword_stop_remaining = SWORD_HIT_STOP
         self._resolve_enemy_contact(dt, player_position, protected_until, struck)
         if self.power_supply:
@@ -451,7 +456,7 @@ class GameplayLevel(Level):
             player.bounce_from_enemy(side, speed, elapsed)
 
     def _show_player_hit(self, position, facing):
-        self.spawn(SpriteEffect(self.combat_clips['hit_spark'], position, facing, 1.3,
+        self.spawn(SpriteEffect(self.combat_clips['hurt'], position, facing, 1.3,
                                 draw_order=1))
 
 

@@ -147,7 +147,8 @@ class BasicEnemySmoke(CharacterScene):
         yield .27
         assert actor.hurt_box[2] < enemy.hurt_box[0]
         assert actor.x < enemy.x - 70 and actor.state != 'dash' and actor.hp == 5
-        assert not any(isinstance(obj, SpriteEffect) for obj in self.level.objects)
+        assert not any(isinstance(obj, SpriteEffect) and obj.player.clip is self.level.combat_clips['hurt']
+                       for obj in self.level.objects)
         self.capture('enemy-contact-rebound')
         push_key(pico.SDLK_LSHIFT, pico.SDL_KEYUP)
 
@@ -155,7 +156,7 @@ class BasicEnemySmoke(CharacterScene):
         for hp in (2, 1, 0):
             actor.facing = 1 if enemy.x >= actor.x else -1
             push_click()
-            yield .4
+            yield .52
             assert enemy.hp == hp, (enemy.hp, hp)
         assert enemy.level is None
         self.capture('enemy-defeated')

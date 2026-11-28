@@ -39,12 +39,13 @@ class CombatFixture(unittest.TestCase):
             'charge': SpriteClip((frame,), (.28,), loop=False),
             'recover': SpriteClip((frame, frame), (.30, .30), loop=False),
         }
-        spark = SpriteClip((frame,), (.2,), loop=False)
         self.level = GameplayLevel(None)
         with patch('game.scene.load_clips', return_value=clips), patch(
                 'game.scene.load_enemy_clips', return_value=enemy_clips), patch(
                 'game.scene.ChargeArt'), patch('game.scene.LinkArt'), patch(
-                'game.scene.load_combat_clips', return_value={'hit_spark': spark}):
+                'game.scene.load_combat_clips', return_value={
+                    name: SpriteClip((frame,), (.2,), loop=False)
+                    for name in ('hit_spark', 'hurt', 'dash', 'jump', 'land')}):
             self.level.open()
         self.addCleanup(self.level.close)
         self.actor = self.level.player
@@ -421,7 +422,7 @@ class EnemyChargeTests(CombatFixture):
         self.assertEqual((self.actor.state, self.actor.dash_phase), ('jump', None))
         self.assertEqual(self.actor.hp, 4)
         effects = [obj.player.clip for obj in self.level.objects if isinstance(obj, SpriteEffect)]
-        self.assertEqual(effects, [self.level.combat_clips['hit_spark']])
+        self.assertEqual(effects, [self.level.combat_clips['dash'], self.level.combat_clips['hurt']])
 
     def test_protected_player_at_wall_clips_the_charging_enemy(self):
         wall = GameObject()

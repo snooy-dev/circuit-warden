@@ -2,12 +2,13 @@ import ctypes
 import json
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pico2d.pico2d as pico
 
 from game.scene import CharacterScene, DEFAULT_SIZE
 from game.mode import GameplayMode
+from game.effects import SpriteEffect
 from game.character import GROUND_Y, SPEED, WARDEN_ART
 from game.training_map import LOW_WALL, PLATFORMS, WALLS, WORLD_BOUNDS
 from game_framework import GameObject
@@ -84,6 +85,46 @@ class CharacterSceneTests(unittest.TestCase):
                 self.assertEqual(scene.level.objects, ())
                 self.assertIsNone(scene.engine)
                 previous = image
+
+    def test_movement_effects_start_at_release_and_stay_at_contact(self):
+        scene = CharacterScene()
+        scene.enter(self.app)
+        self.addCleanup(scene.exit)
+        scene.level.enemy.destroy()
+        scene.update(0)
+        actor = scene.character
+        clips = scene.level.combat_clips
+
+        def effects():
+            return [obj for obj in scene.level.objects if isinstance(obj, SpriteEffect)]
+
+        start = actor.collision_position
+        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+        scene.update(.02)
+        self.assertEqual(effects(), [])
+        scene.update(.04)
+        jump, = effects()
+        self.assertIs(jump.player.clip, clips['jump'])
+        self.assertEqual(jump.position, start)
+        self.assertGreater(actor.y, start[1])
+        actor.facing = -1
+        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_LSHIFT))
+        scene.update(.09)
+        self.assertEqual(effects(), [jump])
+        scene.update(.02)
+        dash = effects()[-1]
+        self.assertIs(dash.player.clip, clips['dash'])
+        self.assertEqual(dash.facing, -1)
+        self.assertLess(actor.x, dash.position[0])
+        for _ in range(120):
+            scene.update(.01)
+            if actor.grounded:
+                break
+        land, = effects()
+        self.assertIs(land.player.clip, clips['land'])
+        self.assertEqual(land.position, actor.collision_position)
+        scene.update(.26)
+        self.assertEqual(effects(), [])
 
     def test_invalid_asset_on_enter_releases_already_loaded_texture(self):
         scene = CharacterScene()
@@ -336,8 +377,10 @@ class CharacterSceneTests(unittest.TestCase):
                 self.assertEqual(scene.level.objects, objects)
                 with patch('game.character.draw_sprite') as draw:
                     actor.render_items()[0].drawable(scene.transform, 1)
-                draw.assert_called_once_with(attack.frames[2], scene.transform, position,
-                                             attack.frames[2].rect[2:], 1, flip_x=facing < 0)
+                self.assertEqual(draw.call_args_list, [
+                    call(frame, scene.transform, position, frame.rect[2:], 1, flip_x=facing < 0)
+                    for frame in (attack.frames[2], actor.clips['ground_fx'].frames[2])
+                ])
                 scene.update(.244)
                 self.assertAlmostEqual(actor.x, -facing * SPEED * .424)
                 self.assertEqual(actor.state, 'attack')

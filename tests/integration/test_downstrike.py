@@ -54,11 +54,16 @@ class DownstrikeTests(unittest.TestCase):
         self.assertEqual(actor.facing, 1)
         with patch('game.character.draw_sprite') as draw:
             actor._draw(self.scene.transform, 1)
-            self.assertIs(draw.call_args.args[0], actor.clips['downstrike'].frames[1])
-            self.assertTrue(draw.call_args.kwargs['flip_x'])
+            body, trail = draw.call_args_list
+            self.assertIs(body.args[0], actor.clips['downstrike'].frames[1])
+            self.assertIs(trail.args[0], actor.clips['down_fx'].frames[1])
+            self.assertEqual(body.args[1:], trail.args[1:])
+            self.assertTrue(body.kwargs['flip_x'] and trail.kwargs['flip_x'])
         self.assertFalse(actor.air_dash_used)
         self.assertEqual((actor.hp, high.hp, low.hp), (actor.MAX_HP, 2, 3))
-        self.assertTrue(any(isinstance(obj, SpriteEffect) for obj in self.scene.level.objects))
+        spark, = (obj for obj in self.scene.level.objects if isinstance(obj, SpriteEffect))
+        self.assertIs(spark.player.clip, self.scene.level.combat_clips['hit_spark'])
+        self.assertEqual((spark.angle, spark.facing), (90, 1))
         self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_LSHIFT))
         self.scene.update(.06)
         self.assertEqual(actor.state, 'dash')
@@ -76,7 +81,8 @@ class DownstrikeTests(unittest.TestCase):
         self.scene.update(.14)
         self.assertTrue(actor.grounded)
         self.assertEqual((actor.y, actor.velocity_y, enemy.hp), (-60, 0, 3))
-        self.assertFalse(any(isinstance(obj, SpriteEffect) for obj in self.scene.level.objects))
+        effects = [obj.player.clip for obj in self.scene.level.objects if isinstance(obj, SpriteEffect)]
+        self.assertEqual(effects, [self.scene.level.combat_clips['land']])
 
     def test_empty_space_falls_and_teleport_clears_the_strike(self):
         actor, enemy = self.open_scene(-18)
