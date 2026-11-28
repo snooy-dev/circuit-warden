@@ -9,8 +9,10 @@ const masks = readFileSync(0);
 if (masks.length !== 6 * area) throw new Error('Expected six 512x448 alpha masks');
 const rgba = Buffer.alloc(6 * area * 4);
 const colors = fit(['#082952','#124d99','#197ed1','#12adcb','#38dbea','#86f8fa','#c8fffb','#f4ffff'], 8);
-const surface = style === 'surface';
-const bladeColors = surface ? fit(['#0d3859','#14608a','#17899c','#43aeaf'], 4) : colors;
+const hibit = style === 'hibit';
+const surface = style === 'surface' || hibit;
+const surfacePalette = hibit ? ['#10365a','#196aab','#218cb9','#5ecbd9'] : ['#0d3859','#14608a','#17899c','#43aeaf'];
+const bladeColors = surface ? fit(surfacePalette, 4) : colors;
 // Endpoints land on two conductive edges. The bridge crosses the dark gap between them.
 const down = motion === 'down';
 const contacts = down
@@ -70,7 +72,7 @@ for (let index = 2; index < 6; index++) {
       const rim = Math.max(0, alpha - (mask[i - 3*width - 2] ?? 0))/255;
       const value = .10 + alpha/255 * (tail ? .28 : .43) + rim*.25 + hot*.38;
       // Surface ink gets the silhouette mask after drawing, so a wire can stay opaque.
-      const inkAlpha = surface ? (tail ? 125 : 182) : Math.round(alpha*power);
+      const inkAlpha = surface ? (tail ? 125 : hibit ? 224 : 182) : Math.round(alpha*power);
       frame.color[i] = (blend(bladeColors, value) & 0xffffff) | (inkAlpha << 24);
     }
   }
@@ -96,6 +98,17 @@ for (let index = 2; index < 6; index++) {
   composite(frame, cell, null);
   if (surface) {
     for (let i=0; i<area; i++) cell[4*i+3] = Math.round(cell[4*i+3]/255*mask[i]*power);
+  }
+  if (hibit) {
+    // Keep the brightest visible sample so thin branches survive the logical pixel grid.
+    for (let y=0; y<height; y+=2) for (let x=0; x<width; x+=2) {
+      const i = 4*(y*width+x);
+      const block = [i,i+4,i+4*width,i+4*width+4];
+      const brightness = j => cell[j+3]*(cell[j]+2*cell[j+1]+cell[j+2]);
+      const best = block.reduce((a,b) => brightness(b)>brightness(a) ? b : a);
+      const ink = cell.readUInt32LE(best);
+      for (const j of block) cell.writeUInt32LE(ink,j);
+    }
   }
 }
 writeFileSync(1, rgba);
