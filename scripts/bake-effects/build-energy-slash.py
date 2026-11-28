@@ -4,6 +4,7 @@ import importlib.util
 import json
 import math
 import subprocess
+import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -15,6 +16,7 @@ spec=importlib.util.spec_from_file_location('source_material',Path(__file__).wit
 source=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(source)
 source.OUTPUT=OUT
+source.SOURCE=OUT/'game-source'
 font=ImageFont.truetype('C:/Windows/Fonts/malgun.ttf',17)
 
 
@@ -56,6 +58,7 @@ def prepare_frames():
 
 
 def build():
+    subprocess.run([sys.executable,str(Path(__file__).with_name('extract-hk-slash.py'))],check=True,cwd=ROOT)
     prepare_frames()
     subprocess.run(['node',str(Path(__file__).with_name('warden-energy-slash.mjs'))],cwd=ROOT,check=True)
     character=ROOT/'art/game-ready/warden'
@@ -128,7 +131,7 @@ function draw(){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,960,310);ctx.imageSmoot
 for(const [m,s] of Object.entries(sources)){images[m]=new Image();images[m].onload=draw;images[m].src=s;}slider.oninput=draw;
 document.getElementById('normal').onclick=()=>document.getElementById('animation').src='__GIF__';document.getElementById('slow').onclick=()=>document.getElementById('animation').src='__SLOW__';</script></html>'''
     (OUT/'review.html').write_text(page.replace('__GIF__',data(OUT/'preview.gif','image/gif')).replace('__SLOW__',data(OUT/'slow.gif','image/gif')).replace('__DATA__',json.dumps(payload)),encoding='utf-8')
-    (OUT/'animations.json').write_text(json.dumps(dict(frameSize=[512,448],pivot=[128,136],columns=12,durationsMs=[25]*12,motions=MOTIONS,sourceFrameMap=[0,1,2,3,4,5]+[None]*6,timingNote='설치된 원작 SlashEffect/DownSlashEffect의 6프레임 순서와 40fps 확인. GIF는 20/30ms 교대로 25ms 평균을 표시. 이미지의 원작 픽셀 일치는 미확인. 게임 미적용.'),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (OUT/'animations.json').write_text(json.dumps(dict(frameSize=[512,448],pivot=[128,136],columns=12,durationsMs=[25]*12,motions=MOTIONS,sourceFrameMap=[0,1,2,3,4,5]+[None]*6,timingNote='설치된 원작 SlashEffect/DownSlashEffect의 6프레임 순서와 40fps 확인. GIF는 20/30ms 교대로 25ms 평균을 표시. 설치된 게임 atlas와 sprite 배치에서 직접 추출한 알파 사용. 게임 미적용.'),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'Created energy blade draft: {OUT}')
 
 
