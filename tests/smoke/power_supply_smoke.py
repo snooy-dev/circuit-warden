@@ -21,7 +21,7 @@ class PowerSupplySmoke(CharacterScene):
     capture = CharacterSmoke.capture
 
     def __init__(self, output_dir, *, encounters_only=False, boss_only=False, ground_first=False, capacitor=False,
-                 transformer=False):
+                 transformer=False, intake_only=False):
         super().__init__(power_supply=True)
         self.output_dir = output_dir
         self.elapsed = self.next_step = 0
@@ -33,10 +33,13 @@ class PowerSupplySmoke(CharacterScene):
         self.ground_first = ground_first
         self.capacitor = capacitor
         self.transformer = transformer
+        self.intake_only = intake_only
 
     def enter(self, engine):
         super().enter(engine)
-        if self.transformer:
+        if self.intake_only:
+            self.scenario = self.check_intake()
+        elif self.transformer:
             self.scenario = self.cross_transformer()
         elif self.capacitor:
             self.scenario = self.check_capacitor()
@@ -138,6 +141,28 @@ class PowerSupplySmoke(CharacterScene):
     def shot(self, name):
         self.screenshot = name
         yield 0
+
+    def check_intake(self):
+        yield 3.1
+        yield from self.shot('intake-start')
+        yield from self.walk((610, 1352))
+        yield from self.jump((746, 1232))
+        yield from self.shot('intake-west-landing')
+        yield from self.walk((1020, 1352))
+        yield from self.jump((894, 1232))
+        yield from self.shot('intake-east-landing')
+        yield from self.walk((610, 1352), (1150, 1352))
+        yield from self.shot('intake-underpass')
+        yield from self.walk((1400, 1352), (1930, 1352))
+        self.expect_room('rift')
+        yield from self.walk((1100, 1352), (610, 1352))
+        self.expect_room('intake')
+        for index, angle in enumerate((0, 45, 90, 135)):
+            self.layout.rotor_angle = angle
+            yield from self.shot(f'intake-rotor-{index}')
+        for center in self.layout.charge_sites[0]:
+            assert self.character.can_place_center(center)
+        print('PASS intake west/east landings, underpass, exit return, fan rotation and charge clearance')
 
     def fight_boss(self):
         boss, actor = self.level.boss, self.character
@@ -402,11 +427,13 @@ def main():
     scenario.add_argument('--ground-first', action='store_true', help='접지부터 진행해 동쪽 해치를 반대쪽에서 연다')
     scenario.add_argument('--capacitor', action='store_true', help='추가 점프로 피드백 기판의 선택 보상을 얻는다')
     scenario.add_argument('--transformer', action='store_true', help='팬에서 변압기 창의 상·중·하부를 거쳐 기판 아래로 내려간다')
+    scenario.add_argument('--intake-only', action='store_true', help='흡기 팬·발판 양방향 착지·아랫길·출구 왕복만 검사')
     args = parser.parse_args()
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
     scene = PowerSupplySmoke(args.output_dir, encounters_only=args.encounters_only, boss_only=args.boss_only,
-                             ground_first=args.ground_first, capacitor=args.capacitor, transformer=args.transformer)
+                             ground_first=args.ground_first, capacitor=args.capacitor, transformer=args.transformer,
+                             intake_only=args.intake_only)
     engine = Engine(*DEFAULT_SIZE)
     if args.visible:
         engine.run(scene)

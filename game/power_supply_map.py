@@ -101,6 +101,8 @@ class PowerSupplyMap(GameObject):
                         if rect in ceilings[neighbor]:
                             self.scenery.ceiling_faces[key].add(piece)
         rotor = data['layers'][0]['rotor']
+        self.fan_bounds = self._rect(*rotor['rect'])
+        self.rotor_diameter = rotor['diameter_px']
         self.rotor = self.scenery.image('rotor')
         self.fan_shroud = self.scenery.image('fan-shroud')
         self.rotor_speed = rotor['degrees_per_second']
@@ -279,16 +281,14 @@ class PowerSupplyMap(GameObject):
             return
         l, b, r, t = self.rooms[self.start_room]
         origin = ((l + r) / 2, (b + t) / 2)
-        width = 470
-        height = width * self.fan_shroud.h / self.fan_shroud.w
-        left, bottom = l + 116, b + 22
-        bounds = parallax_bounds((left, bottom, left + width, bottom + height), transform.center, origin, 'mid')
+        bounds = parallax_bounds(self.fan_bounds, transform.center, origin, 'mid')
         if not intersects(bounds, transform.bounds):
             return
-        # 회전자 중심을 원화의 개구에 맞추고 날개 끝을 프레임 뒤로 보낸다.
-        left, bottom, _, _ = bounds
+        # 온전한 날개를 프레임 개구 안에 둔다. 캔버스 여백도 회전 지름에 포함한다.
+        left, bottom, right, top = bounds
+        width, height = right-left, top-bottom
         x, y = left + width * .5, bottom + height * .54
-        radius = width * .336
+        radius = self.rotor_diameter / 2
         draw_image(self.rotor, transform, (x-radius, y-radius, x+radius, y+radius), opacity,
                    angle=self.rotor_angle)
         draw_image(self.fan_shroud, transform, bounds, opacity)

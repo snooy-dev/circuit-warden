@@ -1,5 +1,14 @@
 # Verification: ATX 전원 구역과 훈련장
 
+## Fan Intake 후속 보정
+
+2026-11-28 사용자 표시의 잘린 팬·겹친 단차·점프 배치를 수정했다. 기존 PNG 자체에서 잘린 날개를 새 7엽 회전자로 교체했다. 런타임 프레임은 470→760, 날개 실반경은 약 258이다. 입력 단자 몸체를 오른쪽으로 옮겨 팬을 드러냈다. 기존 발판 세 개는 상면 y1232·폭240·두께26의 하나로 교체하고 전하를 중앙으로 옮겼다. 바닥 y1352에서 상승120, 아래 보행 공간94다.
+
+- **실제 창·입력:** `.venv/Scripts/python.exe -m tests.smoke.power_supply_smoke --visible --intake-only --output-dir tmp/intake-final-sdl` 통과. 오프닝 인계, 서쪽 x610→746과 동쪽 x1020→894 착지, 아랫길 보행, 동쪽 출구 왕복, 회전 4장과 전하 도착 공간을 확인했다. [착지 화면](../../docs/figures/level-environments/intake-revised.png). 오프닝의 근접 카메라와 전경 케이스는 팬 일부를 자연스럽게 가리며, 원본이나 프레임에 의한 날개 절단과 구별했다.
+- **자동 검사:** `-m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_room_outlines_doors_and_charge_clearance` 1개 통과. 독립 검토에서 게임 Python으로 `-B -m unittest tests.integration.test_power_supply_flow tests.integration.test_region_scene.RegionSceneTests.test_walk_secondary_and_standby_round_trips` 7개와 헤드리스 `-B -m tests.smoke.power_supply_smoke --intake-only` 통과. 전체 회귀는 실행하지 않았다.
+- **독립 계산·자산 검사:** 30/60/120Hz의 실제 캐릭터 업데이트에서 양방향 전폭 착지, 짧은 점프 후 안전한 바닥 복귀, 아랫길 보행을 확인했다. 새 회전자 불투명 실반경142.03px·330px 캔버스·게임 지름600이며 15도 간격 24각에서 프레임의 불투명 픽셀과 겹침0. PNG 원본/결과 해시, 이진 알파·12색, 단일 발판과 생성 원본 좌표 일치를 확인했다.
+- **문서·남은 확인:** 현재 배치는 docs/level-room-layouts.md, 팬 출력은 docs/architecture.md, 상태는 docs/progress.md에 반영했다. 다른 방과 기본 물리는 유지했다. 사용자 직접 플레이의 난도·미술 평가는 아직 받지 않았다.
+
 ## 부품 단면과 배경 재설계
 
 2026-11-28 후속 반영. [현재 단면도](../../art/levels/power-supply/case-review/layout.png) · [이동면과 중경 부품 비교](../../art/levels/power-supply/case-review/sections.jpg) · [방별 실게임 화면](../../art/levels/power-supply/case-review/rooms.jpg) · [플레이 중 탐색 지도](../../art/levels/power-supply/case-review/discovery.png)

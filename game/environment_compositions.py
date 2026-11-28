@@ -105,7 +105,7 @@ class Bay:
 # 전경은 (부품, 방 너비 비율, 높이 비율, 부품 높이) 순서다.
 COMPOSITIONS = {
     # 흡기와 인렛이 만나는 후면 철판에서 시작해 필터 기판·주변압기·2차측 출력으로 이동한다.
-    ('power', 'intake'): Bay('ac-inlet', 'emi-filter', 1260, .73, ('fan-return', .13, .85, 195), lift=88),
+    ('power', 'intake'): Bay('ac-inlet', 'emi-filter', 1260, .87, ('fan-return', .13, .85, 195), lift=88),
     ('power', 'rift'): Bay('fan-baffle', 'ac-inlet', 1140, .38, ('fan-return', .90, .88, 146), lift=465),
     ('power', 'gauge'): Bay('emi-filter', 'pfc-choke', 1050, .51, ('pressed-return', .10, 1.06, 154), lift=35),
     ('power', 'core'): Bay('transformer', 'pfc-choke', 1040, .40, ('pressed-return', .125, .675, 200), 520, 'far-primary'),
