@@ -9,7 +9,9 @@ const down = motion === 'down';
 const width = 512, height = 448, area = width * height;
 const masks = readFileSync(0);
 if (masks.length !== 6 * area) throw new Error('Expected six 512x448 alpha masks');
-const output = Buffer.alloc(6 * area * 4);
+const flowing = style === 'surge';
+const sequence = flowing ? [0, 1, 2, 2, 3, 3, 4, 4, 5, 5] : [0, 1, 2, 3, 4, 5];
+const output = Buffer.alloc(sequence.length * area * 4);
 const colors = fit(['#104588','#176daa','#149dc9','#32d0e8','#70eff5','#b9fffb','#f1ffff'], 7);
 
 // Across the crescent use radial sections. The detached remnant uses parallel sections.
@@ -77,15 +79,48 @@ function drawFilaments(p, cuts, index, tail) {
   }
 }
 
-for (let index = 2; index < 6; index++) {
+// A bright front runs down a stable conductor, leaving a wider cyan wake.
+function surge(p, cuts, phase) {
+  const head = .18 + .76*phase;
+  for (let j=1; j<cuts.length; j++) {
+    const u = j/(cuts.length-1);
+    const behind = head-u;
+    if (behind < -.035 || behind > .29) continue;
+    const hot = behind < .075;
+    const point = (k, lane) => {
+      const [a,b] = cuts[k];
+      const t = lane + .13*Math.sin(k*.8);
+      return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+    };
+    const a = point(j-1,.49), b = point(j,.49);
+    p.glowLine(...a,...b,hot ? 10 : 5,colors[3],hot ? .65 : .16);
+    p.line(...a,...b,hot ? colors[6] : colors[3]);
+    if (hot) {
+      p.circle(...b,2,colors[6]);
+      if (j%3===0) p.line(...b,...point(Math.max(0,j-2),.87),colors[5]);
+    }
+  }
+}
+
+for (const [slot,index] of sequence.entries()) {
+  if (index < 2) continue;
   const mask = masks.subarray(index*area, (index+1)*area);
   const frame = createFrame(width,height);
   const p = painterFor(frame).place(0,0);
   const tail = index >= 4;
   const cuts = sections(mask, tail);
-  if (style === 'filaments') drawFilaments(p, cuts, index, tail);
+  if (flowing || style === 'filaments') drawFilaments(p, cuts, index, tail);
   else drawCurrent(p, cuts, index, style, colors);
-  const pixels = output.subarray(index*area*4,(index+1)*area*4);
+  if (flowing) {
+    // Dim the resting paths so the moving charge remains visible at character scale.
+    for (let i=0; i<area; i++) {
+      const c = frame.color[i];
+      frame.color[i] = (c & 0xff000000) | ((c >>> 1) & 0x007f7f7f);
+      frame.light[i] = (frame.light[i] >>> 1) & 0x007f7f7f;
+    }
+    surge(p,cuts,(slot-(tail ? 6 : 2))/3);
+  }
+  const pixels = output.subarray(slot*area*4,(slot+1)*area*4);
   composite(frame,pixels,null);
   for (let i=0;i<area;i++) {
     pixels[i*4+3] = Math.round(pixels[i*4+3] * mask[i]/255 * [1,.9,.77,.36][index-2]);
