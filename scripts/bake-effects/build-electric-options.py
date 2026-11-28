@@ -19,12 +19,9 @@ CROP = (150, 136, 430, 408)
 def recolor(frame, style, index):
     alpha = frame.getchannel('A')
     result = Image.new('RGBA', CELL, style['rim'])
-    result.putalpha(alpha)
-    core = Image.new('RGBA', CELL, style['core'])
-    core.putalpha(alpha.filter(ImageFilter.MinFilter(5)))
-    result = Image.alpha_composite(result, core)
-    if index >= 4:
-        result.putalpha(result.getchannel('A').point(lambda a: round(a * .85)))
+    # The source arc is the blue wake. The shared pixelfx channels supply its bright body.
+    opacity = .52 if index < 4 else .24
+    result.putalpha(alpha.point(lambda a: round(a * opacity)))
     if style['id'] == '03-echo':
         echo = Image.new('RGBA', CELL, '#007bdb')
         echo.putalpha(alpha.point(lambda a: round(a * .32)))
@@ -32,6 +29,36 @@ def recolor(frame, style, index):
         shifted.paste(echo, (-5, -3))
         result = Image.alpha_composite(shifted, result)
     return result
+
+
+def prepare_paths():
+    """Measure conducting paths inside each selected sprite, including its residual strokes."""
+    geometry = {}
+    for motion in MOTIONS:
+        source = Image.open(SOURCE/f'{motion}.png').convert('RGBA')
+        paths = []
+        for index in [2, 4]:
+            alpha = crop_frame(source,index).resize((256,224),Image.Resampling.LANCZOS).getchannel('A')
+            bounds = alpha.getbbox()
+            scan_rows = (motion != 'down' and index == 2) or (motion == 'down' and index == 4)
+            start, end = (bounds[1],bounds[3]) if scan_rows else (bounds[0],bounds[2])
+            points = []
+            for coordinate in range(start,end,2):
+                positions = range(bounds[0],bounds[2]) if scan_rows else range(bounds[1],bounds[3])
+                weights = [(p,alpha.getpixel((p,coordinate) if scan_rows else (coordinate,p))) for p in positions]
+                weights = [(p,a) for p,a in weights if a > 40]
+                total = sum(a for _,a in weights)
+                if total < 100:
+                    continue
+                middle = sum(p*a for p,a in weights)/total
+                width = max(1, sum(a/255 for _,a in weights))
+                points.append([middle,coordinate,width] if scan_rows else [coordinate,middle,width])
+            if not scan_rows or (motion == 'down' and index == 4):
+                points.reverse()
+            paths.append(points)
+        geometry[motion] = paths
+    OUTPUT.mkdir(parents=True,exist_ok=True)
+    (OUTPUT/'paths.json').write_text(json.dumps(geometry),encoding='utf-8')
 
 
 def crop_frame(sheet, index):
@@ -144,6 +171,7 @@ function draw(now){const dt=now-last;last=now;if(running)clock=(clock+dt*Number(
 
 
 def build():
+    prepare_paths()
     subprocess.run(['node', str(ROOT/'scripts/bake-effects/warden-electric-options.mjs')],check=True,cwd=ROOT)
     styles = json.loads((OUTPUT/'styles.json').read_text(encoding='utf-8'))
     for style in styles:

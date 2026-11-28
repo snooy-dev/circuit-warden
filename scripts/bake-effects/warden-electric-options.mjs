@@ -1,17 +1,17 @@
 // Bolt subdivision and layered inking use pixelfx's Sprite Fusion lightning helpers.
 // MIT License, Copyright (c) 2026 Hugo Duprez, https://www.spritefusion.com/pixel-art-vfx/lightning
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createFrame, painterFor, composite, hex, Rng } from '../../.local-tools/pixelfx/src/core/index.js';
 import { zigzag, stroke } from '../../.local-tools/pixelfx/src/fx/lightning/_lib.js';
 import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
 export const styles = [
-  { id: '01-filament', name: '가는 전류', description: '얇은 청록 전류와 짧은 끝방전', branches: 3, reach: 10, width: .38, glow: .22, core: '#dcffff', rim: '#00c3ed' },
-  { id: '02-fork', name: '갈래 방전', description: '청백색 검광에서 길게 갈라지는 방전', branches: 5, reach: 17, width: .52, glow: .25, core: '#a3fdfd', rim: '#007bdb' },
-  { id: '03-echo', name: '이중 잔광', description: '푸른 후광과 평행하게 흐르는 두 전류', branches: 3, reach: 12, width: .4, glow: .2, core: '#dcffff', rim: '#0091e5' },
-  { id: '04-pulse', name: '분절 전류', description: '칼날을 따라 이동하는 짧은 전류 마디', branches: 4, reach: 12, width: .46, glow: .2, core: '#a3fdfd', rim: '#00c3ed' },
-  { id: '05-surge', name: '순간 과전류', description: '밝은 첫 섬광과 베기 끝으로 쏟아지는 불꽃', branches: 6, reach: 19, width: .55, glow: .3, core: '#ffffff', rim: '#00abea' },
+  { id: '01-filament', name: '가는 전류', description: '검광 안을 흐르는 가는 청백색 전류', core: '#dcffff', rim: '#00c3ed' },
+  { id: '02-fork', name: '갈래 방전', description: '검광의 전류가 가장자리에서 갈라지는 날', core: '#a3fdfd', rim: '#007bdb' },
+  { id: '03-echo', name: '이중 잔광', description: '같은 검광 안에서 나란히 흐르는 두 전류', core: '#dcffff', rim: '#0091e5' },
+  { id: '04-pulse', name: '분절 전류', description: '검광을 따라 이동하며 끊어지는 전류 마디', core: '#a3fdfd', rim: '#00c3ed' },
+  { id: '05-surge', name: '순간 과전류', description: '굵은 백색 전류와 청록색 절단면', core: '#ffffff', rim: '#00abea' },
 ];
 
 export const meta = {
@@ -22,86 +22,80 @@ export const meta = {
   options: { style: 0, motion: 'ground', seed: 31 },
 };
 
-// Paths follow the source blade from entry to exit. Downstrike goes right → feet → left.
-const paths = {
-  ground: [[127,94],[149,100],[169,109],[183,119],[179,128],[162,134],[138,136]],
-  down: [[158,121],[157,145],[149,168],[135,183],[120,181],[108,167],[102,145],[103,127]],
-};
+// Both the luminous ribbon and its branches use paths measured inside the source alpha.
+const geometry = JSON.parse(readFileSync(new URL('../../art/warden/electric-sprite-options/paths.json', import.meta.url)));
 
-function along(motion, u) {
-  const points = paths[motion === 'down' ? 'down' : 'ground'];
-  const position = Math.max(0, Math.min(.9999, u)) * (points.length - 1);
-  const segment = Math.floor(position), fraction = position - segment;
-  const [ax, ay] = points[segment], [bx, by] = points[segment + 1];
-  const length = Math.hypot(bx - ax, by - ay);
-  const ox = motion === 'air' ? 3.5 : 0, oy = motion === 'air' ? -1.5 : 0;
-  return { x: ax + (bx - ax) * fraction + ox, y: ay + (by - ay) * fraction + oy,
-    tx: (bx - ax) / length, ty: (by - ay) / length };
-}
-
-function bolt(painter, start, end, random, power, style, colors, forks = .3) {
-  const shape = zigzag(random, start[0], start[1], end[0], end[1], .14, forks);
-  stroke(painter, shape, power, colors, style.width, { light: style.glow });
+function ribbon(painter, points, widths, color) {
+  const left = [], right = [];
+  for (let i = 0; i < points.length; i++) {
+    const previous = points[Math.max(0,i-1)], next = points[Math.min(points.length-1,i+1)];
+    const length = Math.hypot(next[0]-previous[0],next[1]-previous[1]) || 1;
+    const nx = -(next[1]-previous[1])/length, ny = (next[0]-previous[0])/length;
+    left.push([points[i][0]+nx*widths[i],points[i][1]+ny*widths[i]]);
+    right.push([points[i][0]-nx*widths[i],points[i][1]-ny*widths[i]]);
+  }
+  painter.poly([...left,...right.reverse()],color);
 }
 
 export function draw(painter, time, options) {
-  if (time < .04 || time >= meta.duration) return;
-  const style = styles[options.style], motion = options.motion;
-  const colors = ['#00193e','#002b64','#0050b1',style.rim,'#00daf2','#5bf7f9','#dcffff','#ffffff'].map(hex);
-  const age = time - .04;
-  const head = Math.min(1, .24 + age * (motion === 'down' ? 17 : 13));
-  const power = Math.min(1, (.22 - time) / .09);
-  const random = new Rng(options.seed + options.style * 137 + Math.floor(time * 25));
-
-  // The luminous channel follows the arc. Its tail shortens as the head reaches the exit.
-  const trailLength = time < .08 ? .5 : .18 * Math.max(0, (.16 - time) / .08);
-  const tail = Math.max(0, head - trailLength);
-  for (let strand = 0; strand < (options.style === 2 ? 2 : 1); strand++) {
-    const points = [];
-    for (let n = 0; n <= 16; n++) {
-      const point = along(motion, tail + (head - tail) * n / 16);
-      const offset = strand * 3 + random.range(-.8,.8);
-      points.push([point.x - point.ty * offset, point.y + point.tx * offset]);
-    }
-    if (time >= .12) continue;
-    if (options.style === 3) {
-      for (let n = 0; n < 14; n += 5)
-        stroke(painter, { paths: [{ pts: points.slice(n,n+4), w: 1 }] }, power, colors, style.width, { light: style.glow });
-    } else {
-      stroke(painter, { paths: [{ pts: points, w: 1 }] }, power, colors, style.width, { light: style.glow });
-    }
+  if (time < .04 || time >= .20) return;
+  const style = styles[options.style];
+  const colors = ['#00193e','#002b64','#0050b1',style.rim,'#00daf2','#5bf7f9',style.core,'#ffffff'].map(hex);
+  const residual = time >= .08;
+  const raw = geometry[options.motion][residual ? 1 : 0];
+  const cooling = Math.max(0,1-Math.max(0,time-.10)/.10);
+  const first = time < .12 ? 0 : Math.floor((1-cooling)*raw.length*.8);
+  const random = new Rng(options.seed + options.style*137);
+  const points = [], widths = [];
+  for (let i=first; i<raw.length; i++) {
+    const before = raw[Math.max(0,i-1)], after = raw[Math.min(raw.length-1,i+1)];
+    const length = Math.hypot(after[0]-before[0],after[1]-before[1]) || 1;
+    const nx = -(after[1]-before[1])/length, ny = (after[0]-before[0])/length;
+    const u = (i-first)/Math.max(1,raw.length-first-1);
+    const pulse = .75+.25*Math.cos(u*8-time*60);
+    const jag = random.range(-1,1)*(residual?.5:1.2);
+    points.push([raw[i][0]+nx*jag,raw[i][1]+ny*jag]);
+    const taper = Math.pow(Math.sin(Math.PI*u),.65);
+    const width = Math.min(residual?1.6:3.6,Math.max(1,raw[i][2]*.19));
+    widths.push(width*taper*pulse*cooling*(options.style===4?1.25:1));
   }
-
-  // Discharges lean along the local blade tangent and out from the swept edge.
-  for (let branch = 0; branch < style.branches; branch++) {
-    if (time >= .12) continue;
-    const u = Math.max(0, head - trailLength + branch * trailLength / style.branches);
-    const point = along(motion,u);
-    const reach = style.reach * random.range(.65,1.1) * power;
-    const end = [point.x + point.tx * reach + point.ty * reach * .45,
-                 point.y + point.ty * reach - point.tx * reach * .45];
-    bolt(painter, [point.x,point.y], end, random, power, style, colors, options.style === 1 ? .9 : .25);
-    if (options.style === 1) {
-      const junction = [(point.x+end[0])*.5,(point.y+end[1])*.5];
-      bolt(painter,junction,[end[0]+point.ty*5,end[1]-point.tx*5],random,power*.8,style,colors,0);
-    }
+  if (points.length < 3) return;
+  // The blue body, cyan cutting edge and white current share every bend and taper.
+  const segmentLength = time >= .12 ? 4 : points.length;
+  for (let start=0;start<points.length-1;start+=segmentLength+2) {
+    const segment = points.slice(start,start+segmentLength);
+    const thickness = widths.slice(start,start+segmentLength);
+    ribbon(painter,segment,thickness.map(w=>w*1.65),colors[3]);
+    ribbon(painter,segment,thickness,colors[4]);
+    ribbon(painter,segment,thickness.map(w=>w*.5),colors[6]);
   }
-
-  // Persistent particles travel along their launch tangent instead of popping at random locations.
-  for (let spark = 0; spark < (options.style === 4 ? 13 : 5); spark++) {
-    const launch = .06 + (spark % 3) * .02, elapsed = time - launch;
-    if (elapsed < 0 || elapsed > .10) continue;
-    const origin = along(motion, Math.min(.99, .56 + (launch - .06) * 10 + (spark % 3) * .05));
-    const seeded = new Rng(options.seed + spark * 59);
-    const speed = seeded.range(75,155), spread = seeded.range(.1,.65);
-    const vx = (origin.tx + origin.ty * spread) * speed;
-    const vy = (origin.ty - origin.tx * spread) * speed;
-    const x = origin.x + vx * elapsed, y = origin.y + vy * elapsed;
-    const fade = (1 - elapsed / .1) * power;
-    const streakLength = options.style === 4 ? .025 : .012;
-    painter.line(x-vx*streakLength*fade,y-vy*streakLength*fade,x,y,colors[5],fade);
-    painter.dot(x,y,colors[7],fade);
-    painter.glow(x,y,3,colors[4],.15*fade);
+  for (let i=1;i<points.length-1;i+=3) {
+    painter.glow(points[i][0],points[i][1],widths[i]*3+2,colors[4],.13*cooling);
+  }
+  // Short forks grow out of the same current, then rejoin the wake or peel off at its exit.
+  const branchCount = time >= .12 ? 0 : options.style === 1 ? 5 : options.style === 4 ? 4 : 2;
+  for (let branch=0;branch<branchCount;branch++) {
+    const fraction = .24 + branch*.52/branchCount + Math.min(.12,(time-.04)*1.5);
+    const index = Math.min(points.length-2,Math.floor(fraction*(points.length-1)));
+    const start = points[index], next = points[Math.min(points.length-1,index+2)];
+    const length = Math.hypot(next[0]-start[0],next[1]-start[1]) || 1;
+    const tx = (next[0]-start[0])/length, ty = (next[1]-start[1])/length;
+    const side = branch%2 ? -1 : 1;
+    const reach = (options.style===1 ? 8 : 5)*cooling;
+    const end = [start[0]+tx*reach-ty*side*widths[index]*1.5,
+                 start[1]+ty*reach+tx*side*widths[index]*1.5];
+    const bolt = zigzag(random,...start,...end,.12,.15);
+    stroke(painter,bolt,cooling,colors,.36,{light:.12});
+  }
+  if (options.style===2 && time < .12) {
+    const twin=points.map((point,i)=>[point[0]+widths[i]*1.2,point[1]-widths[i]*.6]);
+    ribbon(painter,twin,widths.map(w=>w*.24),colors[5]);
+  }
+  if (options.style===3) {
+    for(let i=2;i<points.length-2;i+=6) {
+      painter.line(points[i-1][0],points[i-1][1],points[i+1][0],points[i+1][1],colors[3]);
+      painter.dot(points[i+1][0],points[i+1][1],colors[7],cooling);
+    }
   }
 }
 
