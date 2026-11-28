@@ -1,0 +1,34 @@
+# Verification: ATX 전원 구역과 훈련장
+
+2026-11-28 기준. [전원 구역도](../../art/levels/power-supply/fracture-review/layout.png) · [20개 방 화면](../../art/levels/power-supply/fracture-review/rooms.jpg) · [진행 중 화면](../../art/levels/power-supply/fracture-review/routes.jpg)
+
+## 설계 근거
+
+잊혀진 교차로의 지도 계층에서 고유 장면 41개를 식별하고 출구의 목적지와 반대편 도착 지점을 연결했다. 교차로 내부 연결은 45쌍이며 독립 순환은 5개다. 07·03번은 각각 이웃이 여섯이고 33번은 다섯이다. 14개 장면은 교차로 안의 이웃이 하나다. 지도 상점·정거장·전투·보상과 이웃 지역 경계는 각기 다른 이유로 방문을 유도한다. 주문 보유와 감염 상태에 따라 같은 통로의 접근성이 달라진다. 개별 장면에서 확인한 배치와 통로 좌표, 별도 실내 및 외부 연결은 [교차로 전역 연결도](../../art/levels/reference/forgotten-crossroads.html)에서 찾을 수 있다.
+
+전원공급장치에는 이 구조를 공기 통로와 주 변압기 옆의 두 수직 공간, 입력부로 돌아갈 이유를 주는 권선, 반대편 클램프, 피드백 기판의 선택 보상으로 옮겼다. 방 20개를 가로 통로 18개와 기판 개구부 10개로 잇고 권선을 위한 접점 세 쌍을 따로 두었다. 접지 복구는 게임 안의 시험 인터록 조건이다.
+
+흡기 팬·에어 배플·PCB 체결·초크·방열판·배선은 PC 파워 내부의 부품 형태를 참고했다. 게임 원화 7장으로 배경 12종, 부품과 조작점, 재질별 이동면, 훈련장과 방전을 제작했다. [제조사 부품·조립 자료](https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/how-to-avoid-power-supply-pitfalls/) · [원화](../../art/levels/power-supply/fracture-source/)
+
+## 게임 검증
+
+게임 Python은 `.venv/Scripts/python.exe`를 사용했다. 아래 명령은 프로젝트 루트 기준이다.
+
+| 검사 | 실행과 결과 |
+|---|---|
+| 직접 영향권 자동 검사 | `-m unittest tests.integration.test_power_supply_flow tests.integration.test_power_supply_boss tests.integration.test_power_supply_enemies tests.unit.test_basic_enemy tests.integration.test_character_scene.CharacterSceneTests.test_jump_onto_training_platform_and_walk_off tests.unit.test_charge_teleport tests.integration.test_charge_scene` 82개 통과. 모든 접점의 양방향 도착, 350 거리 전하의 보상 전후 차이, 재시작을 포함한다. |
+| 권선 우선 | `-m tests.smoke.power_supply_smoke --output-dir tmp/atx-final-main` 통과. 시작점에서 SDL 키 입력으로 비활성 단자, 권선 획득, 절연 슬롯 왕복, 접지, 두 층 상승, 흡기 단자 재방문, 보스 처치, 출력과 R을 확인했다. |
+| 접지 우선 | 같은 모듈의 `--ground-first --output-dir tmp/atx-final-east` 통과. 시작점부터 권선 없이 버스바를 건너 접지를 복구하고 두 기판 개구부를 올라 배선 가이드에서 낙하한 뒤 클램프를 반대편에서 열어 방열판으로 돌아갔다. |
+| 선택 콘덴서 | `--capacitor --output-dir tmp/atx-final-cap` 통과. 권선을 보유한 2차측 필터의 마지막 지지대에 워든을 배치한 다음 SDL 입력으로 240 높이 차를 넘고 세 발판을 올라 보상을 얻었다. |
+| 일반 적 | `--encounters-only --output-dir tmp/atx-final-enemies` 통과. 개별 전투 위치에서 금속 먼지 검 적중, 팬 경고와 비행, 콘덴서 경고와 피격, R을 확인했다. |
+| 훈련장 | `-m tests.smoke.combat_reimplementation_smoke --output-dir tmp/atx-training-2` 실제 창 통과. 점프·연속 점프·카메라·아래 베기·동쪽 세 발판·낮은 칸막이·두 번째 적을 확인했다. 다른 창 검사와 겹친 실행에서는 발판 이동 입력 대기가 만료되어 창을 단독으로 다시 실행했다. [화면](../../art/levels/power-supply/fracture-review/training.png) |
+| 타이틀과 오프닝 | 실제 창에서 타이틀의 New Game 입력, 자동 방전, 흡기구에서 D 입력으로 60 이상 이동을 확인했다. [방전](../../art/levels/power-supply/fracture-review/character-strike.png) · [인계](../../art/levels/power-supply/fracture-review/character-handoff.png) |
+
+20개 방 화면은 각 방에 카메라와 캐릭터를 배치한 렌더 검사다. 진행 검사의 두 가지 시작 경로는 시작점부터 이동 입력으로 연결했다. 사용자 직접 조작에 의한 난도·흥미 평가는 남아 있다.
+
+## 데이터와 미리보기
+
+- `map_bundle.py validate --bundle assets/levels/power-supply/map.json --require-sha256`에서 에셋 해시를 대조했다. 오류 0개. 공용 규격에서 게임 전용 최상위 필드 `enemies`와 `passages`를 건너뛴다는 경고 1개가 있다. 게임은 두 필드를 읽어 적과 지도를 구성한다.
+- `map_nav.py check --bundle assets/levels/power-supply/map.json --output-dir tmp/atx-final-nav --publish-on-fail` 통과. 초기 정적 검사에서 빈 격자 두 곳을 미도달 공간으로 집계해 월드 외곽을 충돌로 채웠다. 최종 격자 12, 조작점 11/11 도달, 미도달·얇은 틈 0.
+- `build_scene_preview.py --bundle assets/levels/power-supply/map.json --output-dir tmp/atx-final-preview --strict` 통과. 로컬 Chromium에서 `traverseAll()` 통과. 이 검사는 평면 이동을 사용하며 점프·셔터·전투는 위 SDL 시나리오로 확인했다.
+- 로컬 Chromium에서 교차로 전역 연결도의 41개 방을 각각 선택하고 방 설명과 07번의 여섯 이웃을 확인했다. 전체 회귀는 요청 범위에 따라 실행하지 않았다.

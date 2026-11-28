@@ -202,6 +202,7 @@ class Character(GameObject):
         self.dash_remaining = 0.0
         self.dash_phase = None
         self.dash_airborne = False
+        self.induction_jump = self.induction_spent = False
         self.air_dash_used = False
         self._machine = Machine(
             states=('idle', 'run', 'attack', 'downstrike', 'dash', 'jump', 'hurt'),
@@ -422,6 +423,9 @@ class Character(GameObject):
     def teleport(self, position):
         if not self.can_teleport(position):
             return False
+        return self.arrive_at_charge(position)
+
+    def arrive_at_charge(self, position):
         self.downstrike_impact = False
         self.arrival_link = None
         self.hurt_remaining = 0.0
@@ -439,6 +443,7 @@ class Character(GameObject):
         self.jump_phase, self.jump_elapsed = None, 0.0
         self.moving_land_elapsed = None
         if self.grounded:
+            self.induction_spent = False
             self.air_dash_used = False
             self.player.play(self.clips['idle'])
         else:
@@ -493,6 +498,10 @@ class Character(GameObject):
             allowed = self.grounded
         if action == 'jump' and self.jump_phase == 'fall':
             allowed = self.state == 'jump' and self.ledge_jump_remaining > 1e-9
+        if (action == 'jump' and not allowed and self.induction_jump and not self.induction_spent
+                and self.view_bounds is not None and self.state == 'jump' and self.jump_phase in ('rise', 'fall')):
+            self.induction_spent = True
+            allowed = True
         if action == 'attack' and self.state == 'jump' and not landing:
             allowed = self.jump_phase in ('rise', 'fall')
         if action == 'dash':
@@ -829,6 +838,7 @@ class Character(GameObject):
             if not rising:
                 if self.level is None:
                     self.y = float(GROUND_Y)
+                self.induction_spent = False
                 self.air_dash_used = False
                 self.rebounding = False
                 self.jump_held = None

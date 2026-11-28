@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pico2d.pico2d as pico
 
+from game.character import BODY_HEIGHT
 from game.effects import SpriteEffect
 from game.scene import DEFAULT_SIZE
 from game.story_intro import PowerOpening
@@ -11,6 +12,38 @@ from .test_power_supply_enemies import PowerSupplyFixture
 
 
 class PowerSupplyFlowTests(PowerSupplyFixture):
+    def test_winding_contacts_and_optional_capacitor_reset(self):
+        actor, layout = self.scene.character, self.level.layout
+
+        def stand_at(station):
+            x, y = layout.stations[station][1]
+            actor.x, actor.y = x, y - BODY_HEIGHT / 2
+
+        stand_at('intake-tap')
+        initial = actor.center
+        layout.interact(actor)
+        self.assertEqual(actor.center, initial)
+        stand_at('pickup')
+        layout.interact(actor)
+        self.assertTrue(actor.induction_jump)
+        for key, (station, _) in layout.stations.items():
+            if station['kind'] == 'conduit':
+                with self.subTest(key=key):
+                    stand_at(key)
+                    layout.interact(actor)
+                    self.assertEqual(actor.center, layout.stations[station['to']][1])
+        stand_at('buffer')
+        charge = self.level.charges[0]
+        charge.position = actor.x + 350, actor.center[1]
+        self.assertFalse(charge.in_range(actor.center))
+        layout.interact(actor)
+        self.assertTrue(charge.in_range(actor.center))
+        self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_TAB))
+        self.assertTrue(self.scene.map_open)
+        self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+        self.assertFalse(self.scene.map_open)
+        self.assertFalse(layout.buffer_cell or layout.induction or self.scene.character.induction_jump)
+
     def test_busbar_damage_uses_player_spark_once(self):
         actor, layout = self.scene.character, self.level.layout
         left, bottom, right, _ = layout.busbar
@@ -47,23 +80,24 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         scene = self.scene
         actor, layout = scene.character, self.level.layout
         charge = self.level.charges[0]
-        actor.x, actor.y = layout._point(1593, 1016)
-        actor.view_bounds = layout.rooms['relay-tower']
-        charge.position = layout._point(1844, 1072)
+        actor.x, actor.y = layout._point(2690, 632)
+        actor.view_bounds = layout.rooms['breaker']
+        charge.position = layout._point(2520, 596)
         self.assertTrue(charge.in_range(actor.center))
         self.assertTrue(layout.blocks_teleport(actor, *charge.position))
         charge.update(0)
         self.assertFalse(charge.active)
 
-        actor.x, actor.y = -1326, -574
-        charge.position = -1326, -584
-        actor.view_bounds = (-1966, -579, -686, 141)
+        actor.x, actor.y = layout.player_start
+        charge.position = actor.x + 60, actor.center[1] + 12
+        x, y = charge.position
+        actor.view_bounds = x - 300, y + 1, x + 300, y + 481
         self.assertTrue(charge.in_range(actor.center))
         self.assertFalse(layout.blocks_teleport(actor, *charge.position))
         self.assertTrue(actor.can_place_center(charge.position))
         charge.update(0)
         self.assertFalse(charge.active)
         left, _, right, top = actor.view_bounds
-        actor.view_bounds = left, -650, right, top
+        actor.view_bounds = left, y - 60, right, top
         charge.update(0)
         self.assertTrue(charge.active)

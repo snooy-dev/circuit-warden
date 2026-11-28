@@ -339,8 +339,12 @@ class PowerAssembly(Enemy):
     def _advance_bolt(self, elapsed, step):
         x, y = self.bolt
         layout = self.level.layout
-        left = layout.rooms[self.room][0]
-        right = layout.boss_gate[0]
+        left, _, right, _ = layout.rooms[self.room]
+        gate_left, _, gate_right, _ = layout.boss_gate
+        if gate_left <= left < gate_right:
+            left = gate_right
+        elif gate_left < right <= gate_right:
+            right = gate_left
         speed = self.facing * 430
         distance = min(right - 12, max(left + 12, x + speed * step)) - x
         if distance and self._charge_id != self.last_contact_charge:

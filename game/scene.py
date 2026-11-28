@@ -23,7 +23,7 @@ from .power_supply_map import PowerSupplyMap
 from .story_intro import PowerOpening
 from .teleport_link import DURATION, LinkArt, TeleportLink
 from .title import MENU_FONT, TitleScene
-from .training_map import WORLD_BOUNDS, TrainingMap
+from .training_map import REJOIN_ENCOUNTER, WORLD_BOUNDS, TrainingMap
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -94,13 +94,12 @@ class GameplayLevel(Level):
             self.layout = self.spawn(PowerSupplyMap(self.images))
             self.world_bounds = self.layout.bounds
             self.environment_sites = self.layout.charge_sites
-        else:
-            self.spawn(TrainingMap())
         clips = load_clips(self.images)
         if self.power_supply:
             kinds = dict.fromkeys(kind for kind, _, _ in self.layout.enemy_spawns)
             self._enemy_clips = {kind: load_enemy_clips(self.images, kind) for kind in kinds}
         else:
+            self.spawn(TrainingMap(self.images))
             self._enemy_clips = {'metal_dust': load_enemy_clips(self.images)}
         self._spawn_combatants(clips)
 
@@ -155,7 +154,10 @@ class GameplayLevel(Level):
                 if isinstance(enemy, PowerAssembly):
                     self.boss = enemy
         else:
-            self.enemies.append(self.spawn(Enemy(self._enemy_clips['metal_dust'])))
+            clips = self._enemy_clips['metal_dust']
+            position, x_limits = REJOIN_ENCOUNTER
+            self.enemies.extend((self.spawn(Enemy(clips)),
+                                 self.spawn(Enemy(clips, position=position, x_limits=x_limits))))
 
     def _show_motion_fx(self, name, position, facing):
         self.spawn(SpriteEffect(self.combat_clips[name], position, facing, 1))
@@ -476,6 +478,7 @@ class CharacterScene(LevelScene):
         self._pixel_size = None
         self._story_intro = story_intro
         self.opening = None
+        self.map_open = False
 
     def draw(self):
         if not self.level.power_supply or not self.engine.output_valid:
@@ -490,6 +493,8 @@ class CharacterScene(LevelScene):
             else:
                 layout = self.level.layout
                 hint = layout.interaction_hint(self.character) or layout.navigation_hint(self.character)
+        if self.map_open:
+            hint = self.level.layout.room_names[self.active_room] + '  /  GOLD PASSAGE  /  RED LOCKED  /  MINT DEVICE'
         self.power_hint.visible = hint is not None
         if hint is not None:
             self.power_hint.text = hint
@@ -532,6 +537,8 @@ class CharacterScene(LevelScene):
             if self.opening is not None:
                 self.opening.draw(self.transform)
             self._draw_room_mask()
+            if self.map_open:
+                self.level.layout.draw_map(self.transform, self.active_room, self.character)
         finally:
             self.camera_center, self.view_height = camera_center, view_height
             _sdl(pico.SDL_SetRenderTarget(pico.renderer, None))
@@ -595,7 +602,7 @@ class CharacterScene(LevelScene):
             if self.level.layout.reached_output:
                 name += b' | Output reached'
         if self.level.power_supply:
-            name += b' | W: power'
+            name += b' | W: interact | Tab: map'
         pico.SDL_SetWindowTitle(pico.window, name + b' | A/D | Space: jump | J: attack | Air S+J: downstrike | E: create charge | Shift: dash | LMB: charge / attack | RMB: nearest charge | R: restart | F6 / F11 | Esc')
 
     def handle_event(self, event):
@@ -614,6 +621,13 @@ class CharacterScene(LevelScene):
             if self.opening.skipped:
                 self._finish_opening()
             return
+        if self.level.power_supply:
+            if event.type in (pico.SDL_KEYDOWN, pico.SDL_KEYUP) and event.key == pico.SDLK_TAB:
+                self.map_open = event.type == pico.SDL_KEYDOWN
+                return
+            if event.type == pico.SDL_WINDOWEVENT and event.event in (pico.SDL_WINDOWEVENT_FOCUS_LOST,
+                                                                       pico.SDL_WINDOWEVENT_MINIMIZED):
+                self.map_open = False
         previous_player = self.character
         previous_player.view_bounds = self.transform.bounds
         if self.level.power_entry_effect is not None and (
@@ -623,6 +637,7 @@ class CharacterScene(LevelScene):
             self.level.finish_power_entry()
         super().handle_event(event)
         if self.character is not previous_player:
+            self.map_open = False
             self.active_room = None
             y = self.level.layout.start_camera_y if self.level.power_supply else 0
             self.camera_center = (self.character.x, y)
@@ -669,6 +684,7 @@ class CharacterScene(LevelScene):
             left, bottom, right, top = layout.rooms[room]
             cut = room != self.active_room
             self.active_room = room
+            layout.visited.add(room)
         width, height = transform.viewport[2:]
         half_width = min(self.view_height * width / height / 2, (right - left) / 2)
         low, high = left + half_width, right - half_width
@@ -699,7 +715,7 @@ def main():
     parser = argparse.ArgumentParser(description='Circuit Warden')
     parser.add_argument('--training', action='store_true', help='플랫폼 훈련장으로 시작')
     args = parser.parse_args()
-    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / E 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / R 전투 재시작 / F6 창 크기 / F11 전체화면 / Escape 종료', flush=True)
+    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / E 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / R 전투 재시작 / F6 창 크기 / F11 전체화면 / Escape 종료', flush=True)
     scene = CharacterScene() if args.training else TitleScene(
         lambda: CharacterScene(power_supply=True, story_intro=True),
         sizes=(DEFAULT_SIZE, ALTERNATE_SIZE),

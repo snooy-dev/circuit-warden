@@ -2,9 +2,8 @@
 
 import argparse
 import os
-from ctypes import byref
 from itertools import count
-from math import hypot, isclose
+from math import isclose
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,7 +11,6 @@ import pico2d.pico2d as pico
 
 from engine import Engine
 from game.character import SPEED
-from game.charge import CLICK_RADIUS
 from game.effects import SpriteEffect
 from game.enemy import CoolingFan, LeakingCapacitor
 from game.scene import DEFAULT_SIZE, CharacterScene
@@ -22,7 +20,7 @@ from tests.smoke.character_smoke import CharacterSmoke, push_key
 class PowerSupplySmoke(CharacterScene):
     capture = CharacterSmoke.capture
 
-    def __init__(self, output_dir, *, encounters_only=False, boss_only=False):
+    def __init__(self, output_dir, *, encounters_only=False, boss_only=False, ground_first=False, capacitor=False):
         super().__init__(power_supply=True)
         self.output_dir = output_dir
         self.elapsed = self.next_step = 0
@@ -31,10 +29,16 @@ class PowerSupplySmoke(CharacterScene):
         self.passed = False
         self.encounters_only = encounters_only
         self.boss_only = boss_only
+        self.ground_first = ground_first
+        self.capacitor = capacitor
 
     def enter(self, engine):
         super().enter(engine)
-        if self.boss_only:
+        if self.capacitor:
+            self.scenario = self.check_capacitor()
+        elif self.ground_first:
+            self.scenario = self.explore_east()
+        elif self.boss_only:
             self.scenario = self.check_boss_only()
         else:
             self.scenario = self.check_monsters() if self.encounters_only else self.exercise()
@@ -90,8 +94,17 @@ class PowerSupplySmoke(CharacterScene):
         if jump:
             yield from self.wait_until(lambda: not self.character.grounded, expected='이륙')
         if distance > .05:
-            yield from self.wait_until(lambda: direction * (self.feet[0] - x) >= -.05,
-                                       expected=x, timeout=max(3, distance / SPEED + 1))
+            deadline = self.elapsed + distance / SPEED + 8
+            next_hit = 0
+            while direction * (self.feet[0] - x) < -.05:
+                assert self.elapsed < deadline and self.character.hp, (x, self.feet, self.active_room)
+                if not jump and self.elapsed >= next_hit and any(
+                        enemy.hp and abs(enemy.x-self.character.x) < 150
+                        and abs(enemy.y-self.character.y) < 90 for enemy in self.level.enemies):
+                    push_key(pico.SDLK_j)
+                    push_key(pico.SDLK_j, pico.SDL_KEYUP)
+                    next_hit = self.elapsed + .36
+                yield 0
             push_key(key, pico.SDL_KEYUP)
         if jump:
             yield from self.wait_until(lambda: self.character.grounded, expected='점프 후 착지')
@@ -122,205 +135,6 @@ class PowerSupplySmoke(CharacterScene):
         self.screenshot = name
         yield 0
 
-    def blocked_input(self, key):
-        before = self.active_room
-        push_key(key)
-        yield .45
-        stop = self.feet
-        yield .3
-        push_key(key, pico.SDL_KEYUP)
-        yield 0
-        assert self.active_room == before and self.feet == stop, (before, stop, self.feet)
-        assert not self.layout.reached_output
-
-    def click_charge(self, map_x, map_y, *, blocked_by_room=None):
-        actor = self.character
-        x, y = self.layout._point(map_x, map_y)
-        charge = min(self.level.charges, key=lambda item: (
-            (item.position[0] - x) ** 2 + (item.position[1] - y) ** 2))
-        assert charge.in_range(actor.center) and actor.can_place_center(charge.position), (map_x, map_y, self.feet)
-        if blocked_by_room:
-            assert self.active_room != blocked_by_room == self.layout.room_at(charge.position)
-            assert self.layout.blocks_teleport(actor, *charge.position)
-            assert not charge.active and not actor.can_teleport(charge.position)
-            assert not charge.render_items()
-        else:
-            assert charge.active and actor.can_teleport(charge.position), (map_x, map_y, self.feet)
-        output_x, output_y = self.transform.point(*charge.position)
-        window_w, window_h = self.engine.window_size
-        output_w, output_h = self.engine.output_size
-        click = pico.SDL_Event()
-        click.type = pico.SDL_MOUSEBUTTONDOWN
-        click.button.button = pico.SDL_BUTTON_LEFT
-        click.button.x = min(max(round(output_x * window_w / output_w), 0), window_w - 1)
-        click.button.y = min(max(round(output_y * window_h / output_h), 0), window_h - 1)
-        click_point = self.transform.inverse(*self.engine.window_to_output(click.button.x, click.button.y))
-        assert hypot(click_point[0] - charge.position[0], click_point[1] - charge.position[1]) <= CLICK_RADIUS
-        before = self.feet
-        assert pico.SDL_PushEvent(byref(click)) == 1
-        if blocked_by_room:
-            yield .2
-            assert not charge.spent and self.feet == before, (blocked_by_room, before, self.feet)
-        else:
-            yield from self.wait_until(lambda: charge.spent, expected=('전하 이동', map_x, map_y))
-            assert isclose(actor.x, charge.position[0], abs_tol=.01)
-
-    def check_intake(self):
-        actor = self.character
-        assert self.active_room == 'intake'
-        assert all(enemy.room != self.active_room for enemy in self.level.enemies)
-        assert actor.collision_position == self.layout.player_start and actor.grounded
-        assert not self.layout.power_restored and not self.layout.reached_output
-        yield from self.wait_until(lambda: actor.spawn_opacity == 1, expected='낙뢰 등장 종료')
-        assert self.level.power_entry_effect is None
-        yield from self.shot('intake')
-
-    def common_route(self):
-        yield from self.walk((1650, 2096))
-        self.expect_room('central-distribution')
-        yield from self.shot('central-fork-hint')
-        assert self.power_hint.visible and self.power_hint.text == 'DROP TO COOLING  /  JUMP RIGHT FROM THE EDGE'
-        yield from self.tap(pico.SDLK_w)
-        assert not self.layout.power_restored
-
-    def air_dash(self, direction):
-        actor = self.character
-        key = pico.SDLK_d if direction > 0 else pico.SDLK_a
-        push_key(key)
-        push_key(pico.SDLK_SPACE)
-        yield from self.wait_until(lambda: actor.jump_phase == 'rise', expected='공중 회피 점프')
-        yield .29
-        assert not actor.grounded and actor.facing == direction
-        yield from self.tap(pico.SDLK_LSHIFT)
-        yield from self.wait_until(lambda: actor.state == 'dash', expected='공중 대시')
-        yield from self.wait_until(lambda: actor.state != 'dash', expected='공중 대시 종료')
-        yield from self.wait_until(lambda: actor.grounded, expected='공중 회피 착지')
-        push_key(key, pico.SDL_KEYUP)
-        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
-        yield 0
-
-    def lower_route(self):
-        yield from self.walk((1800, 2216), (1944, 2336), (1660, 2816))
-        self.expect_room('coolant-sump')
-        yield from self.walk((1158, 2816))
-        self.expect_room('thermal-bank')
-        yield from self.shot('thermal-bank')
-        health = self.character.hp
-        yield from self.jump((1048, 2696))
-        yield from self.walk((916, 2696))
-        yield from self.air_dash(-1)
-        yield from self.walk((306, 2816))
-        assert self.character.hp == health
-        self.expect_room('cooling-chimney')
-        yield from self.jump((207, 2680), (303, 2568), (207, 2440), (303, 2332))
-        yield from self.walk((264, 2332))
-        yield from self.jump((164, 2196), (270, 2104), (184, 1960), (268, 1848), (180, 1720))
-        yield from self.shot('cooling-chimney')
-        yield from self.walk((143, 1720))
-        yield from self.jump((72, 1608), (159, 1488))
-        yield from self.walk((223, 1488))
-        yield from self.jump((306, 1376))
-        yield from self.walk((760, 1376))
-        self.expect_room('filter-gallery')
-        yield from self.air_dash(1)
-        yield from self.walk((1630, 1376))
-        assert self.rooms == ['intake', 'central-distribution', 'coolant-sump', 'thermal-bank',
-                              'cooling-chimney', 'filter-gallery', 'relay-tower'], self.rooms
-
-    def upper_route(self):
-        yield from self.walk((1718, 2096))
-        yield from self.jump((1900, 2096))
-        yield from self.jump((2050, 1976), (2220, 1856))
-        yield from self.walk((2330, 1856))
-        yield from self.jump((2440, 1736))
-        yield from self.walk((3120, 2096))
-        self.expect_room('capacitor-reservoir')
-        yield from self.click_charge(3304, 1904)
-        yield from self.land_at(1976)
-        yield from self.climb_to_diagnostics()
-        yield from self.shot('diagnostic-loft')
-
-        yield from self.walk((3376, 1376))
-        assert self.layout.interaction_hint(self.character) == 'W  RELEASE HATCH'
-        yield from self.tap(pico.SDLK_w)
-        assert self.layout.hatch_released and not self.layout.power_restored
-        yield from self.walk((3196, 1976))
-        self.expect_room('capacitor-reservoir')
-        yield from self.climb_to_diagnostics()
-        yield from self.walk((3286, 1376))
-        yield from self.jump((3098, 1376))
-        yield from self.walk((2810, 1376))
-        assert self.rooms == [
-            'intake', 'central-distribution', 'capacitor-reservoir', 'diagnostic-loft',
-            'capacitor-reservoir', 'diagnostic-loft', 'relay-tower'
-        ], self.rooms
-
-    def climb_to_diagnostics(self):
-        yield from self.walk((3410, 1976))
-        yield from self.click_charge(3544, 1788)
-        yield from self.land_at(1856)
-        yield from self.walk((3650, 1856))
-        yield from self.jump((3732, 1736))
-        yield from self.walk((3870, 1736))
-        yield from self.jump((3970, 1616))
-        yield from self.jump((3880, 1496))
-        yield from self.walk((3756, 1496))
-        yield from self.jump((3638, 1376))
-        self.expect_room('diagnostic-loft')
-
-    def relay_to_gallery(self):
-        yield from self.walk((2265, 1376))
-        yield from self.jump((2175, 1256))
-        yield from self.walk((2014, 1256))
-        yield from self.jump((1925, 1136))
-        yield from self.walk((1802, 1136))
-        yield from self.jump((1711, 1016))
-        yield from self.walk((1658, 1016))
-
-    def check_unpowered_gate(self):
-        yield from self.walk((2810, 1376))
-        yield from self.click_charge(2912, 1310, blocked_by_room='diagnostic-loft')
-        yield from self.relay_to_gallery()
-        yield from self.blocked_input(pico.SDLK_a)
-        self.expect_room('relay-tower')
-        assert isclose(self.feet[0], 1592, abs_tol=.01) and self.feet[1] == 1016, self.feet
-        yield from self.shot('locked-arena-access')
-        yield from self.walk((2240, 1376))
-
-    def check_shortcut(self):
-        start = len(self.rooms)
-        yield from self.walk((2640, 1616))
-        self.expect_room('central-distribution')
-        yield from self.walk((2450, 1736), (2260, 1856), (2050, 1976), (2212, 2096))
-        yield from self.jump((2126, 1976), (2220, 1856))
-        yield from self.walk((2330, 1856))
-        yield from self.jump((2428, 1736))
-        yield from self.walk((2552, 1736))
-        yield from self.jump((2650, 1616), (2580, 1496), (2708, 1376))
-        self.expect_room('relay-tower')
-        yield from self.walk((2678, 1376))
-        yield from self.jump((2518, 1376))
-        assert self.rooms[start:] == ['central-distribution', 'relay-tower'], self.rooms
-
-    def reach_output(self):
-        yield from self.relay_to_gallery()
-        yield from self.walk((1228, 1016))
-        self.expect_room('filter-gallery')
-        yield from self.jump((1144, 896))
-        yield from self.walk((940, 896))
-        yield from self.jump((872, 776))
-        yield from self.jump((993, 656))
-        self.expect_room('load-test-chamber')
-        assert not self.layout.reached_output
-        yield from self.shot('arena-entry')
-        yield from self.fight_boss()
-        assert self.layout.boss_defeated
-        yield from self.walk((2200, 656))
-        self.expect_room('load-test-chamber')
-        assert not self.layout.reached_output
-        yield from self.walk((self.layout.output[0] + self.layout.half_width, 656))
-        self.expect_room('output-terminal')
-
     def fight_boss(self):
         boss, actor = self.level.boss, self.character
         direction = 0
@@ -344,7 +158,7 @@ class PowerSupplySmoke(CharacterScene):
             move = toward if abs(gap) > 122 else -toward if abs(gap) < 99 else 0
             danger = boss.state in ('jump_windup', 'leap', 'slam') and abs(actor.x - boss.landing) < 180
             if danger:
-                can_go_right = boss.landing + 180 < self.layout.boss_gate[0] - 24
+                can_go_right = boss.landing + 180 < self.layout.rooms['load-test-chamber'][2] - 24
                 move = 1 if actor.x > boss.landing and can_go_right else -1
             if direction != move:
                 if direction:
@@ -378,30 +192,14 @@ class PowerSupplySmoke(CharacterScene):
 
     def check_boss_only(self):
         self.level.finish_power_entry()
-        self.character.x, self.character.y = self.layout._point(2180, 1376)
+        self.character.x, self.character.y = self.layout.stations['relay'][1]
+        self.character.y -= 41.5
         yield from self.tap(pico.SDLK_w)
-        self.character.x, self.character.y = self.layout._point(2256, 656)
+        self.character.x, self.character.y = self.layout._point(2440, 632)
         yield 0
-        yield from self.blocked_input(pico.SDLK_d)
-        assert isclose(self.feet[0], 2296, abs_tol=.01), self.feet
-        yield from self.shot('boss-closed-gate')
-        self.character.x, self.character.y = self.layout._point(993, 656)
-        yield 0
-        self.expect_room('load-test-chamber')
         yield from self.fight_boss()
-        assert self.layout.power_restored and self.layout.boss_defeated
-        yield from self.walk((3504, 656))
+        yield from self.walk((360, 632))
         assert self.layout.reached_output
-        yield from self.shot('boss-output')
-        assert self.power_hint.visible and self.power_hint.text == 'OUTPUT REACHED  /  R RESTART'
-        self.character.hp = 0
-        yield from self.shot('warden-down')
-        assert self.power_hint.visible and self.power_hint.text == 'WARDEN DOWN  /  R RESTART'
-        yield from self.tap(pico.SDLK_r)
-        assert self.level.boss.hp == self.level.boss.MAX_HP and not self.layout.boss_defeated
-        yield 0
-        assert not self.power_hint.visible and self.character.hp == self.character.MAX_HP
-        print('PASS: closed gate, three boss attacks, sword defeat, output, reset', flush=True)
 
     def check_monsters(self):
         actor = self.character
@@ -415,8 +213,8 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.shot('metal-dust-hit')
 
         fan = next(enemy for enemy in self.level.enemies if isinstance(enemy, CoolingFan)
-                   and enemy.room == 'capacitor-reservoir')
-        actor.x, actor.y = self.layout._point(4004, 1616)
+                   and enemy.room == 'rift')
+        actor.x, actor.y = self.layout._point(1880, 1240)
         yield from self.wait_until(lambda: fan.state == 'windup', expected='팬 예고')
         yield from self.shot('cooling-fan-windup')
         start = fan.x
@@ -442,47 +240,178 @@ class PowerSupplySmoke(CharacterScene):
         assert all(enemy.hp == enemy.MAX_HP for enemy in self.level.enemies)
         print('몬스터 SDL: 검 적중, 팬 예고·비행, 콘덴서 예고·방전 피해, R 초기화', flush=True)
 
-    def exercise(self):
-        for route in (self.lower_route, self.upper_route):
-            yield from self.check_intake()
-            self.rooms[:] = ['intake']
-            start = self.elapsed
-            actor = self.character
-            closed = self.layout.closed_shutters
-            yield from self.common_route()
-            yield from route()
-            self.expect_room('relay-tower')
-            assert not self.layout.power_restored and not self.layout.reached_output
-            yield from self.check_unpowered_gate()
-            yield from self.walk((self.layout.relay[0] + self.layout.half_width, 1376))
-            assert self.layout.interaction_hint(actor) == 'W  RESTORE POWER'
-            yield from self.tap(pico.SDLK_w)
-            assert self.layout.power_restored and self.layout.closed_shutters != closed
-            assert not self.layout.reached_output and self.layout.interaction_hint(actor) is None
-            yield from self.shot(f'{route.__name__}-relay')
-            assert self.power_hint.visible and self.power_hint.text == 'LEFT AND UP TO LOAD TEST'
-            if route == self.lower_route:
-                yield from self.check_shortcut()
-            yield from self.reach_output()
-            assert self.rooms[-3:] == ['filter-gallery', 'load-test-chamber', 'output-terminal'], self.rooms
-            assert self.layout.reached_output and actor.hp > 0
-            yield 0
-            assert self.power_hint.visible and self.power_hint.text == 'OUTPUT REACHED  /  R RESTART'
-            assert all(enemy.level is self.level for enemy in self.level.enemies if enemy is not self.level.boss)
-            yield from self.shot(f'{route.__name__}-output')
-            print(f'{route.__name__} ({self.elapsed - start:.2f}s SDL): {" -> ".join(self.rooms)}',
-                  flush=True)
-            yield from self.tap(pico.SDLK_r)
-            assert self.character is not actor and self.character.hp == actor.MAX_HP
-            assert self.layout.closed_shutters == closed
-            assert self.active_room == 'intake'
-            assert self.character.collision_position == self.layout.player_start
-            assert not self.layout.power_restored and not self.layout.reached_output
-            assert not self.layout.hatch_released
-            yield 0
-            assert not self.power_hint.visible
-        yield from self.check_monsters()
+    def enter_lower_duct(self):
+        self.level.finish_power_entry()
+        yield from self.walk((884,1352))
+        assert 'MISSING' in self.layout.interaction_hint(self.character)
+        yield from self.shot('unpowered-contact')
+        yield from self.walk((1540,1352))
+        yield from self.move_to(1770)
+        yield .8
+        yield from self.move_to(1470)
+        yield 1
 
+    def exercise(self):
+        actor = self.character
+        yield from self.enter_lower_duct()
+        yield from self.walk((1150,2072))
+        self.expect_room('archive')
+        yield from self.move_to(850)
+        yield .9
+        yield from self.move_to(590)
+        yield 1.1
+        yield from self.walk((475,2582))
+        yield from self.walk((552,2582))
+        yield from self.tap(pico.SDLK_w)
+        assert self.layout.induction and actor.induction_jump
+        yield from self.shot('winding-core')
+        yield from self.move_to(220)
+        yield .9
+        yield from self.move_to(62)
+        yield .8
+        yield from self.walk((220,2792))
+        yield from self.tap(pico.SDLK_w)
+        self.expect_room('archive')
+        assert self.feet==(270,1960)
+        yield from self.tap(pico.SDLK_w)
+        self.expect_room('spindle')
+        yield from self.walk((1860,2792),(2780,2792),(3940,2792))
+        yield from self.ground_bus()
+        yield from self.walk((220,2792))
+        yield from self.tap(pico.SDLK_w)
+        yield from self.walk((656,2072))
+        push_key(pico.SDLK_d)
+        push_key(pico.SDLK_SPACE)
+        yield .40
+        push_key(pico.SDLK_SPACE,pico.SDL_KEYUP)
+        yield 0
+        push_key(pico.SDLK_SPACE)
+        yield .13
+        assert actor.induction_spent
+        push_key(pico.SDLK_LSHIFT)
+        yield .49
+        push_key(pico.SDLK_LSHIFT,pico.SDL_KEYUP)
+        push_key(pico.SDLK_SPACE,pico.SDL_KEYUP)
+        yield from self.wait_until(lambda:self.feet[0]>=1030,expected='절연 단층 횡단')
+        push_key(pico.SDLK_d,pico.SDL_KEYUP)
+        yield from self.land_at(2072)
+        yield from self.walk((1440,2072),(1690,2072))
+        yield from self.jump((1744,1948))
+        yield from self.walk((1925,1948))
+        yield from self.jump((1990,1830))
+        yield from self.walk((1970,1830))
+        yield from self.jump((1900,1712))
+        yield from self.walk((1760,1712))
+        yield from self.jump((1690,1594))
+        yield from self.walk((1700,1594))
+        yield from self.jump((1770,1476))
+        yield from self.walk((1932,1476))
+        yield from self.jump((2010,1360))
+        yield from self.move_to(1880,jump=True)
+        yield from self.land_at(1240)
+        yield from self.walk((1570,1352),(884,1352))
+        yield from self.tap(pico.SDLK_w)
+        self.expect_room('breaker')
+        push_key(pico.SDLK_TAB)
+        yield from self.shot('explored-map')
+        push_key(pico.SDLK_TAB,pico.SDL_KEYUP)
+        yield from self.walk((2480,632))
+        yield from self.fight_boss()
+        yield from self.walk((360,632))
+        assert self.layout.reached_output and self.layout.boss_defeated
+        yield from self.shot('output')
+        yield from self.tap(pico.SDLK_r)
+        assert not self.layout.induction and not self.layout.power_restored and not self.layout.reached_output
+        print('PASS: cold contact, core, reciprocal winding, grounding, rift ascent, roof, boss, output, reset',flush=True)
+
+
+    def ground_bus(self):
+        yield from self.walk((3996,2792))
+        yield from self.jump((4080,2670))
+        yield from self.walk((4198,2670))
+        yield from self.jump((4336,2584))
+        yield from self.walk((4480,2584))
+        yield from self.jump((4626,2674))
+        yield from self.walk((4890,2792))
+        yield from self.walk((6078,2792))
+        yield from self.tap(pico.SDLK_w)
+        assert self.layout.power_restored
+        yield from self.shot('earth-lug')
+
+    def ascend(self, center, floor):
+        # 좌우에 번갈아 체결한 지지대를 밟아 윗기판의 슬롯으로 나온다.
+        yield from self.walk((center + 55, floor))
+        for step in range(1, 6):
+            x = center - 62 if step % 2 else center + 92
+            yield from self.jump((x, floor - 120*step))
+        yield from self.jump((center - 177, floor-720))
+
+    def explore_east(self):
+        yield from self.enter_lower_duct()
+        yield from self.move_to(2000)
+        yield 1.2
+        yield from self.walk((2780,2792), (3940,2792))
+        yield from self.ground_bus()
+        assert not self.layout.induction
+        yield from self.ascend(5540,2792)
+        self.expect_room('kiln')
+        yield from self.clear_slot(5540)
+        yield from self.walk((5820,2072))
+        yield from self.ascend(6032,2072)
+        self.expect_room('balcony')
+        yield from self.clear_slot(6032)
+        yield from self.move_to(7270)
+        yield 1.4
+        yield from self.walk((6522,2072))
+        self.expect_room('pocket')
+        yield from self.tap(pico.SDLK_w)
+        assert self.layout.hatch_released and not self.layout.induction
+        yield from self.walk((6280,2072))
+        self.expect_room('kiln')
+        yield from self.shot('cable-retainer-return')
+        print('PASS: earth first, two PCB slots, harness drop, release from far side, return', flush=True)
+
+    def clear_slot(self, center):
+        yield from self.move_to(center - 143)
+        push_key(pico.SDLK_d)
+        push_key(pico.SDLK_SPACE)
+        yield .32
+        push_key(pico.SDLK_LSHIFT)
+        yield .5
+        push_key(pico.SDLK_LSHIFT, pico.SDL_KEYUP)
+        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
+        yield from self.wait_until(lambda: self.feet[0] >= center + 160, expected='기판 슬롯 횡단')
+        push_key(pico.SDLK_d, pico.SDL_KEYUP)
+        yield 0
+
+    def check_capacitor(self):
+        # 독립 시나리오는 권선을 얻은 뒤 2차측 필터의 마지막 지지대에서 시작한다.
+        self.level.finish_power_entry()
+        actor = self.character
+        actor.x, actor.y = self.layout._point(5574, 872)
+        self.layout.induction = actor.induction_jump = True
+        yield .12
+        yield from self.land_at(872)
+        push_key(pico.SDLK_SPACE)
+        yield .33
+        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
+        yield 0
+        push_key(pico.SDLK_SPACE)
+        push_key(pico.SDLK_d)
+        yield from self.wait_until(lambda: self.feet[0] >= 5624, expected='피드백 기판 우측 단면')
+        push_key(pico.SDLK_d, pico.SDL_KEYUP)
+        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
+        yield from self.land_at(632)
+        self.expect_room('porcelain')
+        yield from self.jump((5546,516))
+        yield from self.jump((5650,408))
+        yield from self.walk((5784,408))
+        yield from self.jump((5902,304))
+        yield from self.walk((5960,304))
+        yield from self.tap(pico.SDLK_w)
+        assert self.layout.buffer_cell
+        yield from self.shot('feedback-capacitor')
+        print('PASS: additional jump through isolation slot, three ledges, optional filter capacitor', flush=True)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -491,10 +420,13 @@ def main():
     scenario = parser.add_mutually_exclusive_group()
     scenario.add_argument('--encounters-only', action='store_true', help='일반 몬스터 전투만 검사')
     scenario.add_argument('--boss-only', action='store_true', help='보스부터 출력까지 검사')
+    scenario.add_argument('--ground-first', action='store_true', help='접지부터 진행해 동쪽 해치를 반대쪽에서 연다')
+    scenario.add_argument('--capacitor', action='store_true', help='추가 점프로 피드백 기판의 선택 보상을 얻는다')
     args = parser.parse_args()
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
-    scene = PowerSupplySmoke(args.output_dir, encounters_only=args.encounters_only, boss_only=args.boss_only)
+    scene = PowerSupplySmoke(args.output_dir, encounters_only=args.encounters_only, boss_only=args.boss_only,
+                             ground_first=args.ground_first, capacitor=args.capacitor)
     engine = Engine(*DEFAULT_SIZE)
     if args.visible:
         engine.run(scene)

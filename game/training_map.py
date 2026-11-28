@@ -1,6 +1,12 @@
-"""전투 훈련장 지형과 표시."""
+"""팬 제어 기판의 이동 경로와 환경 배치."""
 
-from game_framework import Collider, GameObject, RenderItem, draw_rect
+import json
+from pathlib import Path
+
+import pico2d.pico2d as pico
+
+from engine.rendering.drawing import _sdl
+from game_framework import Collider, GameObject, RenderItem, draw_image
 
 from .character import GROUND_Y
 
@@ -9,15 +15,11 @@ WORLD_BOUNDS = (-1920, -360, 1920, 360)
 LEFT, BOTTOM, RIGHT, TOP = WORLD_BOUNDS
 GROUND = (LEFT, BOTTOM, RIGHT, GROUND_Y)
 WALLS = ((LEFT, GROUND_Y, LEFT + 32, TOP), (RIGHT - 32, GROUND_Y, RIGHT, TOP))
-LOW_WALL = (940, GROUND_Y, 972, -124)
-PLATFORMS = (
-    (-1480, -76, -1200, -60),
-    (-1120, 6, -880, 22),
-    (-760, -76, -500, -60),
-    (460, -76, 720, -60),
-    (800, 6, 1040, 22),
-    (1140, -76, 1430, -60),
-)
+TRAINING_ART = Path(__file__).resolve().parents[1] / 'assets/levels/calibration'
+_layout = json.loads((TRAINING_ART / 'layout.json').read_text(encoding='utf-8-sig'))
+LOW_WALL = tuple(_layout['low_wall'])
+PLATFORMS = tuple(map(tuple, _layout['platforms']))
+REJOIN_ENCOUNTER = tuple(map(tuple, _layout['dust_lane']))
 
 
 class TrainingMap(GameObject):
@@ -26,19 +28,15 @@ class TrainingMap(GameObject):
                    for bounds in (*WALLS, LOW_WALL)),
                  *(Collider(bounds, 'terrain', blocks={'player'}) for bounds in PLATFORMS))
 
-    def render_items(self):
-        return (RenderItem(self._draw, draw_order=-2),)
+    def __init__(self, images=None):
+        super().__init__()
+        self.art = ()
+        if images is not None:
+            image = images.load(TRAINING_ART / 'bench.png')._borrow()
+            _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
+            def draw(transform, opacity):
+                draw_image(image, transform, WORLD_BOUNDS, opacity)
+            self.art = (RenderItem(draw, draw_order=-3, bounds=WORLD_BOUNDS),)
 
-    def _draw(self, transform, opacity):
-        draw_rect(transform, GROUND, (55, 62, 77), opacity)
-        draw_rect(transform, (LEFT, GROUND_Y - 6, RIGHT, GROUND_Y), (99, 110, 131), opacity)
-        for x in range(LEFT + 80, RIGHT, 160):
-            draw_rect(transform, (x, GROUND_Y - 35, x + 3, GROUND_Y - 6),
-                      (75, 84, 103), opacity)
-        for bounds in (*WALLS, LOW_WALL):
-            draw_rect(transform, bounds, (75, 84, 103), opacity)
-        left, _, right, top = LOW_WALL
-        draw_rect(transform, (left, top - 4, right, top), (126, 109, 85), opacity)
-        for left, bottom, right, top in PLATFORMS:
-            draw_rect(transform, (left, bottom, right, top), (75, 84, 103), opacity)
-            draw_rect(transform, (left, top - 4, right, top), (118, 133, 155), opacity)
+    def render_items(self):
+        return self.art

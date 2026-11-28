@@ -40,7 +40,7 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         self.assertEqual(sum(isinstance(enemy, LeakingCapacitor) for enemy in enemies), 2)
         self.assertIsInstance(level.boss, PowerAssembly)
         self.assertNotIn(None, {enemy.room for enemy in enemies})
-        self.assertFalse({'intake', 'relay-tower', 'output-terminal'} & {enemy.room for enemy in enemies})
+        self.assertFalse({'intake', 'earth', 'output-terminal'} & {enemy.room for enemy in enemies})
         terrain = tuple(c.bounds for c in layout.terrain) + tuple(b for _, b in layout.devices)
         for enemy in enemies:
             with self.subTest(room=enemy.room, position=enemy.collision_position):

@@ -9,7 +9,7 @@ from game.character import ATTACK_REACH, BODY_HEIGHT, GROUND_Y, HURT_SECONDS
 from game import enemy as enemy_rules
 from game.effects import SpriteEffect
 from game.scene import GameplayLevel
-from game.training_map import LOW_WALL
+from game.training_map import LOW_WALL, REJOIN_ENCOUNTER
 from game_framework import Collider, GameObject, ImageRef, SpriteClip, SpriteFrame
 from game_framework.collision import overlaps
 
@@ -486,6 +486,7 @@ class EnemyChargeTests(CombatFixture):
             self.actor.take_hit()
         self.assertEqual(self.actor.hp, 0)
         stopped = self.actor.x
+        encounter = self.level.enemies[1]
         self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
         self.level.update(3)
         self.assertEqual((self.enemy.state, self.actor.x, self.actor.pressed), ('idle', stopped, set()))
@@ -496,7 +497,10 @@ class EnemyChargeTests(CombatFixture):
         self.assertEqual((player.hp, player.x, enemy.hp, enemy.x), (5, 0, 3, 220))
         self.assertIsNone(self.actor.level)
         self.assertIsNone(self.enemy.level)
-        self.assertEqual(len(self.level.objects), 8)
+        self.assertIsNone(encounter.level)
+        respawned = self.level.enemies[1]
+        self.assertEqual((respawned.collision_position, respawned.x_limits), REJOIN_ENCOUNTER)
+        self.assertEqual(len(self.level.objects), 9)
         self.assertIs(enemy.clips, self.enemy.clips)
         self.assertIs(enemy.animation.clip, enemy.clips['idle'])
         self.assertEqual(enemy.animation.elapsed, 0)

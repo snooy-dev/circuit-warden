@@ -1,319 +1,2658 @@
 {
   "schema": "generate2dmap.map_bundle.v2",
-  "id": "power-supply",
-  "name": "Power Supply",
-  "world": {"width": 4320, "height": 2880, "unit": "px"},
+  "id": "fracture",
+  "name": "ATX Power Supply",
+  "world": {
+    "width": 7680,
+    "height": 2880,
+    "unit": "px"
+  },
   "camera": {
-    "bounds": [0, 0, 4320, 2880],
+    "bounds": [
+      0,
+      0,
+      7680,
+      2880
+    ],
     "rooms": [
-      {"id": "intake", "rect": [480, 1440, 960, 720]},
-      {"id": "central-distribution", "rect": [1440, 1400, 1440, 720]},
-      {"id": "coolant-sump", "rect": [1440, 2120, 1440, 760]},
-      {"id": "thermal-bank", "rect": [480, 2160, 960, 720]},
-      {"id": "cooling-chimney", "rect": [0, 720, 480, 2160]},
-      {"id": "filter-gallery", "rect": [480, 680, 960, 760]},
-      {"id": "capacitor-reservoir", "rect": [2880, 1400, 1440, 760]},
-      {"id": "diagnostic-loft", "rect": [2880, 720, 1440, 680]},
-      {"id": "relay-tower", "rect": [1440, 720, 1440, 680]},
-      {"id": "load-test-chamber", "rect": [480, 0, 1860, 680]},
-      {"id": "output-terminal", "rect": [2340, 0, 1500, 720]}
+      {
+        "id": "output-terminal",
+        "name": "DC OUTPUT SOCKETS",
+        "rect": [
+          0,
+          0,
+          1280,
+          720
+        ],
+        "art": "output"
+      },
+      {
+        "id": "load-test-chamber",
+        "name": "RECTIFIER HEATSINK",
+        "rect": [
+          1280,
+          0,
+          1280,
+          720
+        ],
+        "art": "heatsink"
+      },
+      {
+        "id": "breaker",
+        "name": "OUTPUT FILTER",
+        "rect": [
+          2560,
+          0,
+          1280,
+          720
+        ],
+        "art": "filter-bank"
+      },
+      {
+        "id": "crown",
+        "name": "TRANSFORMER SECONDARY",
+        "rect": [
+          3840,
+          0,
+          1280,
+          720
+        ],
+        "art": "transformer"
+      },
+      {
+        "id": "porcelain",
+        "name": "FEEDBACK DAUGHTERBOARD",
+        "rect": [
+          5120,
+          0,
+          1280,
+          720
+        ],
+        "art": "isolation"
+      },
+      {
+        "id": "intake",
+        "name": "FAN INTAKE",
+        "rect": [
+          0,
+          720,
+          1280,
+          720
+        ],
+        "art": "inlet"
+      },
+      {
+        "id": "rift",
+        "name": "CHASSIS AIR DUCT",
+        "rect": [
+          1280,
+          720,
+          1280,
+          1440
+        ],
+        "art": "inlet"
+      },
+      {
+        "id": "gauge",
+        "name": "EMI FILTER",
+        "rect": [
+          2560,
+          720,
+          1280,
+          720
+        ],
+        "art": "emi"
+      },
+      {
+        "id": "core",
+        "name": "MAIN TRANSFORMER",
+        "rect": [
+          3840,
+          720,
+          1280,
+          1440
+        ],
+        "art": "transformer"
+      },
+      {
+        "id": "balcony",
+        "name": "SECONDARY FILTER",
+        "rect": [
+          5120,
+          720,
+          1280,
+          720
+        ],
+        "art": "filter-bank"
+      },
+      {
+        "id": "needle",
+        "name": "HARNESS GUIDE",
+        "rect": [
+          6400,
+          720,
+          1280,
+          720
+        ],
+        "art": "harness"
+      },
+      {
+        "id": "archive",
+        "name": "ISOLATION SLOT",
+        "rect": [
+          0,
+          1440,
+          1280,
+          720
+        ],
+        "art": "isolation"
+      },
+      {
+        "id": "ring",
+        "name": "PFC CHOKE",
+        "rect": [
+          2560,
+          1440,
+          1280,
+          720
+        ],
+        "art": "pfc"
+      },
+      {
+        "id": "kiln",
+        "name": "SWITCHING HEATSINK",
+        "rect": [
+          5120,
+          1440,
+          1280,
+          720
+        ],
+        "art": "heatsink"
+      },
+      {
+        "id": "pocket",
+        "name": "CABLE RETAINER",
+        "rect": [
+          6400,
+          1440,
+          1280,
+          720
+        ],
+        "art": "harness"
+      },
+      {
+        "id": "spindle",
+        "name": "AUXILIARY WINDING",
+        "rect": [
+          0,
+          2160,
+          1280,
+          720
+        ],
+        "art": "pfc"
+      },
+      {
+        "id": "catch",
+        "name": "INPUT CAPACITOR",
+        "rect": [
+          1280,
+          2160,
+          1280,
+          720
+        ],
+        "art": "bulk"
+      },
+      {
+        "id": "braid",
+        "name": "SOLDER SIDE",
+        "rect": [
+          2560,
+          2160,
+          1280,
+          720
+        ],
+        "art": "solder"
+      },
+      {
+        "id": "sump",
+        "name": "DC BUSBAR",
+        "rect": [
+          3840,
+          2160,
+          1280,
+          720
+        ],
+        "art": "solder"
+      },
+      {
+        "id": "earth",
+        "name": "CHASSIS EARTH",
+        "rect": [
+          5120,
+          2160,
+          1280,
+          720
+        ],
+        "art": "earth"
+      }
     ]
   },
   "layers": [
-    {"name": "far", "kind": "image", "image": "vertical/overview.png", "art_source": "host_image", "rotor": {"prop": "fan-rotor", "rect": [590, 1560, 460, 460], "diameter_px": 430, "degrees_per_second": 72}, "ceilings": [[480, 0], [0, 688]], "sha256": "a9fbfad43fff24455f896f0dfe228b38442f3de3b7fd65ff5b0db69434aee416"},
-    {"name": "rear", "kind": "objects"},
-    {"name": "structure", "kind": "objects"},
-    {"name": "front", "kind": "objects"}
+    {
+      "name": "chassis",
+      "kind": "objects",
+      "rotor": {
+        "prop": "rotor",
+        "rect": [
+          104,
+          952,
+          376,
+          376
+        ],
+        "diameter_px": 306,
+        "degrees_per_second": 72
+      }
+    }
   ],
   "props": {
-    "circuit-bridge": {"image": "service-circuit/circuit-bridge.png", "art_source": "host_image", "sha256": "e690d8f8a5a75e4cb83dbe5dbb30aba0632cb00edc8af9ca7098ef97dbf43965"},
-    "circuit-hatch": {"image": "service-circuit/circuit-hatch.png", "art_source": "host_image", "sha256": "bb73181f4239e939e3718db8de906ff0a5f02bc1b9d8c2e2e1ea2d2030979bfa"},
-    "exposed-cable": {"image": "exposed-cable.png", "art_source": "host_image", "sha256": "c5a6acb7634971c60ed878a3b2e65623e783e2731440378dea3b7ff4b651a09e"},
-    "fan-cavity": {"image": "distribution/fan-cavity.png", "sha256": "ce640f68f23afa56b0e3cdaf014773442a35d5774f655e81e1ec73e14618af1d"},
-    "fan-rotor": {"image": "fan-rotor.png", "art_source": "host_image", "sha256": "39644cf75eed9477375b7bb412974e36d9a6409843836cb84a447811ec357fd0"},
-    "hall-busbar-live": {"image": "transformer-hall/hall-busbar-live.png", "art_source": "host_image", "sha256": "5763ae7a853809bf34f4dcb5044c0a446e9bd9a1a8649754702e4932e3f4727f"},
-    "hall-busbar-safe": {"image": "transformer-hall/hall-busbar-safe.png", "art_source": "host_image", "sha256": "cc02730846acc0d5d38fe9185014a712c25b11ae7435df820d5fbd42c05f59f6"},
-    "hall-intake": {"image": "transformer-hall/hall-intake.png", "art_source": "host_image", "sha256": "464f5efaf2fcda931b1923bd3e6b6ecca13daff10c2706a1978d2e1279d02513"},
-    "output-cable": {"image": "maintenance/output-cable.png", "art_source": "host_image", "sha256": "b3e90eae72cb0575ab428ab6fa00ba093717200bcd9d28d100c83de768ead577"},
-    "output-lit": {"image": "maintenance/output-lit.png", "art_source": "host_image", "sha256": "bb317e031a637534b37554e2fcd4ff9d86fefad5214220edca13334e97ffb833"},
-    "output-port": {"image": "maintenance/output-port.png", "art_source": "host_image", "sha256": "6e1869589235f6d201b36dbd57cf2ea8edd9226407bd61c158865ebeeacde5f7"},
-    "relay-off": {"image": "return-loop/relay-off.png", "art_source": "host_image", "sha256": "cb374b0e22e563669e7e60285882828fde3211a4a5dccc9628fb2e81eb58f317"},
-    "relay-on": {"image": "return-loop/relay-on.png", "art_source": "host_image", "sha256": "07cc82d2b7fc6381dccc6f4c56e79f4ac139d19529b66c0601167fd75e51a80a"},
-    "shutter-closed": {"image": "return-loop/shutter-closed.png", "art_source": "host_image", "sha256": "e656e573ac06c56a61f347b0c1047c9157ee7abca92c5d67b7284b482060c088"},
-    "shutter-open": {"image": "return-loop/shutter-open.png", "art_source": "host_image", "sha256": "a21d681f18407b99f33cfad6dbffe9cc72145d2a664e16021bdf7a4431d0a981"},
-    "vertical-intake-shell": {"image": "vertical/vertical-intake-shell.png", "sha256": "5e61868a248ef9de650cdcf29dc9528c4a0e8c2ac3e14591bac30fe7a0fca13d", "art_source": "host_image"},
-    "vertical-central-distribution-rear": {"image": "vertical/vertical-central-distribution-rear.png", "sha256": "f1b16e92f18e76533a06907d61e6af5167898e1342e0715860076cd0ccc89e6f", "art_source": "host_image"},
-    "vertical-central-distribution-shell": {"image": "vertical/vertical-central-distribution-shell.png", "sha256": "e85dd6b0f9e9bd75ec04854a7cfb75c1900d718d5365a36b8ca6934a29606ef4", "art_source": "host_image"},
-    "vertical-coolant-sump-rear": {"image": "vertical/vertical-coolant-sump-rear.png", "sha256": "9a75771f3be4d8a7961473119cab9262b1cbd07f4cd140f1958607c3f0662b69", "art_source": "host_image"},
-    "vertical-coolant-sump-shell": {"image": "vertical/vertical-coolant-sump-shell.png", "sha256": "f1a389f911fa2f77a9a97fc95231df3ae71072618e23c1b60a77ffa59fe4002e", "art_source": "host_image"},
-    "vertical-thermal-bank-rear": {"image": "vertical/vertical-thermal-bank-rear.png", "sha256": "64b3471f890800111cec09db66b4fed255ca1012f032695474fbc3b0045820b2", "art_source": "host_image"},
-    "vertical-thermal-bank-shell": {"image": "vertical/vertical-thermal-bank-shell.png", "sha256": "586fb34d0c21b6012dad8956fff27368a0112e7fe75dab8a1193c6efc2673bda", "art_source": "host_image"},
-    "vertical-cooling-chimney-rear": {"image": "vertical/vertical-cooling-chimney-rear.png", "sha256": "232888c341b470ba278e0ca6f551a34882aab8c68b1377d3c40368587b425c8d", "art_source": "host_image"},
-    "vertical-cooling-chimney-shell": {"image": "vertical/vertical-cooling-chimney-shell.png", "sha256": "c5baad5110e962be75260573b8efbb0425fc6409c77251f6c0fb233f64d6a19b", "art_source": "host_image"},
-    "vertical-filter-gallery-rear": {"image": "vertical/vertical-filter-gallery-rear.png", "sha256": "d329d10e44c73d52c89acc52c33fe59942da0f08b88e3113a495c477196a5391", "art_source": "host_image"},
-    "vertical-filter-gallery-shell": {"image": "vertical/vertical-filter-gallery-shell.png", "sha256": "4bc021dfc3eb47eba5e9d2f6655d39d39fbd77b2d99bec41a2832cf73f0d8b2f", "art_source": "host_image"},
-    "vertical-capacitor-reservoir-rear": {"image": "vertical/vertical-capacitor-reservoir-rear.png", "sha256": "03617b10a506f064c53f12dcaec42df91c2b1bdb6db32a9b0cdf155d9bf5d636", "art_source": "host_image"},
-    "vertical-capacitor-reservoir-shell": {"image": "vertical/vertical-capacitor-reservoir-shell.png", "sha256": "989a92125c3ccb2ea1560f9a2b6cf18fe7707c248915d79b4b2759e56dd38c9e", "art_source": "host_image"},
-    "vertical-diagnostic-loft-rear": {"image": "vertical/vertical-diagnostic-loft-rear.png", "sha256": "127748d7c8efe2162f26c277abe0fd2a85f80c3b6c8ca7e6c354a8659cf40311", "art_source": "host_image"},
-    "vertical-diagnostic-loft-shell": {"image": "vertical/vertical-diagnostic-loft-shell.png", "sha256": "227f0f5def1ac2ecf37bb85265327ae88bbc034599259ca5eb7cad60835b7825", "art_source": "host_image"},
-    "vertical-relay-tower-rear": {"image": "vertical/vertical-relay-tower-rear.png", "sha256": "c37970b4be9592e957fe4a0d2c0856ac32a2276b26c64b829160c0cac5728ebf", "art_source": "host_image"},
-    "vertical-relay-tower-shell": {"image": "vertical/vertical-relay-tower-shell.png", "sha256": "14ab06b6ad923b070488ec4e1b74dfaa85dedb22aebea6ed7d1213b808c266ab", "art_source": "host_image"},
-    "vertical-load-test-chamber-rear": {"image": "vertical/vertical-load-test-chamber-rear.png", "sha256": "ade0593f74962cb15944ecdc9d8c659312b6de2d9bf4d148d25b5685e405df25", "art_source": "host_image"},
-    "vertical-load-test-chamber-shell": {"image": "vertical/vertical-load-test-chamber-shell.png", "sha256": "bdac77fbb588a9f492aae0a66ce2d93fb0767cdc912e596d256b9a59e9c212a3", "art_source": "host_image"},
-    "vertical-output-terminal-rear": {"image": "vertical/vertical-output-terminal-rear.png", "sha256": "eef6bb08574d6eae21202720c3ebfc22d907476d418f5de112cb3c63a83c32b3", "art_source": "host_image"},
-    "vertical-output-terminal-shell": {"image": "vertical/vertical-output-terminal-shell.png", "sha256": "e81d7880a84d265e62aaee42a67ac418e943ed7ba7134c195509ad431c5486e9", "art_source": "host_image"},
-    "vertical-frame-1": {"image": "vertical/vertical-frame-1.png", "sha256": "41b83dc4caafbeab435e14f61a083f5606e74ea09135528b851bfe3fca84f084", "art_source": "host_image"},
-    "vertical-lintel-1": {"image": "vertical/vertical-lintel-1.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-frame-2": {"image": "vertical/vertical-frame-2.png", "sha256": "41b83dc4caafbeab435e14f61a083f5606e74ea09135528b851bfe3fca84f084", "art_source": "host_image"},
-    "vertical-lintel-2": {"image": "vertical/vertical-lintel-2.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-rim-3-left": {"image": "vertical/vertical-rim-3-left.png", "sha256": "d24fa75ec776ee0b5e57816f27d4fa6395cfee5bc0a9f393bb6116a50b856900", "art_source": "host_image"},
-    "vertical-rim-3-right": {"image": "vertical/vertical-rim-3-right.png", "sha256": "8cc633976b021855046b8dfe11adf880308e037530f46d7dd212ccb5bcfb1020", "art_source": "host_image"},
-    "vertical-coupler-3": {"image": "vertical/vertical-coupler-3.png", "sha256": "e43f5a07a33ae05ec3f7a8b59a636a5d067ba289e51e1f967b54e35727608d57", "art_source": "host_image"},
-    "vertical-frame-4": {"image": "vertical/vertical-frame-4.png", "sha256": "41b83dc4caafbeab435e14f61a083f5606e74ea09135528b851bfe3fca84f084", "art_source": "host_image"},
-    "vertical-lintel-4": {"image": "vertical/vertical-lintel-4.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-frame-5": {"image": "vertical/vertical-frame-5.png", "sha256": "41b83dc4caafbeab435e14f61a083f5606e74ea09135528b851bfe3fca84f084", "art_source": "host_image"},
-    "vertical-lintel-5": {"image": "vertical/vertical-lintel-5.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-frame-6": {"image": "vertical/vertical-frame-6.png", "sha256": "b8a99600eb67212f6fd4c0ed762ef842fc84af8172ca78a6d14a148b9c40343f", "art_source": "host_image"},
-    "vertical-lintel-6": {"image": "vertical/vertical-lintel-6.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-frame-7": {"image": "vertical/vertical-frame-7.png", "sha256": "b8a99600eb67212f6fd4c0ed762ef842fc84af8172ca78a6d14a148b9c40343f", "art_source": "host_image"},
-    "vertical-lintel-7": {"image": "vertical/vertical-lintel-7.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-frame-8": {"image": "vertical/vertical-frame-8.png", "sha256": "13235834b428dd0fb023bd422838b901bdfcaf5269d4b301292249985d6ccdf3", "art_source": "host_image"},
-    "vertical-lintel-8": {"image": "vertical/vertical-lintel-8.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-frame-9": {"image": "vertical/vertical-frame-9.png", "sha256": "b8a99600eb67212f6fd4c0ed762ef842fc84af8172ca78a6d14a148b9c40343f", "art_source": "host_image"},
-    "vertical-lintel-9": {"image": "vertical/vertical-lintel-9.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-rim-10-left": {"image": "vertical/vertical-rim-10-left.png", "sha256": "d24fa75ec776ee0b5e57816f27d4fa6395cfee5bc0a9f393bb6116a50b856900", "art_source": "host_image"},
-    "vertical-rim-10-right": {"image": "vertical/vertical-rim-10-right.png", "sha256": "8cc633976b021855046b8dfe11adf880308e037530f46d7dd212ccb5bcfb1020", "art_source": "host_image"},
-    "vertical-coupler-10": {"image": "vertical/vertical-coupler-10.png", "sha256": "e43f5a07a33ae05ec3f7a8b59a636a5d067ba289e51e1f967b54e35727608d57", "art_source": "host_image"},
-    "vertical-rim-11-left": {"image": "vertical/vertical-rim-11-left.png", "sha256": "d24fa75ec776ee0b5e57816f27d4fa6395cfee5bc0a9f393bb6116a50b856900", "art_source": "host_image"},
-    "vertical-rim-11-right": {"image": "vertical/vertical-rim-11-right.png", "sha256": "8cc633976b021855046b8dfe11adf880308e037530f46d7dd212ccb5bcfb1020", "art_source": "host_image"},
-    "vertical-coupler-11": {"image": "vertical/vertical-coupler-11.png", "sha256": "e43f5a07a33ae05ec3f7a8b59a636a5d067ba289e51e1f967b54e35727608d57", "art_source": "host_image"},
-    "vertical-rim-12-left": {"image": "vertical/vertical-rim-12-left.png", "sha256": "d24fa75ec776ee0b5e57816f27d4fa6395cfee5bc0a9f393bb6116a50b856900", "art_source": "host_image"},
-    "vertical-rim-12-right": {"image": "vertical/vertical-rim-12-right.png", "sha256": "8cc633976b021855046b8dfe11adf880308e037530f46d7dd212ccb5bcfb1020", "art_source": "host_image"},
-    "vertical-coupler-12": {"image": "vertical/vertical-coupler-12.png", "sha256": "e43f5a07a33ae05ec3f7a8b59a636a5d067ba289e51e1f967b54e35727608d57", "art_source": "host_image"},
-    "vertical-rim-13-left": {"image": "vertical/vertical-rim-13-left.png", "sha256": "d24fa75ec776ee0b5e57816f27d4fa6395cfee5bc0a9f393bb6116a50b856900", "art_source": "host_image"},
-    "vertical-rim-13-right": {"image": "vertical/vertical-rim-13-right.png", "sha256": "8cc633976b021855046b8dfe11adf880308e037530f46d7dd212ccb5bcfb1020", "art_source": "host_image"},
-    "vertical-coupler-13": {"image": "vertical/vertical-coupler-13.png", "sha256": "e43f5a07a33ae05ec3f7a8b59a636a5d067ba289e51e1f967b54e35727608d57", "art_source": "host_image"},
-    "vertical-frame-14": {"image": "vertical/vertical-frame-14.png", "sha256": "41b83dc4caafbeab435e14f61a083f5606e74ea09135528b851bfe3fca84f084", "art_source": "host_image"},
-    "vertical-lintel-14": {"image": "vertical/vertical-lintel-14.png", "sha256": "47f7687d9d28c6fdd72e04dab2bc6e5fc7977c9a6223e6e58b63aa97de192e87", "art_source": "host_image"},
-    "vertical-chimney-return": {"image": "vertical/vertical-chimney-return.png", "sha256": "e64ef464729c265478b22806b398f49a99b1638e51498dc0a8f9ca61b40dbb1b", "art_source": "host_image"},
-    "vertical-chimney-inlet": {"image": "vertical/vertical-chimney-inlet.png", "sha256": "3950ddc14f212676e7f1c71d38b8fd41ef3e0d293f99d49ef493b087d64fbcee", "art_source": "host_image"},
-    "vertical-charge-conduit": {"image": "vertical/vertical-charge-conduit.png", "sha256": "5dcaa53e6f7498ddd67f171fcc1bcd229605b8383aa0ba4b0e5ba7095deb3e1b", "art_source": "host_image"},
-    "vertical-output-coupler": {"image": "vertical/vertical-output-coupler.png", "sha256": "8260a8999d61aef64778aa7e00a82d522c6dd1f39338f55e226e43404e44749a", "art_source": "host_image"},
-    "vertical-cooling-elbow": {"image": "vertical/vertical-cooling-elbow.png", "sha256": "f8ca422c563935541f83944158ed830f7415d7d590bc530b06273d3937eace65", "art_source": "host_image"},
-    "vertical-switchback-elbow": {"image": "vertical/vertical-switchback-elbow.png", "sha256": "952001dbb1e0deeb16d3c22ea865533c379f92ff0ad986fee86b18dffd7d5051", "art_source": "host_image"},
-    "vertical-hub-strut": {"image": "vertical/vertical-hub-strut.png", "sha256": "fc5da045ed90701bfd047cb0cc0ef21653116b3dfc127fa4b2fb6a6f8e5c5c92", "art_source": "host_image"},
-    "vertical-capacitor-strut": {"image": "vertical/vertical-capacitor-strut.png", "sha256": "5c01e1823f058b88d8d6a093146acc6a3e6e122653a78b2a59cf4f731f4124ce", "art_source": "host_image"},
-    "vertical-chimney-left-rail": {"image": "vertical/vertical-chimney-left-rail.png", "sha256": "2c5a4ad2362caa9acd3c5b5bd42011bee71e76903b7884ce4a7d6049684cf200", "art_source": "host_image"},
-    "vertical-chimney-right-rail": {"image": "vertical/vertical-chimney-right-rail.png", "sha256": "423e7459e49b73deb7ebafa1b50ff9ba987c8923449daafc588176e87d73b6c0", "art_source": "host_image"}
+    "inlet": {
+      "image": "fracture/inlet.png",
+      "sha256": "260ceff60674b7511b05940f3093bbd0b0c3e0feb2ce8ff97d96857a6be5d6ae",
+      "art_source": "host_image"
+    },
+    "emi": {
+      "image": "fracture/emi.png",
+      "sha256": "c393894f0a546aa64d29f7fa7251ce0d29ce9f8ce75eda55c7fb75a909e366a5",
+      "art_source": "host_image"
+    },
+    "transformer": {
+      "image": "fracture/transformer.png",
+      "sha256": "2bf95797e93ad02cf352e170aadaf70d5fb1aaeb0b5b1d81bbfbd52cb3b870d4",
+      "art_source": "host_image"
+    },
+    "bulk": {
+      "image": "fracture/bulk.png",
+      "sha256": "6e9e4441eec00bc3dd2359c5d3c6c97e0164f9cbcf02a80ecfa98c14f141f3f4",
+      "art_source": "host_image"
+    },
+    "pfc": {
+      "image": "fracture/pfc.png",
+      "sha256": "1ad3ce24a99ff3584c36102f14dd91830af566e6cf0ce53c07c33d3b01a46c99",
+      "art_source": "host_image"
+    },
+    "isolation": {
+      "image": "fracture/isolation.png",
+      "sha256": "f7000aaa94d3f6b77dbb837320e84ce2b45ac22eaa95e6e5b3d59bd57424caf3",
+      "art_source": "host_image"
+    },
+    "output": {
+      "image": "fracture/output.png",
+      "sha256": "eeb8e262a329ab2840c980d8e0ef645372c7bd75a5483834786c65c8a606b3e5",
+      "art_source": "host_image"
+    },
+    "heatsink": {
+      "image": "fracture/heatsink.png",
+      "sha256": "c6a0c1599631fc50f4298f26c8bba25b9c5c6b26e9f6cebfcf7241fee0b2a8ac",
+      "art_source": "host_image"
+    },
+    "filter-bank": {
+      "image": "fracture/filter-bank.png",
+      "sha256": "6751bbccd241c72aa4e4172db235beeebe39d2c73a82d14891ce35dd66305047",
+      "art_source": "host_image"
+    },
+    "solder": {
+      "image": "fracture/solder.png",
+      "sha256": "1c73a3392bb1ec5c4a4687fd222e78a6a40b20fded4e3a713ba009d2e81fd42b",
+      "art_source": "host_image"
+    },
+    "earth": {
+      "image": "fracture/earth.png",
+      "sha256": "7d59c3f5734ef94a78ea2ff87e055662a7389eb609ad3529786489a83219298b",
+      "art_source": "host_image"
+    },
+    "harness": {
+      "image": "fracture/harness.png",
+      "sha256": "2952ec7bc062b27ee1c661c7dd6f6456b5a8d013d9c6fe28fb5e2579d025d2e3",
+      "art_source": "host_image"
+    },
+    "board": {
+      "image": "fracture/board.png",
+      "sha256": "ec6fc34965349a54013bce745995687e2b45e2aedbede16bbc3d476e8ad1ce1d",
+      "art_source": "host_image"
+    },
+    "wedge": {
+      "image": "fracture/wedge.png",
+      "sha256": "12552d0ebe6fa42bff17239ea41e4948c35f731882e411be9e49d67d6326bcd1",
+      "art_source": "host_image"
+    },
+    "girder": {
+      "image": "fracture/girder.png",
+      "sha256": "e81b5241d4557fde754e309f047acdc7b248cffc058e59939d75b99bf4c7559b",
+      "art_source": "host_image"
+    },
+    "braid": {
+      "image": "fracture/braid.png",
+      "sha256": "d7171d6750d2a143af9fec0fe72d45142d1262fea9de40bf9fc600d3720029f9",
+      "art_source": "host_image"
+    },
+    "housing": {
+      "image": "fracture/housing.png",
+      "sha256": "ea6e2881a723a3d0ad668490fc0d0fb74fd69843b1ac8d315fc72aaa181be4b3",
+      "art_source": "host_image"
+    },
+    "rotor": {
+      "image": "fracture/rotor.png",
+      "sha256": "856e36e569ce6fcdcd3b6cd8a03af0f2ee1f3f81cbb9a90c73a1ee49f8a3c671",
+      "art_source": "host_image"
+    },
+    "contact": {
+      "image": "fracture/contact.png",
+      "sha256": "f7ace0a5dc25d7658b711d3d2b9fe0011485f5ad3b96a1e82c54325d404036b3",
+      "art_source": "host_image"
+    },
+    "spindle": {
+      "image": "fracture/spindle.png",
+      "sha256": "5c7e6b3c3ace12fb56391f8d90fdf1fd1345db64296836238c4d1fa4f77223ec",
+      "art_source": "host_image"
+    },
+    "knife": {
+      "image": "fracture/knife.png",
+      "sha256": "78fa1692ef54b9799c5cdf9ff47beac959d39723cc83f672d45a68411868a575",
+      "art_source": "host_image"
+    },
+    "shutter": {
+      "image": "fracture/shutter.png",
+      "sha256": "c3f06f2b013a96e148c39637f254248fda7a282175e3495b64344d5f21473d10",
+      "art_source": "host_image"
+    },
+    "socket": {
+      "image": "fracture/socket.png",
+      "sha256": "ff2fd81aef48fd21f4cc129e616da6ed2e7627e49dadf427b28e97aae9e12722",
+      "art_source": "host_image"
+    },
+    "wire": {
+      "image": "fracture/wire.png",
+      "sha256": "f18032e95feefea6ff0e7ec941674cba3273fd549a22878af12d09e60f2a774f",
+      "art_source": "host_image"
+    },
+    "filter-cap": {
+      "image": "fracture/filter-cap.png",
+      "sha256": "4aea1f0966905ba8a22fe80adfdf931a0017092b21bdb4c244baf730bc921534",
+      "art_source": "host_image"
+    },
+    "earth-bond": {
+      "image": "fracture/earth-bond.png",
+      "sha256": "da918273901f7a917dc8df9ba9c00d1ac14e6ca59a164f83c359a155278e0790",
+      "art_source": "host_image"
+    },
+    "clamp": {
+      "image": "fracture/clamp.png",
+      "sha256": "5117eac665777fcc42e60e5960ae5c5ccf07885c3cf2fba37f860c9607aae3e7",
+      "art_source": "host_image"
+    },
+    "test-pins": {
+      "image": "fracture/test-pins.png",
+      "sha256": "b7297edd6b7c00c7811656dd831398033767526d241213947f8402f338c29eca",
+      "art_source": "host_image"
+    },
+    "room-output-terminal": {
+      "image": "fracture/room-output-terminal.png",
+      "sha256": "1ded240f49eb453ff5e85da4f32d0bb7c6872344bb1654052cf31718a5780987",
+      "art_source": "host_image"
+    },
+    "room-load-test-chamber": {
+      "image": "fracture/room-load-test-chamber.png",
+      "sha256": "cc59c9a92da311f1b7c9eeba3fb79e29450dc6fc3aaf5720465c20cb4d7e96d2",
+      "art_source": "host_image"
+    },
+    "room-breaker": {
+      "image": "fracture/room-breaker.png",
+      "sha256": "9517c564d7d28aedec4ef2338eab32e47c81a664b662a8d1a13835023273bc83",
+      "art_source": "host_image"
+    },
+    "room-crown": {
+      "image": "fracture/room-crown.png",
+      "sha256": "84c544282f3deadcbef2c47496c11e51a61116a7fd90287a672fce7d83395158",
+      "art_source": "host_image"
+    },
+    "room-porcelain": {
+      "image": "fracture/room-porcelain.png",
+      "sha256": "f0166092c70b187c2b93b102b4157be53d77fea0dc400f5dcda0281bbb74b733",
+      "art_source": "host_image"
+    },
+    "room-intake": {
+      "image": "fracture/room-intake.png",
+      "sha256": "c77734f7af47f5cae737f203f99c8375aa46cfe0a91da4a54665e0930fbccabe",
+      "art_source": "host_image"
+    },
+    "room-rift": {
+      "image": "fracture/room-rift.png",
+      "sha256": "fe3b3cfbea49fba8d4ece8aa61ca36391f50ad20bb30e4c51c266bec3f32c802",
+      "art_source": "host_image"
+    },
+    "room-gauge": {
+      "image": "fracture/room-gauge.png",
+      "sha256": "fda19fc769ec30bf37c4bd7d288a01a4de6a37d2a335094436af0533cd29f4bc",
+      "art_source": "host_image"
+    },
+    "room-core": {
+      "image": "fracture/room-core.png",
+      "sha256": "b9b6ec495bf1f2fe2aaf38bbd571babfcf6369dac7ada281f64953e02633acd8",
+      "art_source": "host_image"
+    },
+    "room-balcony": {
+      "image": "fracture/room-balcony.png",
+      "sha256": "26c823ae71da9ddf1a8905209be11a062d09af8344608b3aa186ee971e8f120c",
+      "art_source": "host_image"
+    },
+    "room-needle": {
+      "image": "fracture/room-needle.png",
+      "sha256": "d28064d8501e900f06db68ec31c71c31ecf052f248acd2d782cc76745726e3d0",
+      "art_source": "host_image"
+    },
+    "room-archive": {
+      "image": "fracture/room-archive.png",
+      "sha256": "9f5534245a303e794451b2f931c2cbe3603ca9d560d09ace8a4077f1047d2d02",
+      "art_source": "host_image"
+    },
+    "room-ring": {
+      "image": "fracture/room-ring.png",
+      "sha256": "3f11ed79c4b9c3d6beab7ec831c7679158f1b7136d854921b2226b545ec95efd",
+      "art_source": "host_image"
+    },
+    "room-kiln": {
+      "image": "fracture/room-kiln.png",
+      "sha256": "24da48884e176800cb7ec52c616b00d47c9543b4fed390e8db440be4e1354c9a",
+      "art_source": "host_image"
+    },
+    "room-pocket": {
+      "image": "fracture/room-pocket.png",
+      "sha256": "65fa00353c2cd2b07ca1eb71b7f6d970cf91b218ee22448fbeae56f33679afe4",
+      "art_source": "host_image"
+    },
+    "room-spindle": {
+      "image": "fracture/room-spindle.png",
+      "sha256": "2757319cbb2af89f888d64856b6d4272d19ebaee546155241853b3a0e5ff6c82",
+      "art_source": "host_image"
+    },
+    "room-catch": {
+      "image": "fracture/room-catch.png",
+      "sha256": "97c7e3a7f05cb1114ec854aee1442a65ae93261893b0444d313c02f3a1a121b9",
+      "art_source": "host_image"
+    },
+    "room-braid": {
+      "image": "fracture/room-braid.png",
+      "sha256": "4731268670ee99049c21905e0729c61847b6c8c4392c2942acb885fc7d8f8aa9",
+      "art_source": "host_image"
+    },
+    "room-sump": {
+      "image": "fracture/room-sump.png",
+      "sha256": "9eb457df874abade06d0fc57e0dfb25188d05d71786d5bc4b70f616c9da615fb",
+      "art_source": "host_image"
+    },
+    "room-earth": {
+      "image": "fracture/room-earth.png",
+      "sha256": "4065774f07328d8b7da3cb76e4e90637ee6a26627d4d009a8d6b8c285565491f",
+      "art_source": "host_image"
+    }
   },
   "objects": [
-    {"id": "circuit-room-intake", "prop": "hall-intake", "x": 480, "y": 1330, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2},
-    {"id": "near-cable-1", "prop": "exposed-cable", "x": 552, "y": 1652, "anchor_px": [135, 212], "solid": false, "layer": "front", "sortY": 720, "opacity": 1, "scale": 1},
-    {"id": "vertical-intake-shell", "prop": "vertical-intake-shell", "x": 480, "y": 1440, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-central-distribution-rear", "prop": "vertical-central-distribution-rear", "x": 1440, "y": 1400, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-central-distribution-shell", "prop": "vertical-central-distribution-shell", "x": 1440, "y": 1400, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-coolant-sump-rear", "prop": "vertical-coolant-sump-rear", "x": 1440, "y": 2120, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-coolant-sump-shell", "prop": "vertical-coolant-sump-shell", "x": 1440, "y": 2120, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-thermal-bank-rear", "prop": "vertical-thermal-bank-rear", "x": 480, "y": 2160, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-thermal-bank-shell", "prop": "vertical-thermal-bank-shell", "x": 480, "y": 2160, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-cooling-chimney-rear", "prop": "vertical-cooling-chimney-rear", "x": 0, "y": 720, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-cooling-chimney-shell", "prop": "vertical-cooling-chimney-shell", "x": 0, "y": 720, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-filter-gallery-rear", "prop": "vertical-filter-gallery-rear", "x": 480, "y": 680, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-filter-gallery-shell", "prop": "vertical-filter-gallery-shell", "x": 480, "y": 680, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-capacitor-reservoir-rear", "prop": "vertical-capacitor-reservoir-rear", "x": 2880, "y": 1400, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-capacitor-reservoir-shell", "prop": "vertical-capacitor-reservoir-shell", "x": 2880, "y": 1400, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-diagnostic-loft-rear", "prop": "vertical-diagnostic-loft-rear", "x": 2880, "y": 720, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-diagnostic-loft-shell", "prop": "vertical-diagnostic-loft-shell", "x": 2880, "y": 720, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-relay-tower-rear", "prop": "vertical-relay-tower-rear", "x": 1440, "y": 720, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-relay-tower-shell", "prop": "vertical-relay-tower-shell", "x": 1440, "y": 720, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-load-test-chamber-rear", "prop": "vertical-load-test-chamber-rear", "x": 480, "y": 0, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-load-test-chamber-shell", "prop": "vertical-load-test-chamber-shell", "x": 480, "y": 0, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-output-terminal-rear", "prop": "vertical-output-terminal-rear", "x": 2340, "y": 0, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-output-terminal-shell", "prop": "vertical-output-terminal-shell", "x": 2340, "y": 0, "anchor_px": [0, 0], "solid": false, "layer": "structure", "sortY": 0, "scale": 2, "opacity": 1},
-    {"id": "vertical-frame-1", "prop": "vertical-frame-1", "x": 1416, "y": 1892, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-1", "prop": "vertical-lintel-1", "x": 1366, "y": 1858, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-2", "prop": "vertical-frame-2", "x": 2856, "y": 1892, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-2", "prop": "vertical-lintel-2", "x": 2806, "y": 1858, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-rim-3-left", "prop": "vertical-rim-3-left", "x": 1701, "y": 2016, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-rim-3-right", "prop": "vertical-rim-3-right", "x": 1869, "y": 2016, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-coupler-3", "prop": "vertical-coupler-3", "x": 1634, "y": 2076, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-4", "prop": "vertical-frame-4", "x": 1416, "y": 2612, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-4", "prop": "vertical-lintel-4", "x": 1366, "y": 2578, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-5", "prop": "vertical-frame-5", "x": 456, "y": 2612, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-5", "prop": "vertical-lintel-5", "x": 406, "y": 2578, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-6", "prop": "vertical-frame-6", "x": 456, "y": 1180, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-6", "prop": "vertical-lintel-6", "x": 406, "y": 1146, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-7", "prop": "vertical-frame-7", "x": 1416, "y": 1180, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-7", "prop": "vertical-lintel-7", "x": 1366, "y": 1146, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-8", "prop": "vertical-frame-8", "x": 1416, "y": 708, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-8", "prop": "vertical-lintel-8", "x": 1366, "y": 674, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-9", "prop": "vertical-frame-9", "x": 2856, "y": 1180, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-9", "prop": "vertical-lintel-9", "x": 2806, "y": 1146, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-rim-10-left", "prop": "vertical-rim-10-left", "x": 3629, "y": 1296, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-rim-10-right", "prop": "vertical-rim-10-right", "x": 3989, "y": 1296, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-coupler-10", "prop": "vertical-coupler-10", "x": 3562, "y": 1356, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-rim-11-left", "prop": "vertical-rim-11-left", "x": 3085, "y": 1296, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-rim-11-right", "prop": "vertical-rim-11-right", "x": 3253, "y": 1296, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-coupler-11", "prop": "vertical-coupler-11", "x": 3018, "y": 1356, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-rim-12-left", "prop": "vertical-rim-12-left", "x": 2437, "y": 1296, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-rim-12-right", "prop": "vertical-rim-12-right", "x": 2669, "y": 1296, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-coupler-12", "prop": "vertical-coupler-12", "x": 2370, "y": 1356, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-rim-13-left", "prop": "vertical-rim-13-left", "x": 573, "y": 576, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-rim-13-right", "prop": "vertical-rim-13-right", "x": 941, "y": 576, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-coupler-13", "prop": "vertical-coupler-13", "x": 506, "y": 636, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-frame-14", "prop": "vertical-frame-14", "x": 2316, "y": 452, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-lintel-14", "prop": "vertical-lintel-14", "x": 2266, "y": 418, "anchor_px": [0, 0], "solid": false, "layer": "front", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-chimney-return", "prop": "vertical-chimney-return", "x": 88, "y": 1060, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-chimney-inlet", "prop": "vertical-chimney-inlet", "x": 302, "y": 2460, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-charge-conduit", "prop": "vertical-charge-conduit", "x": 3960, "y": 1450, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-output-coupler", "prop": "vertical-output-coupler", "x": 3220, "y": 580, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.8},
-    {"id": "vertical-cooling-elbow", "prop": "vertical-cooling-elbow", "x": 328, "y": 1094, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.82},
-    {"id": "vertical-switchback-elbow", "prop": "vertical-switchback-elbow", "x": 894, "y": 728, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.85},
-    {"id": "vertical-hub-strut", "prop": "vertical-hub-strut", "x": 1960, "y": 1588, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.68},
-    {"id": "vertical-capacitor-strut", "prop": "vertical-capacitor-strut", "x": 3164, "y": 1446, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.68},
-    {"id": "vertical-chimney-left-rail", "prop": "vertical-chimney-left-rail", "x": 32, "y": 1350, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.68},
-    {"id": "vertical-chimney-right-rail", "prop": "vertical-chimney-right-rail", "x": 402, "y": 1198, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "scale": 2, "opacity": 0.68},
-    {"id": "output-socket", "prop": "output-port", "x": 3504, "y": 656, "anchor_px": [212, 94], "solid": false, "layer": "rear", "sortY": 0, "opacity": 0.8, "scale": 1},
-    {"id": "output-cable", "prop": "output-cable", "x": 3544, "y": 598, "anchor_px": [0, 0], "solid": false, "layer": "rear", "sortY": 0, "opacity": 0.4, "scale": 1}
+    {
+      "id": "room-output-terminal",
+      "prop": "room-output-terminal",
+      "x": 0,
+      "y": 0,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 0,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-load-test-chamber",
+      "prop": "room-load-test-chamber",
+      "x": 1280,
+      "y": 0,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 0,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-breaker",
+      "prop": "room-breaker",
+      "x": 2560,
+      "y": 0,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 0,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-crown",
+      "prop": "room-crown",
+      "x": 3840,
+      "y": 0,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 0,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-porcelain",
+      "prop": "room-porcelain",
+      "x": 5120,
+      "y": 0,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 0,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-intake",
+      "prop": "room-intake",
+      "x": 0,
+      "y": 720,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 720,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-rift",
+      "prop": "room-rift",
+      "x": 1280,
+      "y": 720,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 720,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-gauge",
+      "prop": "room-gauge",
+      "x": 2560,
+      "y": 720,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 720,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-core",
+      "prop": "room-core",
+      "x": 3840,
+      "y": 720,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 720,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-balcony",
+      "prop": "room-balcony",
+      "x": 5120,
+      "y": 720,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 720,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-needle",
+      "prop": "room-needle",
+      "x": 6400,
+      "y": 720,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 720,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-archive",
+      "prop": "room-archive",
+      "x": 0,
+      "y": 1440,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 1440,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-ring",
+      "prop": "room-ring",
+      "x": 2560,
+      "y": 1440,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 1440,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-kiln",
+      "prop": "room-kiln",
+      "x": 5120,
+      "y": 1440,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 1440,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-pocket",
+      "prop": "room-pocket",
+      "x": 6400,
+      "y": 1440,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 1440,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-spindle",
+      "prop": "room-spindle",
+      "x": 0,
+      "y": 2160,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 2160,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-catch",
+      "prop": "room-catch",
+      "x": 1280,
+      "y": 2160,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 2160,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-braid",
+      "prop": "room-braid",
+      "x": 2560,
+      "y": 2160,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 2160,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-sump",
+      "prop": "room-sump",
+      "x": 3840,
+      "y": 2160,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 2160,
+      "occupant_policy": "static_back"
+    },
+    {
+      "id": "room-earth",
+      "prop": "room-earth",
+      "x": 5120,
+      "y": 2160,
+      "scale": 2,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "sort_y": 2160,
+      "occupant_policy": "static_back"
+    }
   ],
   "collision": {
     "actorRadius": 24,
-    "ySquash": 1.7,
+    "ySquash": 1,
     "rects": [
-      [480, 0, 3360, 32],
-      [480, 32, 32, 624],
-      [3808, 32, 32, 624],
-      [0, 688, 480, 32],
-      [0, 720, 32, 2096],
-      [4288, 720, 32, 1376],
-      [2848, 2160, 32, 656],
-      [0, 2816, 2880, 64],
-      [480, 656, 120, 64],
-      [960, 656, 3360, 64],
-      [2320, 32, 20, 432],
-      [480, 1016, 1256, 24],
-      [1536, 720, 32, 120],
-      [448, 720, 32, 472],
-      [1420, 1040, 20, 152],
-      [284, 1376, 2180, 64],
-      [2688, 1376, 424, 64],
-      [3272, 1376, 384, 64],
-      [4008, 1376, 312, 64],
-      [2860, 720, 20, 472],
-      [448, 1376, 32, 1248],
-      [1420, 1440, 20, 464],
-      [2860, 1440, 20, 464],
-      [480, 2096, 1248, 64],
-      [1888, 2096, 2432, 64],
-      [1420, 2160, 20, 464],
-      [2528, 2696, 192, 24],
-      [2304, 2576, 184, 24],
-      [2072, 2456, 184, 24],
-      [1864, 2336, 168, 24],
-      [1736, 2216, 80, 24],
-      [868, 2696, 224, 24],
-      [32, 2680, 192, 20],
-      [284, 2568, 164, 24],
-      [56, 2440, 168, 24],
-      [260, 2332, 188, 20],
-      [32, 2196, 144, 24],
-      [248, 2104, 200, 24],
-      [64, 1960, 136, 20],
-      [248, 1848, 200, 24],
-      [130, 1720, 66, 24],
-      [32, 1608, 56, 20],
-      [140, 1488, 100, 24],
-      [1968, 1976, 176, 24],
-      [2184, 1856, 176, 24],
-      [2400, 1736, 176, 24],
-      [2656, 1616, 164, 24],
-      [2552, 1496, 56, 20],
-      [3192, 1976, 240, 24],
-      [3472, 1856, 192, 24],
-      [3704, 1736, 192, 24],
-      [3940, 1616, 292, 24],
-      [3744, 1496, 152, 24],
-      [1992, 1256, 208, 24],
-      [1784, 1136, 168, 24],
-      [924, 896, 244, 24],
-      [728, 776, 176, 24]
+      [
+        0,
+        632,
+        1280,
+        88
+      ],
+      [
+        0,
+        0,
+        1280,
+        32
+      ],
+      [
+        0,
+        0,
+        16,
+        720
+      ],
+      [
+        1264,
+        0,
+        16,
+        422
+      ],
+      [
+        1264,
+        632,
+        16,
+        88
+      ],
+      [
+        1280,
+        632,
+        1280,
+        88
+      ],
+      [
+        1280,
+        0,
+        1280,
+        32
+      ],
+      [
+        1280,
+        0,
+        16,
+        422
+      ],
+      [
+        1280,
+        632,
+        16,
+        88
+      ],
+      [
+        2544,
+        0,
+        16,
+        422
+      ],
+      [
+        2544,
+        632,
+        16,
+        88
+      ],
+      [
+        2560,
+        632,
+        1280,
+        88
+      ],
+      [
+        2560,
+        0,
+        1280,
+        32
+      ],
+      [
+        2560,
+        0,
+        16,
+        422
+      ],
+      [
+        2560,
+        632,
+        16,
+        88
+      ],
+      [
+        3824,
+        0,
+        16,
+        422
+      ],
+      [
+        3824,
+        632,
+        16,
+        88
+      ],
+      [
+        3456,
+        510,
+        206,
+        28
+      ],
+      [
+        3840,
+        632,
+        774,
+        88
+      ],
+      [
+        4914,
+        632,
+        206,
+        88
+      ],
+      [
+        3840,
+        0,
+        1280,
+        32
+      ],
+      [
+        3840,
+        0,
+        16,
+        422
+      ],
+      [
+        3840,
+        632,
+        16,
+        88
+      ],
+      [
+        5104,
+        0,
+        16,
+        422
+      ],
+      [
+        5104,
+        632,
+        16,
+        88
+      ],
+      [
+        4018,
+        510,
+        230,
+        24
+      ],
+      [
+        4304,
+        416,
+        300,
+        30
+      ],
+      [
+        4682,
+        510,
+        208,
+        26
+      ],
+      [
+        5120,
+        632,
+        180,
+        88
+      ],
+      [
+        5600,
+        632,
+        800,
+        88
+      ],
+      [
+        5120,
+        0,
+        1280,
+        32
+      ],
+      [
+        5120,
+        0,
+        16,
+        422
+      ],
+      [
+        5120,
+        632,
+        16,
+        88
+      ],
+      [
+        6384,
+        0,
+        16,
+        720
+      ],
+      [
+        5408,
+        516,
+        160,
+        24
+      ],
+      [
+        5618,
+        408,
+        176,
+        22
+      ],
+      [
+        5854,
+        304,
+        238,
+        28
+      ],
+      [
+        0,
+        1352,
+        1280,
+        88
+      ],
+      [
+        0,
+        720,
+        16,
+        720
+      ],
+      [
+        1264,
+        720,
+        16,
+        422
+      ],
+      [
+        1264,
+        1352,
+        16,
+        88
+      ],
+      [
+        584,
+        1228,
+        260,
+        26
+      ],
+      [
+        930,
+        1176,
+        166,
+        32
+      ],
+      [
+        1280,
+        2072,
+        500,
+        88
+      ],
+      [
+        2080,
+        2072,
+        480,
+        88
+      ],
+      [
+        1280,
+        720,
+        16,
+        422
+      ],
+      [
+        1280,
+        1352,
+        16,
+        510
+      ],
+      [
+        1280,
+        2072,
+        16,
+        88
+      ],
+      [
+        2544,
+        720,
+        16,
+        422
+      ],
+      [
+        2544,
+        1352,
+        16,
+        510
+      ],
+      [
+        2544,
+        2072,
+        16,
+        88
+      ],
+      [
+        1280,
+        1352,
+        348,
+        40
+      ],
+      [
+        2176,
+        1352,
+        384,
+        40
+      ],
+      [
+        1725,
+        1948,
+        212,
+        24
+      ],
+      [
+        1958,
+        1830,
+        178,
+        24
+      ],
+      [
+        1744,
+        1712,
+        176,
+        24
+      ],
+      [
+        1530,
+        1594,
+        198,
+        24
+      ],
+      [
+        1750,
+        1476,
+        202,
+        24
+      ],
+      [
+        1968,
+        1360,
+        158,
+        24
+      ],
+      [
+        1698,
+        1240,
+        218,
+        24
+      ],
+      [
+        2560,
+        1352,
+        554,
+        88
+      ],
+      [
+        3414,
+        1352,
+        426,
+        88
+      ],
+      [
+        2560,
+        720,
+        16,
+        422
+      ],
+      [
+        2560,
+        1352,
+        16,
+        88
+      ],
+      [
+        3824,
+        720,
+        16,
+        422
+      ],
+      [
+        3824,
+        1352,
+        16,
+        88
+      ],
+      [
+        2778,
+        1238,
+        220,
+        24
+      ],
+      [
+        3056,
+        1138,
+        256,
+        28
+      ],
+      [
+        3374,
+        1230,
+        244,
+        22
+      ],
+      [
+        3840,
+        2072,
+        640,
+        88
+      ],
+      [
+        4780,
+        2072,
+        340,
+        88
+      ],
+      [
+        3840,
+        720,
+        16,
+        422
+      ],
+      [
+        3840,
+        1352,
+        16,
+        510
+      ],
+      [
+        3840,
+        2072,
+        16,
+        88
+      ],
+      [
+        5104,
+        720,
+        16,
+        422
+      ],
+      [
+        5104,
+        1352,
+        16,
+        510
+      ],
+      [
+        5104,
+        2072,
+        16,
+        88
+      ],
+      [
+        3840,
+        1352,
+        348,
+        40
+      ],
+      [
+        4736,
+        1352,
+        384,
+        40
+      ],
+      [
+        4016,
+        1952,
+        238,
+        24
+      ],
+      [
+        4294,
+        1836,
+        180,
+        24
+      ],
+      [
+        4520,
+        1720,
+        182,
+        24
+      ],
+      [
+        4744,
+        1602,
+        202,
+        24
+      ],
+      [
+        4532,
+        1480,
+        180,
+        24
+      ],
+      [
+        4320,
+        1360,
+        188,
+        24
+      ],
+      [
+        4112,
+        1248,
+        174,
+        24
+      ],
+      [
+        5120,
+        1352,
+        762,
+        88
+      ],
+      [
+        6182,
+        1352,
+        218,
+        88
+      ],
+      [
+        5120,
+        720,
+        16,
+        422
+      ],
+      [
+        5120,
+        1352,
+        16,
+        88
+      ],
+      [
+        6384,
+        720,
+        16,
+        422
+      ],
+      [
+        6384,
+        1352,
+        16,
+        88
+      ],
+      [
+        6400,
+        1352,
+        710,
+        88
+      ],
+      [
+        7410,
+        1352,
+        270,
+        88
+      ],
+      [
+        6400,
+        720,
+        1280,
+        32
+      ],
+      [
+        6400,
+        720,
+        16,
+        422
+      ],
+      [
+        6400,
+        1352,
+        16,
+        88
+      ],
+      [
+        7664,
+        720,
+        16,
+        720
+      ],
+      [
+        6654,
+        1242,
+        204,
+        26
+      ],
+      [
+        6920,
+        1130,
+        206,
+        26
+      ],
+      [
+        0,
+        2072,
+        676,
+        88
+      ],
+      [
+        976,
+        2072,
+        304,
+        88
+      ],
+      [
+        0,
+        1440,
+        16,
+        720
+      ],
+      [
+        1264,
+        1440,
+        16,
+        422
+      ],
+      [
+        1264,
+        2072,
+        16,
+        88
+      ],
+      [
+        180,
+        1960,
+        194,
+        30
+      ],
+      [
+        426,
+        1868,
+        198,
+        26
+      ],
+      [
+        2560,
+        2072,
+        202,
+        88
+      ],
+      [
+        3062,
+        2072,
+        778,
+        88
+      ],
+      [
+        2560,
+        1440,
+        16,
+        422
+      ],
+      [
+        2560,
+        2072,
+        16,
+        88
+      ],
+      [
+        3824,
+        1440,
+        16,
+        422
+      ],
+      [
+        3824,
+        2072,
+        16,
+        88
+      ],
+      [
+        3234,
+        1958,
+        284,
+        28
+      ],
+      [
+        3560,
+        1850,
+        216,
+        26
+      ],
+      [
+        5120,
+        2072,
+        270,
+        88
+      ],
+      [
+        5690,
+        2072,
+        710,
+        88
+      ],
+      [
+        5120,
+        1440,
+        16,
+        422
+      ],
+      [
+        5120,
+        2072,
+        16,
+        88
+      ],
+      [
+        6384,
+        1440,
+        16,
+        422
+      ],
+      [
+        6384,
+        2072,
+        16,
+        88
+      ],
+      [
+        6400,
+        2072,
+        1280,
+        88
+      ],
+      [
+        6400,
+        1440,
+        16,
+        422
+      ],
+      [
+        6400,
+        2072,
+        16,
+        88
+      ],
+      [
+        7664,
+        1440,
+        16,
+        720
+      ],
+      [
+        6650,
+        1950,
+        210,
+        30
+      ],
+      [
+        6920,
+        1858,
+        278,
+        28
+      ],
+      [
+        0,
+        2792,
+        1280,
+        88
+      ],
+      [
+        0,
+        2160,
+        16,
+        720
+      ],
+      [
+        1264,
+        2160,
+        16,
+        422
+      ],
+      [
+        1264,
+        2792,
+        16,
+        88
+      ],
+      [
+        126,
+        2674,
+        258,
+        30
+      ],
+      [
+        446,
+        2582,
+        190,
+        26
+      ],
+      [
+        1280,
+        2792,
+        1280,
+        88
+      ],
+      [
+        1280,
+        2160,
+        16,
+        422
+      ],
+      [
+        1280,
+        2792,
+        16,
+        88
+      ],
+      [
+        2544,
+        2160,
+        16,
+        422
+      ],
+      [
+        2544,
+        2792,
+        16,
+        88
+      ],
+      [
+        1476,
+        2664,
+        190,
+        26
+      ],
+      [
+        1726,
+        2578,
+        142,
+        24
+      ],
+      [
+        2034,
+        2656,
+        210,
+        22
+      ],
+      [
+        2560,
+        2792,
+        1280,
+        88
+      ],
+      [
+        2560,
+        2160,
+        16,
+        422
+      ],
+      [
+        2560,
+        2792,
+        16,
+        88
+      ],
+      [
+        3824,
+        2160,
+        16,
+        422
+      ],
+      [
+        3824,
+        2792,
+        16,
+        88
+      ],
+      [
+        3388,
+        2682,
+        208,
+        22
+      ],
+      [
+        3632,
+        2592,
+        178,
+        28
+      ],
+      [
+        3840,
+        2792,
+        1280,
+        88
+      ],
+      [
+        3840,
+        2160,
+        16,
+        422
+      ],
+      [
+        3840,
+        2792,
+        16,
+        88
+      ],
+      [
+        5104,
+        2160,
+        16,
+        422
+      ],
+      [
+        5104,
+        2792,
+        16,
+        88
+      ],
+      [
+        4042,
+        2670,
+        190,
+        30
+      ],
+      [
+        4300,
+        2584,
+        198,
+        26
+      ],
+      [
+        4574,
+        2674,
+        194,
+        26
+      ],
+      [
+        5120,
+        2792,
+        1280,
+        88
+      ],
+      [
+        5120,
+        2160,
+        16,
+        422
+      ],
+      [
+        5120,
+        2792,
+        16,
+        88
+      ],
+      [
+        6384,
+        2160,
+        16,
+        720
+      ],
+      [
+        650,
+        2672,
+        174,
+        22
+      ],
+      [
+        862,
+        2552,
+        174,
+        22
+      ],
+      [
+        650,
+        2432,
+        174,
+        22
+      ],
+      [
+        862,
+        2312,
+        174,
+        22
+      ],
+      [
+        650,
+        2192,
+        174,
+        22
+      ],
+      [
+        2736,
+        2672,
+        174,
+        22
+      ],
+      [
+        2948,
+        2552,
+        174,
+        22
+      ],
+      [
+        2736,
+        2432,
+        174,
+        22
+      ],
+      [
+        2948,
+        2312,
+        174,
+        22
+      ],
+      [
+        2736,
+        2192,
+        174,
+        22
+      ],
+      [
+        5364,
+        2672,
+        174,
+        22
+      ],
+      [
+        5576,
+        2552,
+        174,
+        22
+      ],
+      [
+        5364,
+        2432,
+        174,
+        22
+      ],
+      [
+        5576,
+        2312,
+        174,
+        22
+      ],
+      [
+        5364,
+        2192,
+        174,
+        22
+      ],
+      [
+        5856,
+        1952,
+        174,
+        22
+      ],
+      [
+        6068,
+        1832,
+        174,
+        22
+      ],
+      [
+        5856,
+        1712,
+        174,
+        22
+      ],
+      [
+        6068,
+        1592,
+        174,
+        22
+      ],
+      [
+        5856,
+        1472,
+        174,
+        22
+      ],
+      [
+        5274,
+        1232,
+        174,
+        22
+      ],
+      [
+        5486,
+        1112,
+        174,
+        22
+      ],
+      [
+        5274,
+        992,
+        174,
+        22
+      ],
+      [
+        5486,
+        872,
+        174,
+        22
+      ],
+      [
+        6400,
+        0,
+        1280,
+        720
+      ],
+      [
+        6400,
+        2160,
+        1280,
+        720
+      ]
     ],
     "power_devices": [
-      {"kind": "shutter", "rect": [1536, 840, 32, 176]},
-      {"kind": "powered-hatch", "rect": [2464, 1376, 224, 64]},
-      {"kind": "bridge", "rect": [2464, 1376, 72, 18]},
-      {"kind": "hatch", "rect": [3112, 1376, 160, 64]},
-      {"kind": "boss-shutter", "rect": [2320, 464, 20, 192]}
+      {
+        "kind": "boss-shutter",
+        "rect": [
+          1264,
+          422,
+          32,
+          210
+        ]
+      },
+      {
+        "kind": "shutter",
+        "rect": [
+          2544,
+          422,
+          32,
+          210
+        ]
+      },
+      {
+        "kind": "hatch",
+        "rect": [
+          6384,
+          1862,
+          32,
+          210
+        ]
+      }
     ],
-    "teleport_barriers": [
-      [480, 0, 3360, 32],
-      [480, 32, 32, 624],
-      [3808, 32, 32, 624],
-      [0, 688, 480, 32],
-      [0, 720, 32, 2096],
-      [4288, 720, 32, 1376],
-      [2848, 2160, 32, 656],
-      [0, 2816, 2880, 64],
-      [480, 656, 120, 64],
-      [960, 656, 3360, 64],
-      [2320, 32, 20, 432],
-      [480, 1016, 1256, 24],
-      [1536, 720, 32, 120],
-      [448, 720, 32, 472],
-      [1420, 1040, 20, 152],
-      [284, 1376, 2180, 64],
-      [2688, 1376, 424, 64],
-      [3272, 1376, 384, 64],
-      [4008, 1376, 312, 64],
-      [2860, 720, 20, 472],
-      [448, 1376, 32, 1248],
-      [1420, 1440, 20, 464],
-      [2860, 1440, 20, 464],
-      [480, 2096, 1248, 64],
-      [1888, 2096, 2432, 64],
-      [1420, 2160, 20, 464]
+    "busbar": [
+      4408,
+      2780,
+      224,
+      12
     ],
-    "output_lock": [480, 0, 3360, 720],
-    "busbar": [928, 2784, 104, 32]
+    "output_lock": [
+      0,
+      0,
+      1280,
+      720
+    ]
   },
   "spawns": [
-    {"id": "start", "x": 652, "y": 2054.5, "feet_y": 2096, "entry_origin": [622, 1648]}
+    {
+      "id": "start",
+      "x": 402,
+      "y": 1310.5,
+      "feet_y": 1352,
+      "entry_origin": [
+        402,
+        936
+      ]
+    }
   ],
   "enemies": [
-    {"kind": "metal_dust", "position": [2320, 2096], "x_limits": [2288, 2490]},
-    {"kind": "metal_dust", "position": [2260, 2816], "x_limits": [2070, 2470]},
-    {"kind": "metal_dust", "position": [720, 2816], "x_limits": [580, 810]},
-    {"kind": "cooling_fan", "position": [365, 1980], "x_limits": [259, 365]},
-    {"kind": "metal_dust", "position": [990, 1376], "x_limits": [820, 1130]},
-    {"kind": "leaking_capacitor", "position": [3670, 2096], "x_limits": [3670, 3670]},
-    {"kind": "cooling_fan", "position": [4170, 1524], "x_limits": [4020, 4170]},
-    {"kind": "leaking_capacitor", "position": [4150, 1376], "x_limits": [4150, 4150]},
-    {"kind": "power_assembly", "position": [1640, 656], "x_limits": [1248, 2160]}
+    {
+      "kind": "metal_dust",
+      "position": [
+        3580,
+        1352
+      ],
+      "x_limits": [
+        3478,
+        3700
+      ]
+    },
+    {
+      "kind": "metal_dust",
+      "position": [
+        2252,
+        2792
+      ],
+      "x_limits": [
+        2180,
+        2390
+      ]
+    },
+    {
+      "kind": "metal_dust",
+      "position": [
+        3560,
+        2792
+      ],
+      "x_limits": [
+        3430,
+        3690
+      ]
+    },
+    {
+      "kind": "metal_dust",
+      "position": [
+        3048,
+        632
+      ],
+      "x_limits": [
+        2936,
+        3200
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        2000,
+        1140
+      ],
+      "x_limits": [
+        1840,
+        2000
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        5830,
+        1044
+      ],
+      "x_limits": [
+        5660,
+        5830
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        5312,
+        2072
+      ],
+      "x_limits": [
+        5312,
+        5312
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        3560,
+        2072
+      ],
+      "x_limits": [
+        3560,
+        3560
+      ]
+    },
+    {
+      "kind": "power_assembly",
+      "position": [
+        1960,
+        632
+      ],
+      "x_limits": [
+        1570,
+        2300
+      ]
+    }
   ],
-  "navigation": {
-    "fork_approach": [1472, 1950, 256, 155],
-    "relay_return": [1440, 720, 840, 680]
-  },
   "interactions": [
-    {"id": "relay", "x": 2180, "y": 1334.5, "reach": 66},
-    {"id": "output", "x": 3504, "y": 614.5, "reach": 58},
-    {"id": "hatch-release", "x": 3376, "y": 1334.5, "reach": 64}
+    {
+      "id": "output",
+      "kind": "output",
+      "x": 360,
+      "y": 590.5,
+      "reach": 76
+    },
+    {
+      "id": "relay",
+      "kind": "relay",
+      "x": 6078,
+      "y": 2750.5,
+      "reach": 76
+    },
+    {
+      "id": "hatch-release",
+      "kind": "latch",
+      "x": 6522,
+      "y": 2030.5,
+      "reach": 76
+    },
+    {
+      "id": "pickup",
+      "kind": "inductor",
+      "x": 552,
+      "y": 2540.5,
+      "reach": 76
+    },
+    {
+      "id": "buffer",
+      "kind": "buffer",
+      "x": 5960,
+      "y": 262.5,
+      "reach": 76
+    },
+    {
+      "id": "intake-tap",
+      "kind": "conduit",
+      "x": 884,
+      "y": 1310.5,
+      "reach": 76,
+      "to": "roof-tap"
+    },
+    {
+      "id": "roof-tap",
+      "kind": "conduit",
+      "x": 3420,
+      "y": 590.5,
+      "reach": 76,
+      "to": "intake-tap"
+    },
+    {
+      "id": "coil-tap",
+      "kind": "conduit",
+      "x": 220,
+      "y": 2750.5,
+      "reach": 76,
+      "to": "blind-tap"
+    },
+    {
+      "id": "blind-tap",
+      "kind": "conduit",
+      "x": 270,
+      "y": 1918.5,
+      "reach": 76,
+      "to": "coil-tap"
+    },
+    {
+      "id": "upper-tap",
+      "kind": "conduit",
+      "x": 5400,
+      "y": 1310.5,
+      "reach": 76,
+      "to": "crown-tap"
+    },
+    {
+      "id": "crown-tap",
+      "kind": "conduit",
+      "x": 4390,
+      "y": 374.5,
+      "reach": 76,
+      "to": "upper-tap"
+    }
   ],
   "anchors": {
-    "charge-01": {"point": [838, 2022], "variants": [[834, 2024], [838, 2022], [842, 2020]]},
-    "charge-02": {"point": [3304, 1904], "variants": [[3300, 1906], [3304, 1904], [3308, 1902]]},
-    "charge-03": {"point": [3544, 1788], "variants": [[3540, 1790], [3544, 1788], [3548, 1786]]},
-    "charge-04": {"point": [3776, 1668], "variants": [[3772, 1670], [3776, 1668], [3780, 1666]]},
-    "charge-05": {"point": [4016, 1540], "variants": [[4012, 1542], [4016, 1540], [4020, 1538]]},
-    "charge-06": {"point": [3816, 1450], "variants": [[3812, 1452], [3816, 1450], [3820, 1448]]},
-    "charge-07": {"point": [2912, 1310], "variants": [[2908, 1312], [2912, 1310], [2916, 1308]]},
-    "charge-08": {"point": [3460, 1302], "variants": [[3456, 1304], [3460, 1302], [3464, 1300]]},
-    "charge-09": {"point": [2128, 1190], "variants": [[2124, 1192], [2128, 1190], [2132, 1188]]},
-    "charge-10": {"point": [1848, 1070], "variants": [[1844, 1072], [1848, 1070], [1852, 1068]]},
-    "charge-11": {"point": [1152, 1312], "variants": [[1148, 1314], [1152, 1312], [1156, 1310]]},
-    "charge-12": {"point": [116, 2138], "variants": [[112, 2140], [116, 2138], [120, 2136]]},
-    "charge-13": {"point": [316, 1788], "variants": [[312, 1790], [316, 1788], [320, 1786]]},
-    "charge-14": {"point": [1370, 576], "variants": [[1366, 578], [1370, 576], [1374, 574]]},
-    "charge-15": {"point": [1910, 576], "variants": [[1906, 578], [1910, 576], [1914, 574]]}
-  }
+    "pad-1": {
+      "point": [
+        660,
+        1148
+      ],
+      "variants": [
+        [
+          652,
+          1152
+        ],
+        [
+          668,
+          1144
+        ]
+      ]
+    },
+    "pad-2": {
+      "point": [
+        1845,
+        1596
+      ],
+      "variants": [
+        [
+          1837,
+          1600
+        ],
+        [
+          1853,
+          1592
+        ]
+      ]
+    },
+    "pad-3": {
+      "point": [
+        2232,
+        1200
+      ],
+      "variants": [
+        [
+          2224,
+          1204
+        ],
+        [
+          2240,
+          1196
+        ]
+      ]
+    },
+    "pad-4": {
+      "point": [
+        3180,
+        1048
+      ],
+      "variants": [
+        [
+          3172,
+          1052
+        ],
+        [
+          3188,
+          1044
+        ]
+      ]
+    },
+    "pad-5": {
+      "point": [
+        3380,
+        1870
+      ],
+      "variants": [
+        [
+          3372,
+          1874
+        ],
+        [
+          3388,
+          1866
+        ]
+      ]
+    },
+    "pad-6": {
+      "point": [
+        4638,
+        1582
+      ],
+      "variants": [
+        [
+          4630,
+          1586
+        ],
+        [
+          4646,
+          1578
+        ]
+      ]
+    },
+    "pad-7": {
+      "point": [
+        4146,
+        1146
+      ],
+      "variants": [
+        [
+          4138,
+          1150
+        ],
+        [
+          4154,
+          1142
+        ]
+      ]
+    },
+    "pad-8": {
+      "point": [
+        4400,
+        2490
+      ],
+      "variants": [
+        [
+          4392,
+          2494
+        ],
+        [
+          4408,
+          2486
+        ]
+      ]
+    },
+    "pad-9": {
+      "point": [
+        1830,
+        2480
+      ],
+      "variants": [
+        [
+          1822,
+          2484
+        ],
+        [
+          1838,
+          2476
+        ]
+      ]
+    },
+    "pad-10": {
+      "point": [
+        532,
+        2482
+      ],
+      "variants": [
+        [
+          524,
+          2486
+        ],
+        [
+          540,
+          2478
+        ]
+      ]
+    },
+    "pad-11": {
+      "point": [
+        480,
+        1768
+      ],
+      "variants": [
+        [
+          472,
+          1772
+        ],
+        [
+          488,
+          1764
+        ]
+      ]
+    },
+    "pad-12": {
+      "point": [
+        5882,
+        2660
+      ],
+      "variants": [
+        [
+          5874,
+          2664
+        ],
+        [
+          5890,
+          2656
+        ]
+      ]
+    },
+    "pad-13": {
+      "point": [
+        5810,
+        1880
+      ],
+      "variants": [
+        [
+          5802,
+          1884
+        ],
+        [
+          5818,
+          1876
+        ]
+      ]
+    },
+    "pad-14": {
+      "point": [
+        5960,
+        1100
+      ],
+      "variants": [
+        [
+          5952,
+          1104
+        ],
+        [
+          5968,
+          1096
+        ]
+      ]
+    },
+    "pad-15": {
+      "point": [
+        7000,
+        1028
+      ],
+      "variants": [
+        [
+          6992,
+          1032
+        ],
+        [
+          7008,
+          1024
+        ]
+      ]
+    },
+    "pad-16": {
+      "point": [
+        5890,
+        220
+      ],
+      "variants": [
+        [
+          5882,
+          224
+        ],
+        [
+          5898,
+          216
+        ]
+      ]
+    },
+    "pad-17": {
+      "point": [
+        4500,
+        310
+      ],
+      "variants": [
+        [
+          4492,
+          314
+        ],
+        [
+          4508,
+          306
+        ]
+      ]
+    },
+    "pad-18": {
+      "point": [
+        3548,
+        418
+      ],
+      "variants": [
+        [
+          3540,
+          422
+        ],
+        [
+          3556,
+          414
+        ]
+      ]
+    },
+    "pad-19": {
+      "point": [
+        3470,
+        2582
+      ],
+      "variants": [
+        [
+          3462,
+          2586
+        ],
+        [
+          3478,
+          2578
+        ]
+      ]
+    },
+    "pad-20": {
+      "point": [
+        1700,
+        454
+      ],
+      "variants": [
+        [
+          1692,
+          458
+        ],
+        [
+          1708,
+          450
+        ]
+      ]
+    },
+    "pad-21": {
+      "point": [
+        2250,
+        420
+      ],
+      "variants": [
+        [
+          2242,
+          424
+        ],
+        [
+          2258,
+          416
+        ]
+      ]
+    }
+  },
+  "passages": [
+    [
+      "output-terminal",
+      "load-test-chamber",
+      "boss-shutter",
+      1280,
+      527
+    ],
+    [
+      "load-test-chamber",
+      "breaker",
+      "shutter",
+      2560,
+      527
+    ],
+    [
+      "breaker",
+      "crown",
+      "walk",
+      3840,
+      527
+    ],
+    [
+      "crown",
+      "porcelain",
+      "walk",
+      5120,
+      527
+    ],
+    [
+      "intake",
+      "rift",
+      "walk",
+      1280,
+      1247
+    ],
+    [
+      "rift",
+      "gauge",
+      "walk",
+      2560,
+      1247
+    ],
+    [
+      "gauge",
+      "core",
+      "walk",
+      3840,
+      1247
+    ],
+    [
+      "core",
+      "balcony",
+      "walk",
+      5120,
+      1247
+    ],
+    [
+      "balcony",
+      "needle",
+      "walk",
+      6400,
+      1247
+    ],
+    [
+      "archive",
+      "rift",
+      "walk",
+      1280,
+      1967
+    ],
+    [
+      "rift",
+      "ring",
+      "walk",
+      2560,
+      1967
+    ],
+    [
+      "ring",
+      "core",
+      "walk",
+      3840,
+      1967
+    ],
+    [
+      "core",
+      "kiln",
+      "walk",
+      5120,
+      1967
+    ],
+    [
+      "kiln",
+      "pocket",
+      "hatch",
+      6400,
+      1967
+    ],
+    [
+      "spindle",
+      "catch",
+      "walk",
+      1280,
+      2687
+    ],
+    [
+      "catch",
+      "braid",
+      "walk",
+      2560,
+      2687
+    ],
+    [
+      "braid",
+      "sump",
+      "walk",
+      3840,
+      2687
+    ],
+    [
+      "sump",
+      "earth",
+      "walk",
+      5120,
+      2687
+    ],
+    [
+      "gauge",
+      "ring",
+      "drop",
+      3264,
+      1396
+    ],
+    [
+      "crown",
+      "core",
+      "drop",
+      4764,
+      676
+    ],
+    [
+      "archive",
+      "spindle",
+      "climb",
+      826,
+      2116
+    ],
+    [
+      "rift",
+      "catch",
+      "drop",
+      1930,
+      2116
+    ],
+    [
+      "ring",
+      "braid",
+      "climb",
+      2912,
+      2116
+    ],
+    [
+      "core",
+      "sump",
+      "drop",
+      4630,
+      2116
+    ],
+    [
+      "kiln",
+      "earth",
+      "climb",
+      5540,
+      2116
+    ],
+    [
+      "needle",
+      "pocket",
+      "drop",
+      7260,
+      1396
+    ],
+    [
+      "balcony",
+      "kiln",
+      "climb",
+      6032,
+      1396
+    ],
+    [
+      "porcelain",
+      "balcony",
+      "induction-jump",
+      5450,
+      676
+    ]
+  ]
 }
