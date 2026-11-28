@@ -11,7 +11,7 @@ import pico2d.pico2d as pico
 
 from engine import Engine, HEIGHT
 from engine.rendering.drawing import _sdl
-from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, draw_rect
+from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, draw_image, draw_rect
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
 from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
@@ -553,7 +553,9 @@ class CharacterScene(LevelScene):
     def _draw_room_mask(self):
         transform = self.transform
         left, bottom, right, top = transform.bounds
-        room_left, room_bottom, room_right, room_top = self.level.layout.rooms[self.active_room]
+        casing, bounds = self.level.layout.casings[self.active_room]
+        draw_image(casing, transform, bounds)
+        room_left, room_bottom, room_right, room_top = bounds
         for x1, y1, x2, y2 in ((left, bottom, room_left, top), (room_right, bottom, right, top),
                                (left, bottom, right, room_bottom), (left, room_top, right, top)):
             if x1 < x2 and y1 < y2:

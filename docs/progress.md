@@ -4,7 +4,7 @@
 
 ## 현재 단계
 
-- **전원 구역과 훈련장 재설계** ATX 전원공급장치 내부를 20개 방으로 구성했다. 접지와 보조 권선은 어느 쪽부터 진행해도 된다. 권선을 얻으면 처음의 팬 단자로 돌아가 출력 필터 앞에 도착한다. 훈련장은 팬 제어 기판 안에서 상·하부를 왕복한다. 사용자 직접 플레이 평가는 남아 있다. [구역도](../art/levels/power-supply/fracture-review/layout.png) · [검증](../specs/034-level-redesign/verification.md)
+- **전원 구역과 훈련장 재설계** 전원 구역의 20개 방에 서로 다른 폭·높이와 부품 단면을 적용했다. 팬 배플, 변압기 창, PFC 권선, 케이블 가이드가 각각 다른 이동과 귀환을 만든다. 판재와 실장 부품은 이동면과 같은 좌표에서 이어진다. 훈련장은 팬 제어 기판이다. 사용자 직접 플레이 평가는 남아 있다. [구역도](../art/levels/power-supply/case-review/layout.png) · [방별 화면](../art/levels/power-supply/case-review/rooms.jpg) · [검증](../specs/034-level-redesign/verification.md#부품-단면과-배경-재설계)
 
 - **워든 동작 이펙트:** 청색 전기 생명체와 에너지 검의 전류를 기준으로 8종을 재제작했다. 베기 폭과 높이는 할로우 나이트 실전의 기사 키 대비 검광 크기에 맞췄다. 전하이동 효과 재제작은 보류한다. [아트 기준](art-direction.md#전하-소모와-검-적중) · [게임용 시트](../assets/warden-fx)
 

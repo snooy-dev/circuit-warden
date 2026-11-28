@@ -23,6 +23,10 @@ class PowerSupplyMap(GameObject):
         self.half_width, self.half_height = world['width'] / 2, world['height'] / 2
         self.bounds = self._rect(0, 0, world['width'], world['height'])
         self.rooms = {room['id']: self._rect(*room['rect']) for room in data['camera']['rooms']}
+        self.footprints = {room['id']: [self._rect(*r) for r in room['footprint']]
+                           for room in data['camera']['rooms']}
+        self.rims = {room['id']: [self._rect(*r) for r in room['rim']]
+                     for room in data['camera']['rooms']}
         self.terrain = tuple(
             Collider(self._rect(*rect), 'terrain', blocks={'player', 'enemy'})
             for rect in data['collision']['rects'])
@@ -58,8 +62,6 @@ class PowerSupplyMap(GameObject):
             _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
             return image
 
-        self.chambers = [(self.rooms[room['id']], load(room['art']))
-                         for room in data['camera']['rooms']]
         self.hardware = {name: load(name) for name in
                          ('braid', 'shutter', 'earth-bond', 'clamp', 'socket', 'test-pins', 'spindle', 'filter-cap')}
         rotor = data['layers'][0]['rotor']
@@ -69,14 +71,9 @@ class PowerSupplyMap(GameObject):
         self.rotor_speed = rotor['degrees_per_second']
         self.rotor_angle = 0.0
         self.items = [RenderItem(self._draw_background, draw_order=-5)]
-        for obj in data['objects']:
-            image = load(obj['prop'])
-            scale = obj['scale']
-            ax, ay = obj['anchor_px']
-            bounds = self._rect(obj['x'] - ax * scale, obj['y'] - ay * scale,
-                                image.w * scale, image.h * scale)
-            order = 3 if obj['occupant_policy'] == 'static_front' else -2
-            self.items.append(RenderItem(partial(self._draw, image, bounds), order, bounds))
+        self.chambers = {room: load('room-' + room) for room in self.rooms}
+        self.casings = {room['id']: (load('case-' + room['id']), self._rect(*room['case_rect']))
+                        for room in data['camera']['rooms']}
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
@@ -98,8 +95,8 @@ class PowerSupplyMap(GameObject):
 
     def room_at(self, position):
         x, y = position
-        return next((room for room, (left, bottom, right, top) in self.rooms.items()
-                     if left <= x < right and bottom < y <= top), None)
+        return next((room for room, parts in self.footprints.items()
+                     if any(left <= x < right and bottom < y <= top for left,bottom,right,top in parts)), None)
 
     def update(self, dt):
         self.notice_time = max(0, self.notice_time - dt)
@@ -214,24 +211,9 @@ class PowerSupplyMap(GameObject):
 
     def _draw_background(self, transform, opacity):
         draw_rect(transform, transform.bounds, (9, 15, 22), opacity)
-        vx, vy, vr, vt = transform.bounds
-        for (left, bottom, right, top), image in self.chambers:
-            x0, y0, x1, y1 = max(vx, left), max(vy, bottom), min(vr, right), min(vt, top)
-            if x0 >= x1 or y0 >= y1:
-                continue
-            # A distant chamber moves one quarter as fast as the attached decks.
-            scale = max((vr - vx) / image.w, (vt - vy) / image.h,
-                        (.25 * (right - left) + .75 * (vr - vx)) / image.w,
-                        (.25 * (top - bottom) + .75 * (vt - vy)) / image.h)
-            cx, cy = transform.center
-            ox = .25 * (left + right) / 2 + .75 * cx - image.w * scale / 2
-            oy = .25 * (bottom + top) / 2 + .75 * cy + image.h * scale / 2
-            sx = min(image.w - 1, max(0, round((x0 - ox) / scale)))
-            sy = min(image.h - 1, max(0, round((oy - y1) / scale)))
-            sw = max(1, min(image.w - sx, round((x1 - x0) / scale)))
-            sh = max(1, min(image.h - sy, round((y1 - y0) / scale)))
-            draw_image(image, transform, (x0, y0, x1, y1), opacity, source=(sx, sy, sw, sh))
-        if overlaps(self.fan_bounds, transform.bounds):
+        room = self.room_at(self.level.player.center) or self.start_room
+        draw_image(self.chambers[room], transform, self.rooms[room], opacity)
+        if room == self.start_room and overlaps(self.fan_bounds, transform.bounds):
             left, bottom, right, top = self.fan_bounds
             x, y = (left + right) / 2, (bottom + top) / 2
             radius = self.rotor_diameter / 2
@@ -273,11 +255,14 @@ class PowerSupplyMap(GameObject):
             draw_rect(transform,(cx+a*scale+inset,cy+b*scale+inset,
                                  cx+c*scale-inset,cy+d*scale-inset),color)
         for key in self.visited:
-            rect(self.rooms[key], (42, 121, 128) if key==current else (54, 75, 89), 4)
-        for a, b, kind, map_x, map_y in self.passages:
+            for part in self.footprints[key]:
+                rect(part, (42, 121, 128) if key==current else (54, 75, 89))
+            for edge in self.rims[key]:
+                rect(edge, (111, 143, 145))
+        for a, b, kind, map_x, map_y, axis in self.passages:
             if a not in self.visited and b not in self.visited:
                 continue
-            horizontal = self.rooms[a][2] == self.rooms[b][0]
+            horizontal = axis == 'v'
             x, y = self._point(map_x, map_y)
             dx, dy = (45, 12) if horizontal else (12, 55)
             locked = (kind == 'shutter' and not self.power_restored
@@ -292,10 +277,6 @@ class PowerSupplyMap(GameObject):
                 rect((x-20,y-20,x+20,y+20),(118,211,200))
         x,y=player.center
         rect((x-30,y-30,x+30,y+30),(255,245,214))
-
-    @staticmethod
-    def _draw(image, bounds, transform, opacity):
-        draw_image(image, transform, bounds, opacity)
 
     def render_items(self):
         return self.items

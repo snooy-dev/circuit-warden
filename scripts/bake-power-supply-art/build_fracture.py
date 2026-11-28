@@ -1,288 +1,218 @@
-"""단층 기판 전원 구역의 방·개구부·이동면과 새 원화를 게임 데이터로 굽는다."""
+"""부품 실장 위치, 공극 윤곽, 충돌면에서 전원공급장치 레벨을 굽는다."""
 import hashlib
 import json
+from math import atan2, degrees, hypot
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageOps, ImageDraw, ImageEnhance, ImageFilter
+
+from case_layout import CHARGE_PADS, ENEMIES, LEDGES, PART_PLACEMENTS, PORTS, ROOMS, SIZE, STATIONS, bounds, geometry
 
 ROOT = Path(__file__).resolve().parents[2]
 LEVEL = ROOT / 'assets/levels/power-supply'
-SOURCE = ROOT / 'art/levels/power-supply/fracture-source'
 OUT = LEVEL / 'fracture'
-W, H, BASE = 1280, 720, 632
-# 이름, 월드에서 차지하는 열·행, 높이(층), 환경 원화, 표시 이름
-ROOMS = (
-    ('output-terminal',0,0,1,'output','DC OUTPUT SOCKETS'), ('load-test-chamber',1,0,1,'heatsink','RECTIFIER HEATSINK'),
-    ('breaker',2,0,1,'filter-bank','OUTPUT FILTER'), ('crown',3,0,1,'transformer','TRANSFORMER SECONDARY'),
-    ('porcelain',4,0,1,'isolation','FEEDBACK DAUGHTERBOARD'),
-    ('intake',0,1,1,'inlet','FAN INTAKE'), ('rift',1,1,2,'inlet','CHASSIS AIR DUCT'),
-    ('gauge',2,1,1,'emi','EMI FILTER'), ('core',3,1,2,'transformer','MAIN TRANSFORMER'),
-    ('balcony',4,1,1,'filter-bank','SECONDARY FILTER'), ('needle',5,1,1,'harness','HARNESS GUIDE'),
-    ('archive',0,2,1,'isolation','ISOLATION SLOT'), ('ring',2,2,1,'pfc','PFC CHOKE'),
-    ('kiln',4,2,1,'heatsink','SWITCHING HEATSINK'), ('pocket',5,2,1,'harness','CABLE RETAINER'),
-    ('spindle',0,3,1,'pfc','AUXILIARY WINDING'), ('catch',1,3,1,'bulk','INPUT CAPACITOR'),
-    ('braid',2,3,1,'solder','SOLDER SIDE'), ('sump',3,3,1,'solder','DC BUSBAR'),
-    ('earth',4,3,1,'earth','CHASSIS EARTH'),
-)
-# 같은 행의 경계에 직접 뚫리는 통로. 셔터 종류는 해당 경계에서만 적용한다.
-SIDE = (
-    ('output-terminal','load-test-chamber',0,'boss-shutter'),
-    ('load-test-chamber','breaker',0,'shutter'), ('breaker','crown',0,''), ('crown','porcelain',0,''),
-    ('intake','rift',1,''), ('rift','gauge',1,''), ('gauge','core',1,''),
-    ('core','balcony',1,''), ('balcony','needle',1,''),
-    ('archive','rift',2,''), ('rift','ring',2,''), ('ring','core',2,''),
-    ('core','kiln',2,''), ('kiln','pocket',2,'hatch'),
-    ('spindle','catch',3,''), ('catch','braid',3,''), ('braid','sump',3,''), ('sump','earth',3,''),
-)
-# 윗방, 아랫방, 구멍의 중심, 통로의 용도. drop은 아래쪽에서 오를 발판이 없다.
-SHAFT = (
-    ('gauge','ring',704,'drop'), ('crown','core',924,'drop'),
-    ('archive','spindle',826,'climb'), ('rift','catch',650,'drop'),
-    ('ring','braid',352,'climb'), ('core','sump',790,'drop'),
-    ('kiln','earth',420,'climb'), ('needle','pocket',860,'drop'),
-    ('balcony','kiln',912,'climb'), ('porcelain','balcony',330,'induction-jump'),
-)
-# 방 안에서 발로 밟는 고유 지형. 좌상단 원점, 방 내부 좌표.
-LEDGES = {
-    'intake': [(584,508,260,26),(930,456,166,32)],
-    'gauge': [(218,518,220,24),(496,418,256,28),(814,510,244,22)],
-    'archive': [(180,520,194,30),(426,428,198,26)],
-    'catch': [(196,504,190,26),(446,418,142,24),(754,496,210,22)],
-    'braid': [(828,522,208,22),(1072,432,178,28)],
-    'ring': [(674,518,284,28),(1000,410,216,26)],
-    'spindle': [(126,514,258,30),(446,422,190,26)],
-    'sump': [(202,510,190,30),(460,424,198,26),(734,514,194,26)],
-    'crown': [(178,510,230,24),(464,416,300,30),(842,510,208,26)],
-    'porcelain': [(288,516,160,24),(498,408,176,22),(734,304,238,28)],
-    'needle': [(254,522,204,26),(520,410,206,26)],
-    'breaker': [(896,510,206,28)],
-    'pocket': [(250,510,210,30),(520,418,278,28)],
-}
-VISTAS = {
-    'primary': ('inlet', 'emi', 'transformer', 'bulk', 'pfc', 'isolation'),
-    'secondary': ('output', 'heatsink', 'filter-bank', 'solder', 'earth', 'harness'),
-}
-PARTS=('board','wedge','girder','braid','housing','rotor','contact','spindle','knife','shutter','socket','wire')
-STATIONS = ('filter-cap', 'earth-bond', 'clamp', 'test-pins')
-SURFACES = ('card-edge', 'extrusion', 'case-lip', 'cable-guide', 'bus-strip', 'bobbin')
-MATERIAL = {
-    'intake': 'case-lip', 'rift': 'case-lip', 'earth': 'case-lip',
-    'load-test-chamber': 'extrusion', 'kiln': 'extrusion',
-    'ring': 'bobbin', 'spindle': 'bobbin', 'core': 'bobbin', 'crown': 'bobbin',
-    'needle': 'cable-guide', 'pocket': 'cable-guide', 'output-terminal': 'cable-guide',
-    'sump': 'bus-strip', 'braid': 'bus-strip',
-}
-ROOM={r[0]:r for r in ROOMS}
+SOURCE = ROOT / 'art/levels/power-supply/case-source'
+OLD_ART = ROOT / 'art/levels/power-supply/fracture-source'
+COMPONENTS = ('shroud', 'baffle', 'emi-block', 'electrolytic', 'transformer-block', 'toroid',
+              'heatsink-block', 'harness-bend', 'daughter', 'bus', 'standoff', 'modular')
+SURFACES = ('card', 'fin', 'rim', 'guide', 'rail', 'flange')
+MATERIALS = {'rim': ('intake','rift','earth'), 'fin': ('load-test-chamber','kiln'),
+             'guide': ('needle','pocket','output-terminal'), 'rail': ('braid','sump'),
+             'flange': ('ring','spindle','crown','core')}
 
 
-def point(room,x,y):
-    _,c,r,*_=ROOM[room]
-    return [c*W+x,r*H+y]
+def atlas(file, names, columns, rows):
+    sheet = Image.open(file).convert('RGBA')
+    sprites = {}
+    for i, name in enumerate(names):
+        col, row = i % columns, i // columns
+        cell = sheet.crop((col*sheet.width//columns, row*sheet.height//rows,
+                           (col+1)*sheet.width//columns, (row+1)*sheet.height//rows))
+        alpha = cell.getchannel('A').point(lambda a: 255 if a >= 174 else 0)
+        cell.putalpha(alpha)
+        sprites[name] = cell.crop(alpha.getbbox())
+    return sprites
 
 
-def spans(end, gaps):
-    start=0
-    for a,b in sorted(gaps):
-        if a>start:
-            yield start,a
-        start=max(b,start)
-    if start<end:
-        yield start,end
+def sized(image, size, light):
+    im = image.resize(size, Image.Resampling.BOX)
+    rgb = ImageEnhance.Brightness(im.convert('RGB')).enhance(light)
+    result = rgb.quantize(72, dither=Image.Dither.NONE).convert('RGBA')
+    result.putalpha(im.getchannel('A'))
+    return result
 
 
-def geometry():
-    terrain=[]
-    devices=[]
-    def ledge(room,x,y,w,h):
-        terrain.append([*point(room,x,y),w,h])
-    for name,col,row,depth,_,_ in ROOMS:
-        lower=depth*H-88
-        holes=[(x-150,x+150) for a,b,x,mode in SHAFT if a==name]
-        for a,b in spans(W,holes):
-            ledge(name,a,lower,b-a,88)
-        # 상층 바닥과 접하는 천장은 그 바닥 하나로 닫는다.
-        if not any(c==col and r+h==row for _,c,r,h,_,_ in ROOMS):
-            ledge(name,0,0,W,32)
-        for side in (0,1):
-            xpos=W-16 if side else 0
-            paths=[((rr-row)*H+BASE-210,(rr-row)*H+BASE) for a,b,rr,kind in SIDE
-                   if (a if side else b)==name]
-            for a,b in spans(depth*H,paths):
-                ledge(name,xpos,a,16,b-a)
-        if depth==2:
-            # 중간 발코니를 양쪽 벽에 두고, 아래에서 지그재그로 올라온다.
-            ledge(name,0,BASE,348,40)
-            ledge(name,896,BASE,384,40)
-            if name=='rift':
-                climb=[(445,1228,212),(678,1110,178),(464,992,176),(250,874,198),
-                       (470,756,202),(688,640,158),(418,520,218)]
-            else:
-                climb=[(176,1232,238),(454,1116,180),(680,1000,182),(904,882,202),
-                       (692,760,180),(480,640,188),(272,528,174)]
-            for x,y,w in climb:ledge(name,x,y,w,24)
-        for rect in LEDGES.get(name,()):ledge(name,*rect)
-    for a,b,row,kind in SIDE:
-        if kind:
-            boundary=ROOM[b][1]*W
-            devices.append({'kind':kind,'rect':[boundary-16,row*H+BASE-210,32,210]})
-    for high,low,x,mode in SHAFT:
-        if mode=='drop':continue
-        # 마지막 발판은 천장 개구부 안에 놓는다. 양쪽 가장자리까지 한 번의 점프로 닿는다.
-        for step in range(1,5 if mode=='induction-jump' else 6):
-            offset=-176 if step%2 else 36
-            ledge(low,x+offset,BASE-step*120,174,22)
-    occupied = {(col, y) for _, col, row, depth, _, _ in ROOMS for y in range(row, row + depth)}
-    for row in range(4):
-        for col in range(6):
-            if (col, row) not in occupied:
-                terrain.append([col*W, row*H, W, H])
-    return terrain,devices
+def xywh(rect):
+    a,b,c,d = rect
+    return [a,b,c-a,d-b]
 
 
-def reduce_image(im,size,gain=1.0):
-    im=im.convert('RGBA').resize(size,Image.Resampling.BOX)
-    alpha=im.getchannel('A').point(lambda a:255 if a>=140 else 0)
-    rgb=ImageEnhance.Brightness(im.convert('RGB')).enhance(gain)
-    out=rgb.quantize(colors=52,dither=Image.Dither.NONE).convert('RGBA')
-    out.putalpha(alpha)
-    return out
+MOUNT = {'rim': 'girder', 'guide': 'girder', 'rail': 'standoff', 'card': 'standoff',
+         'fin': 'girder', 'flange': 'standoff'}
 
 
-def extract():
-    parts={}
-    for filename, names, cols, rows in (('hardware', PARTS, 4, 3), ('stations', STATIONS, 2, 2),
-                                        ('surfaces', SURFACES, 2, 3)):
-        atlas = Image.open(SOURCE / (filename + '.png')).convert('RGBA')
-        for i, name in enumerate(names):
-            col, row = i % cols, i // cols
-            cell = atlas.crop((col*atlas.width//cols, row*atlas.height//rows,
-                               (col+1)*atlas.width//cols, (row+1)*atlas.height//rows))
-            if filename == 'surfaces':
-                cell = cell.crop((cell.width//60, cell.height//5,
-                                  cell.width-cell.width//60, cell.height-cell.height//5))
-            bounds = cell.getchannel('A').point(lambda a: 255 if a >= 160 else 0).getbbox()
-            parts[name] = cell.crop(bounds)
-    return parts
+def cable_run(source):
+    # 배선 묶음 원화의 단면을 연속된 경로에 감아 세 방이 같은 선을 공유한다.
+    points = [(6480,910),(6810,944),(7040,1000),(7080,1100),(7200,1190),
+              (7320,1250),(7360,1340),(7500,1400),(7540,1490),(7660,1550),
+              (7710,1650),(7740,1740),(7670,1800),(7240,1810),(7140,1860),(6830,1940)]
+    origin = 6420, 854
+    layer = Image.new('RGBA',(710,590))
+    strip = sized(source,(128,128),.73)
+    points = [points[0], *points, points[-1]]
+    for a,b,c,d in zip(points, points[1:], points[2:], points[3:]):
+        steps = max(2,round(hypot(c[0]-b[0],c[1]-b[1])/2))
+        prev = b
+        for i in range(1,steps+1):
+            t = i/steps
+            x,y = (.5*(2*v+(-u+w)*t+(2*u-5*v+4*w-z)*t*t+
+                     (-u+3*v-3*w+z)*t*t*t) for u,v,w,z in zip(a,b,c,d))
+            row = 77 + round(4*t)
+            band = strip.crop((0,row,128,row+1))
+            sample = band.crop(band.getchannel('A').getbbox()).resize((28,4))
+            angle = 90-degrees(atan2(y-prev[1],x-prev[0]))
+            sample = sample.rotate(angle,Image.Resampling.BICUBIC,expand=True)
+            layer.alpha_composite(sample,(round((x-origin[0])/2-sample.width/2),
+                                          round((y-origin[1])/2-sample.height/2)))
+            prev = x,y
+    return origin,layer
 
 
-def art(data):
-    OUT.mkdir(exist_ok=True)
-    raw=extract()
-    for sheet, names in VISTAS.items():
-        atlas = Image.open(SOURCE / (sheet + '.png')).convert('RGB')
-        for i, name in enumerate(names):
-            col, row = i % 3, i // 3
-            cell = atlas.crop((col*atlas.width//3+2, row*atlas.height//2+2,
-                              (col+1)*atlas.width//3-2, (row+1)*atlas.height//2-2))
-            im = reduce_image(cell, (640,360), .66).convert('RGB')
-            im.save(OUT / (name + '.png'), optimize=True)
-            if name == 'inlet':
-                im.save(LEVEL / 'far.png', optimize=True)
-    for name in (*PARTS, *STATIONS):
-        src=raw[name]
-        im=reduce_image(src,(max(1,round(src.width*.45)),max(1,round(src.height*.45))))
-        im.save(OUT/f'{name}.png',optimize=True)
-    for name,col,row,depth,_,_ in ROOMS:
-        left,top=col*W,row*H
-        layer=Image.new('RGBA',(W//2,depth*H//2))
-        draw=ImageDraw.Draw(layer)
-        for x,y,w,h in data['collision']['rects']:
-            if not(left<=x<left+W and top<=y<top+depth*H):continue
-            lx,ly=(x-left)//2,(y-top)//2
-            if h>w:
-                piece=reduce_image(raw['girder'],(max(1,w//2),85),.82)
-                for yy in range(0,h//2,85):
-                    layer.alpha_composite(piece.crop((0,0,piece.width,min(85,h//2-yy))),(lx,ly+yy))
-            else:
-                # 실제 상단은 폭 전체에 이어진 구리 박판. 아래는 층상 기판이나 부러진 절연체다.
-                draw.rectangle((lx,ly,lx+w//2-1,ly+max(1,h//2)-1),fill='#223035')
-                material = MATERIAL.get(name, 'card-edge')
-                block=reduce_image(raw[material], (min(245,max(1,w//2)),max(3,min(30,h//2))),1.04)
-                for xx in range(0,w//2,block.width):
-                    piece=block.crop((0,0,min(block.width,w//2-xx),block.height))
-                    layer.alpha_composite(piece,(lx+xx,ly))
-                highlight = '#9eaa9a' if material != 'bus-strip' else '#c49261'
-                draw.line((lx,ly,lx+w//2-1,ly),fill=highlight)
-                if 20<=h<=40 and w>=100 and material in ('card-edge', 'case-lip', 'extrusion'):
-                    support=reduce_image(raw['wedge'],(min(w//4,48),min(w//8,26)),.72)
-                    layer.alpha_composite(support,(lx+5,ly+h//2-1))
-        if name=='intake':
-            mount=reduce_image(raw['housing'],(188,188),.85)
-            layer.alpha_composite(mount,(52,116))
-            rail=reduce_image(raw['girder'],(13,142),.76)
-            for xx in (56,224):
-                layer.alpha_composite(rail,(xx,22));layer.alpha_composite(rail,(xx,174))
-            layer.alpha_composite(reduce_image(raw['wire'],(24,96)),(189,14))
-        layer.save(OUT/f'room-{name}.png',optimize=True)
-    clip=json.loads((LEVEL/'power-entry.json').read_text())
-    fx=Image.open(SOURCE/'arc.png').convert('RGBA')
-    fx=fx.crop(fx.getchannel('A').point(lambda a:255 if a>=150 else 0).getbbox())
-    origin=data['spawns'][0]['entry_origin']; feet=data['spawns'][0]['feet_y']
-    h=round((feet-origin[1])/clip['scale'])
-    bolt=reduce_image(fx,(68,h))
-    framew,frameh=clip['frameSize'];px,py=clip['pivot']
-    sheet=Image.new('RGBA',(framew*4,frameh*5))
-    for i in range(16):
-        ex=min(h,round(h*((i+1)/5)**1.55))
-        frame=Image.new('RGBA',(framew,frameh))
-        frag=bolt.crop((0,0,68,ex))
-        if i>5:frag.putalpha(frag.getchannel('A').point(lambda a:round(a*(16-i)/11)))
-        frame.alpha_composite(frag,(px-34,py))
-        sheet.alpha_composite(frame,(i%4*framew,i//4*frameh))
-    sheet.save(LEVEL/'power-entry.png',optimize=True)
+def bake_room(key, terrain, parts, rear, chassis, cable):
+    label, lobes = ROOMS[key]
+    left,top,right,bottom = bounds(lobes)
+    room_box = left,top,right,bottom
+    left,top,right,bottom = left-272,top-224,right+272,bottom+224
+    size = ((right-left)//2, (bottom-top)//2)
+    panel = Image.new('RGBA', size, (15,21,24,255))
+    void = Image.new('L', size)
+    pen = ImageDraw.Draw(void)
+    for a,b,c,d in lobes:
+        pen.rectangle(((a-left)//2,(b-top)//2,(c-left)//2-1,(d-top)//2-1), fill=255)
+    # 타공판은 섀시 좌표에, 중경 부품은 각 체결점에 고정한다.
+    backing = Image.new('RGBA', size)
+    for x in range(-(left//2 % rear.width),size[0],rear.width):
+        for y in range(-(top//2 % rear.height),size[1],rear.height):
+            backing.paste(rear,(x,y))
+    # 방 바깥의 단면도 케이스에 붙어 있다. 개구부 립 주변의 재질만 빛을 받는다.
+    for x in range(-(left//2 % chassis.width),size[0],chassis.width):
+        for y in range(-(top//2 % chassis.height),size[1],chassis.height):
+            panel.paste(chassis,(x,y))
+    panel.paste(backing,(0,0),void)
+    material = next((name for name, keys in MATERIALS.items() if key in keys),'card')
+    pen = ImageDraw.Draw(panel)
+    for x,y,w in LEDGES.get(key,()):
+        # 발판을 바닥이나 뒷판에 고정하는 지지대와 리벳. 수직 연결부는 공통 고정 축을 쓴다.
+        px,py=(x-left)//2,(y-top)//2
+        foot = min(68, max(24,w//4))
+        if material in ('rim','flange','fin'):
+            axis = {'rift':2040,'core':4320,'kiln':6150}.get(key,x+w//2)
+            fx=(axis-left)//2
+            pen.line((px+8,py+4,fx,py+foot),fill='#364141',width=4)
+            pen.line((fx,py+foot,fx,py+foot+12),fill='#697071',width=3)
+        else:
+            fx=px+min(24,w//4)
+            mount=sized(parts[MOUNT[material]],(10,foot),.52)
+            panel.alpha_composite(mount,(fx,py+3))
+        pen.ellipse((fx-3,py+foot-3,fx+3,py+foot+3),fill='#333e3d',outline='#858773')
+    if key=='intake':
+        for wx in (234,656):
+            panel.alpha_composite(sized(parts['girder'],(12,68),.75),((wx-left)//2,(1220-top)//2))
+
+    for name,x,y,w,h in PART_PLACEMENTS[key]:
+        sprite = sized(parts[name],(w//2,h//2),.65 if name!='shroud' else .84)
+        panel.alpha_composite(sprite,((x-left)//2,(y-top)//2))
+    if key in ('balcony','needle','pocket'):
+        (wx,wy),wires = cable
+        panel.alpha_composite(wires,((wx-left)//2,(wy-top)//2))
+    if key == 'intake':
+        wire = sized(Image.open(OUT/'wire.png'),(26,102),.9)
+        panel.alpha_composite(wire,((460-left)//2-13,(936-top)//2-102))
+    pen = ImageDraw.Draw(panel)
+    for x,y,w,h in terrain:
+        px,py=(x-left)//2,(y-top)//2
+        if h>w:
+            block=sized(parts['girder'],(max(1,w//2),max(1,min(90,h//2))),.67)
+            for j in range(0,h//2,block.height):
+                panel.alpha_composite(block.crop((0,0,block.width,min(h//2-j,block.height))),(px,py+j))
+        else:
+            block=sized(parts[material],(max(1,min(240,w//2)),max(1,h//2)),.95)
+            for j in range(0,w//2,block.width):
+                panel.alpha_composite(block.crop((0,0,min(block.width,w//2-j),block.height)),(px+j,py))
+            pen.line((px,py,px+w//2-1,py), fill='#a5ad9a' if material!='rail' else '#c79a73')
+    # 조작 영역 밖의 실물 단면은 캐릭터와 이웃 방 소품 앞에 합성한다.
+    edge = void.filter(ImageFilter.GaussianBlur(36))
+    shade = edge.point(lambda a: min(255, 88 + a))
+    casing = Image.composite(panel,ImageEnhance.Brightness(panel).enhance(.51),shade)
+    casing.putalpha(ImageOps.invert(void))
+    casing.save(OUT/f'case-{key}.png', optimize=True)
+    panel.putalpha(void)
+    x,y,r,b = room_box
+    panel.crop(((x-left)//2,(y-top)//2,(r-left)//2,(b-top)//2)).save(OUT/f'room-{key}.png',optimize=True)
+    return [left,top,right-left,bottom-top]
 
 
 def build():
-    rects,devices=geometry()
-    rooms=[{'id':name,'name':label,'rect':[c*W,r*H,W,h*H],'art':bg}
-           for name,c,r,h,bg,label in ROOMS]
-    def port(id,kind,room,x,feet=BASE,**more):
-        return dict(id=id,kind=kind,x=point(room,x,feet)[0],y=point(room,x,feet)[1]-41.5,reach=76,**more)
-    interactions=[
-        port('output','output','output-terminal',360),port('relay','relay','earth',958),
-        port('hatch-release','latch','pocket',122),port('pickup','inductor','spindle',552,422),
-        port('buffer','buffer','porcelain',840,304),
-        port('intake-tap','conduit','intake',884,to='roof-tap'),
-        port('roof-tap','conduit','breaker',860,to='intake-tap'),
-        port('coil-tap','conduit','spindle',220,to='blind-tap'),
-        port('blind-tap','conduit','archive',270,520,to='coil-tap'),
-        port('upper-tap','conduit','balcony',280,to='crown-tap'),
-        port('crown-tap','conduit','crown',550,416,to='upper-tap')]
-    enemies=[]
-    for kind,room,x,y,lo,hi in (
-        ('metal_dust','gauge',1020,BASE,918,1140),('metal_dust','catch',972,BASE,900,1110),
-        ('metal_dust','braid',1000,BASE,870,1130),('metal_dust','breaker',488,BASE,376,640),
-        ('cooling_fan','rift',720,420,560,720),('cooling_fan','balcony',710,324,540,710),
-        ('leaking_capacitor','kiln',192,BASE,192,192),('leaking_capacitor','ring',1000,BASE,1000,1000),
-        ('power_assembly','load-test-chamber',680,BASE,290,1020)):
-        enemies.append(dict(kind=kind,position=point(room,x,y),x_limits=[point(room,lo,0)[0],point(room,hi,0)[0]]))
-    anchors={}
-    for name,x,y in [('intake',660,428),('rift',565,876),('rift',952,480),('gauge',620,328),
-                     ('ring',820,430),('core',798,862),('core',306,426),('sump',560,330),
-                     ('catch',550,320),('spindle',532,322),('archive',480,328),
-                     ('earth',762,500),('kiln',690,440),('balcony',840,380),('needle',600,308),
-                     ('porcelain',770,220),('crown',660,310),('breaker',988,418),
-                     ('braid',910,422),('load-test-chamber',420,454),('load-test-chamber',970,420)]:
-        xx,yy=point(name,x,y);anchors[f'pad-{len(anchors)+1}']={'point':[xx,yy],'variants':[[xx-8,yy+4],[xx+8,yy-4]]}
-    player=point('intake',402,BASE)
-    data={'schema':'generate2dmap.map_bundle.v2','id':'fracture','name':'ATX Power Supply',
-          'world':{'width':W*6,'height':H*4,'unit':'px'},'camera':{'bounds':[0,0,W*6,H*4],'rooms':rooms},
-          'layers':[{'name':'chassis','kind':'objects','rotor':{'prop':'rotor','rect':[*point('intake',104,232),376,376],'diameter_px':306,'degrees_per_second':72}}],
-          'props':{},'objects':[],'collision':{'actorRadius':24,'ySquash':1,'rects':rects,'power_devices':devices,
-          'busbar':[*point('sump',568,BASE-12),224,12],'output_lock':rooms[0]['rect']},
-          'spawns':[{'id':'start','x':player[0],'y':player[1]-41.5,'feet_y':player[1],'entry_origin':point('intake',402,216)}],
-          'enemies':enemies,'interactions':interactions,'anchors':anchors,
-          'passages':[[a,b,kind or 'walk',ROOM[b][1]*W,r*H+BASE-105] for a,b,r,kind in SIDE]
-                     +[[a,b,m,*point(a,x,ROOM[a][3]*H-44)] for a,b,x,m in SHAFT]}
-    art(data)
-    for asset in (*VISTAS['primary'], *VISTAS['secondary'], *PARTS, *STATIONS, *('room-'+r[0] for r in ROOMS)):
-        f = OUT / (asset + '.png')
-        data['props'][f.stem]={'image':f'fracture/{f.name}','sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'art_source':'host_image'}
-    for room in rooms:
-        x,y,w,h=room['rect'];prop='room-'+room['id']
-        data['objects'].append({'id':prop,'prop':prop,'x':x,'y':y,'scale':2,'anchor_px':[0,0],
-                                'sort_y':y,'occupant_policy':'static_back'})
-    (LEVEL/'map.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    terrain, outside = geometry()
+    parts = atlas(SOURCE/'components.png',COMPONENTS,4,3)
+    parts.update(atlas(OLD_ART/'surfaces.png',SURFACES,2,3))
+    parts['girder'] = Image.open(OUT/'girder.png')
+    cable = cable_run(parts['harness-bend'])
+    chassis = sized(Image.open(SOURCE/'wall.png').convert('RGBA'),(520,300),.66)
+    sheet = Image.open(SOURCE/'materials.png').convert('RGBA')
+    rears = [sized(sheet.crop((i%2*sheet.width//2, i//2*sheet.height//2,
+                              (i%2+1)*sheet.width//2,(i//2+1)*sheet.height//2)),(632,356),.70)
+             for i in range(4)]
+    rooms, objects = [], []
+    props = {}
+    def register(key):
+        file = OUT/(key+'.png')
+        props[key] = {'image':'fracture/'+file.name,'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),'art_source':'host_image'}
+    for k in ('rotor','shutter','braid','earth-bond','clamp','socket','test-pins','spindle','filter-cap'):
+        register(k)
+    for key,(label,parts_of_room) in ROOMS.items():
+        rect = xywh(bounds(parts_of_room))
+        boundary_count = len(terrain[key])-len(LEDGES.get(key, ()))
+        rooms.append({'id':key,'name':label,'rect':rect,'footprint':[xywh(r) for r in parts_of_room],
+                      'rim':terrain[key][:boundary_count]})
+        rear = (0 if key in ('intake','rift','kiln','load-test-chamber','earth') else
+                2 if key in ('spindle','crown','ring','core') else
+                3 if key in ('needle','pocket','output-terminal') else 1)
+        rooms[-1]['case_rect'] = bake_room(key,terrain[key],parts,rears[rear],chassis,cable)
+        register('case-'+key)
+        prop = 'room-'+key
+        register(prop)
+        objects.append({'id':prop,'prop':prop,'x':rect[0],'y':rect[1],'scale':2,'anchor_px':[0,0],
+                        'sort_y':rect[1],'occupant_policy':'static_back'})
+    passages, devices = [], []
+    for a,b,axis,pos,lo,hi,kind in PORTS:
+        x,y = (pos,(lo+hi)//2) if axis=='v' else ((lo+hi)//2,pos)
+        passages.append([a,b,kind,x,y,axis])
+        if kind in ('shutter','boss-shutter','hatch'):
+            devices.append({'kind':kind,'rect':[x-16,lo,32,hi-lo]})
+    stations = [dict(id=k,kind=kind,x=x,y=y-41.5,reach=76,**({'to':to[0]} if to else {}))
+                for k,kind,x,y,*to in STATIONS]
+    anchors = {}
+    for key,pads in CHARGE_PADS.items():
+        for i,(cx,cy) in enumerate(pads):
+            anchors[f'{key}-{i+1}']={'point':[cx,cy],'variants':[[cx-6,cy],[cx+6,cy]]}
+    data={'schema':'generate2dmap.map_bundle.v2','id':'atx-case','name':'ATX Power Supply',
+          'world':{'width':SIZE[0],'height':SIZE[1],'unit':'px'},
+          'camera':{'bounds':[0,0,*SIZE],'rooms':rooms},
+          'layers':[{'name':'chassis','kind':'objects','rotor':{'prop':'rotor','rect':[210,820,482,482],
+                    'diameter_px':398,'degrees_per_second':72}}],
+          'props':props,'objects':objects,'collision':{'actorRadius':24,'ySquash':1,
+          'rects':[r for surfaces in terrain.values() for r in surfaces]+outside,
+          'power_devices':devices,'busbar':[4950,2784,180,12],'output_lock':xywh(bounds(ROOMS['output-terminal'][1]))},
+          'spawns':[{'id':'start','x':460,'y':1310.5,'feet_y':1352,'entry_origin':[460,936]}],
+          'enemies':[{'kind':kind,'position':[x,y],'x_limits':[lo,hi]} for kind,x,y,lo,hi in ENEMIES],
+          'interactions':stations,'anchors':anchors,'passages':passages}
+    (LEVEL/'map.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
+    title = Image.open(OUT/'room-intake.png')
+    plate = Image.open(OUT/'case-intake.png')
+    plate.alpha_composite(title,(136,112))
+    ImageOps.fit(plate.convert('RGB'),(640,360),method=Image.Resampling.BOX).save(LEVEL/'far.png')
+
 
 if __name__=='__main__':
     build()

@@ -1,6 +1,38 @@
 # Verification: ATX 전원 구역과 훈련장
 
-2026-11-28 기준. [전원 구역도](../../art/levels/power-supply/fracture-review/layout.png) · [20개 방 화면](../../art/levels/power-supply/fracture-review/rooms.jpg) · [진행 중 화면](../../art/levels/power-supply/fracture-review/routes.jpg)
+## 부품 단면과 배경 재설계
+
+2026-11-28 후속 반영. [현재 단면도](../../art/levels/power-supply/case-review/layout.png) · [이동면과 중경 부품 비교](../../art/levels/power-supply/case-review/sections.jpg) · [방별 실게임 화면](../../art/levels/power-supply/case-review/rooms.jpg) · [플레이 중 탐색 지도](../../art/levels/power-supply/case-review/discovery.png)
+
+### 참조 장면 관찰
+
+잊혀진 교차로 지도에 속한 41개 장면에서 타일맵 폭·높이를 읽고 청크 크기와 개수로 교차 확인했다. 38가지 규격이 있었다. 타일맵 외곽은 장면 전체를 감싸므로 플레이할 수 있는 면적과 다르다. 각 장면의 고정 출구 좌표와 배경 구성 요소는 [교차로 전역 분석 지도](../../art/levels/reference/forgotten-crossroads.html)에서 확인할 수 있다.
+
+| 장면 | 저장된 타일맵 | 배치와 동선 |
+|---|---|---|
+| 07 서부 수직실 | 43 × 115 | 측면 출구가 위·가운데·아래에 흩어지고 바닥 출구가 따로 있다. 승강기 지지대는 x 약 32.3에서 높이를 달리해 반복된다. 배경의 승강기 부재도 여러 높이와 깊이에 걸쳐 있다. |
+| 47 정거장 | 47 × 19 | 벤치의 위치는 (29.3, 5.7)이다. 뒤쪽 기둥과 아치는 x 약 23·27·31·36·40에서 각각 짝을 이룬다. 벤치는 두 기둥 사이에 놓이고 오른쪽 출구는 y 7에 있다. |
+| 01 우물 아래 | 100 × 42 | 우물 뒤쪽 부품이 하나의 부모 아래 묶인다. 가까운 아치와 먼 도로는 깊이를 달리해 배치된다. |
+
+### 게임 적용과 확인
+
+20개 방은 모두 폭·높이 조합이 다르다. 케이블 클램프 1250 × 310, 송풍 배플 920 × 1508, 변압기 창 1310 × 1500이다. 이 수치는 월드 픽셀 단위의 외곽이다. 변압기 창의 세 팔과 PFC 중앙의 막힌 공간은 소속 판정·충돌·Tab 지도·앞쪽 가림판에서 같은 좌표를 사용한다. 물리 통로는 측면 17개, 상하 8개이며 권선 접점은 세 쌍이다.
+
+팬 하우징과 날개가 같은 축에 있고, 송풍 배플의 받침과 리벳이 이동면에서 뒷판으로 이어진다. 변압기 몸체는 팔 사이의 단면에, 방열 블록은 상승로 양옆에 들어간다. 2차 필터부터 클램프까지 케이블 하나가 배선 가이드를 따라 두 방 경계를 넘는다. [실장 원화와 재질](../../art/levels/power-supply/case-source/)
+
+| 검사 | 실행 결과 |
+|---|---|
+| 게임 자동 검사 | 게임 Python으로 `-m unittest tests.integration.test_power_supply_flow tests.integration.test_power_supply_boss tests.integration.test_power_supply_enemies tests.integration.test_charge_scene` 41개 통과. 물리 통로 25개의 양끝, 고리 중앙의 막힘, 모든 방의 전하 도착 공간을 포함한다. |
+| 시작점부터 SDL 이동 입력 | `-m tests.smoke.power_supply_smoke`로 권선·접지·배플 귀환·보스·출력·R 통과. 같은 모듈의 `--ground-first`로 접지·방열핀·굽은 배선 낙하·클램프 귀환 통과. `--transformer`로 상단 2차 필터 왕복, 가운데 권선 접점, 하단 PFC와 납땜면 진입 통과. |
+| 독립 구간 SDL 입력 | `--capacitor`로 추가 점프와 선택 콘덴서 도달, `--encounters-only`로 먼지 검 적중·팬 비행·콘덴서 방전과 R 통과. 이 두 검사는 지정 위치에서 시작한다. |
+| 화면 관찰 | 실제 창에서 New Game, 흡기구 방전, 조작 인계를 확인했다. 20개 방 각각은 캐릭터와 카메라를 해당 방에 배치해 캡처했다. |
+| 정적 데이터와 브라우저 | `map_nav.py check`의 조작점 11/11 도달, 미도달 공간·얇은 틈 0. `map_bundle.py validate --require-sha256` 오류 0. 공용 규격이 게임 전용 `enemies`, `passages`를 건너뛴다는 경고 1개. `build_scene_preview.py --strict`와 Chromium의 전체 조작점 순회 통과. 브라우저 탐색기의 41개 방 선택도 확인했다. |
+
+사용자 직접 조작에 따른 가독성·난도 평가는 남아 있다. 전체 회귀는 요청 범위에 따라 실행하지 않았다.
+
+## 앞선 배치의 검증 기록
+
+2026-11-28 첫 배치. [당시 구역도](../../art/levels/power-supply/fracture-review/layout.png) · [당시 화면](../../art/levels/power-supply/fracture-review/rooms.jpg) · [진행 중 화면](../../art/levels/power-supply/fracture-review/routes.jpg)
 
 ## 설계 근거
 

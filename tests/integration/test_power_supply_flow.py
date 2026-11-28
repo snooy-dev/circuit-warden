@@ -12,6 +12,26 @@ from .test_power_supply_enemies import PowerSupplyFixture
 
 
 class PowerSupplyFlowTests(PowerSupplyFixture):
+    def test_room_outlines_doors_and_charge_clearance(self):
+        layout = self.level.layout
+        for source, target, _, map_x, map_y, axis in layout.passages:
+            with self.subTest(source=source, target=target):
+                dx, dy = (36, 0) if axis == 'v' else (0, 52)
+                before = layout._point(map_x-dx, map_y-dy)
+                after = layout._point(map_x+dx, map_y+dy)
+                self.assertEqual((layout.room_at(before), layout.room_at(after)), (source, target))
+        # 코어의 가운데 팔은 플레이 공간이고 바로 위 권선 몸체는 단면이다.
+        self.assertEqual(layout.room_at(layout._point(4750, 1400)), 'core')
+        self.assertIsNone(layout.room_at(layout._point(4750, 1180)))
+        self.assertIsNone(layout.room_at(layout._point(3280, 1880)))
+        found = set()
+        for site in layout.charge_sites:
+            for x,y in site:
+                found.add(layout.room_at((x,y)))
+                self.assertFalse(any(x+24 > a and x-24 < c and y+41.5 > b and y-41.5 < d
+                                     for a,b,c,d in layout.teleport_barriers), (x,y))
+        self.assertEqual(found, set(layout.rooms))
+
     def test_winding_contacts_and_optional_capacitor_reset(self):
         actor, layout = self.scene.character, self.level.layout
 
@@ -80,9 +100,9 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         scene = self.scene
         actor, layout = scene.character, self.level.layout
         charge = self.level.charges[0]
-        actor.x, actor.y = layout._point(2690, 632)
+        actor.x, actor.y = layout._point(3180, 632)
         actor.view_bounds = layout.rooms['breaker']
-        charge.position = layout._point(2520, 596)
+        charge.position = layout._point(3020, 596)
         self.assertTrue(charge.in_range(actor.center))
         self.assertTrue(layout.blocks_teleport(actor, *charge.position))
         charge.update(0)

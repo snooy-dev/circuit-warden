@@ -16,7 +16,7 @@ class PowerSupplyBossTests(PowerSupplyFixture):
         level = self.level
         actor, layout, boss = level.player, level.layout, level.boss
         self.assertIn(layout.boss_gate, layout.closed_shutters)
-        self.place(6078, 2792)
+        self.place(6550, 2796)
         layout.interact(actor)
         self.assertTrue(layout.power_restored)
         self.place(1350, 632)
@@ -27,7 +27,7 @@ class PowerSupplyBossTests(PowerSupplyFixture):
         self.assertLess(level.blocking_contact(actor, actor.body, (-150, 0)), 1)
         actor.y = floor
         self.assertTrue(layout.blocks_teleport(actor, *layout._point(1278, 590.5)))
-        self.place(360, 632)
+        self.place(570, 632)
         self.assertFalse(layout.check_output(actor))
         for _ in range(boss.MAX_HP):
             boss.take_hit()
@@ -35,9 +35,9 @@ class PowerSupplyBossTests(PowerSupplyFixture):
         self.assertIsNone(boss.level)
         self.assertNotIn(layout.boss_gate, layout.closed_shutters)
         self.assertEqual(layout.navigation_hint(actor), 'RIGHT TO OUTPUT TERMINAL')
-        self.place(456, 632)
+        self.place(670, 632)
         self.assertEqual(layout.navigation_hint(actor), 'LEFT TO OUTPUT TERMINAL')
-        self.place(360, 632)
+        self.place(570, 632)
         self.assertTrue(layout.check_output(actor))
         self.assertIsNone(layout.navigation_hint(actor))
         self.place(1350, 632)
