@@ -12,19 +12,19 @@ const p = painterFor(frame).place(0, 0);
 const tail = phase >= 4;
 const last = phase === 5;
 const side = [
-  [[27,10],[52,15],[64,20],[62,16],[83,24],[80,18],[99,28],[95,22],[115,36],[120,42]],
-  [[97,28],[111,36],[107,34],[121,47],[113,48],[117,52],[103,56],[106,57],[88,67],[62,76]],
+  [[12,6],[49,15],[43,10],[79,25],[73,15],[105,31],[99,23],[122,41],[116,40],[123,49]],
+  [[99,25],[120,42],[113,38],[124,51],[105,56],[111,49],[82,66],[88,58],[58,74],[35,79]],
   [[97,20],[78,28],[80,25],[65,31],[67,28],[45,37],[25,40]],
   [[65,31],[47,37],[50,34],[32,39],[20,40]],
 ];
 const down = [
-  [[115,57],[103,85],[105,75],[94,96],[94,89],[78,109],[80,101],[66,119],[56,124]],
-  [[84,111],[67,128],[69,120],[52,130],[53,123],[35,119],[36,113],[24,104],[18,88],[19,93],[14,68]],
+  [[120,47],[104,84],[111,76],[91,104],[94,92],[70,119],[73,108],[52,130],[43,126]],
+  [[78,112],[60,134],[61,122],[41,130],[46,121],[26,115],[28,107],[16,94],[19,100],[11,65],[15,78],[15,54]],
   [[30,96],[22,78],[25,81],[19,61],[22,65],[21,43],[27,27]],
   [[21,60],[20,44],[22,49],[23,33],[26,24]],
 ];
 const points = (direction === 'down' ? down : side)[phase - 2];
-const indigo = hex('#18569c'), teal = hex('#13b6cd'), ice = hex('#b9fff6');
+const indigo = hex('#12467b'), teal = hex('#169cbf'), ice = hex('#b9fff6');
 const white = hex('#f5fff9'), cyan = hex('#54f4ff');
 // A broad reflection travels under the angular arc. It reads at gameplay speed.
 const flare = points[Math.floor(points.length * .65)];
@@ -36,40 +36,53 @@ for (let y = 0; y < height; y++) {
     const heat = Math.max(0, 1 - Math.hypot((x - flare[0]) / 39, (y - flare[1]) / 28));
     const sweep = direction === 'down' ? (height - y) / height : x / width;
     const blade = mix(indigo, teal, .18 + .72 * inside);
-    const reflection = coverage * inside * (tail ? .19 : .30 + .37*sweep);
-    frame.color[i] = mix(blade, ice, Math.min(1, reflection + heat * .69));
+    const reflection = coverage * inside * (tail ? .16 : .19 + .21*sweep);
+    frame.color[i] = mix(blade, ice, Math.min(1, reflection + heat * .48));
   }
 }
 // Taper the ionised channel to a point, then put a short white leader inside it.
-function discharge(path, radius) {
+function ribbon(path, radius, color) {
   for (let i = 1; i < path.length; i++) {
     const [x,y] = path[i-1], [u,v] = path[i];
     const dx = u-x, dy = v-y, length = Math.hypot(dx, dy);
     const r = radius * Math.sin(Math.PI * (i-.5) / path.length);
     const nx = -dy / length * r, ny = dx / length * r;
-    p.poly([[x+nx,y+ny],[u+nx,v+ny],[u-nx,v-ny],[x-nx,y-ny]], cyan);
+    p.poly([[x+nx,y+ny],[u+nx,v+ny],[u-nx,v-ny],[x-nx,y-ny]], color);
   }
-  p.polyline(path, last ? ice : white);
-  if (radius > 2) {
-    const hot = path.slice(2, -2).map(([x,y]) => [x, y+1]);
-    p.polyline(hot, white);
-    const k = Math.floor(path.length * .65);
-    const [x,y] = path[k];
-    p.poly([path[k-1], [x+2,y-2], path[k+1], [x-1,y+2]], white);
-  }
+  p.polyline(path, color);
 }
-discharge(points, tail ? 1.2 : 2.9);
+ribbon(points, tail ? 2.5 : 7, hex('#198cea'));
+ribbon(points, tail ? 1.6 : 5, cyan);
+ribbon(points, tail ? .8 : 3, last ? ice : white);
+// The exit releases a pointed, forked streamer. Only its painted pixels may
+// exceed the study mask; the main crescent keeps its original hollow centre.
+const streamer = createFrame(width, height);
 if (!tail) {
   const forks = direction === 'down'
-    ? [[[94,96],[91,93],[87,101],[86,98],[78,106]], [[52,130],[47,133],[47,130],[38,128]]]
-    : [[[99,28],[95,32],[87,29],[86,31],[78,28]], [[103,56],[99,62],[96,60],[84,65]]];
-  discharge(forks[phase-2], 1.1);
+    ? [[[91,104],[83,103],[86,98],[78,104]], [[41,130],[37,136],[34,131],[29,132]]]
+    : [[[105,31],[92,32],[96,36],[82,30]], [[105,56],[100,65],[96,61],[85,67]]];
+  ribbon(forks[phase-2], 2, white);
+  if (phase === 3) {
+    const prongs = direction === 'down'
+      ? [[[15,78],[8,51],[13,56],[11,27],[20,65]], [[11,53],[5,43],[8,61]]]
+      : [[[61,69],[28,78],[35,73],[8,85],[51,78]], [[34,77],[15,78],[27,81]]];
+    const spark = painterFor(streamer).place(0, 0);
+    for (const prong of prongs) spark.poly(prong, cyan);
+    spark.polyline(prongs[0].slice(0,4), white);
+  }
 }
 p.glow(...flare, tail ? 8 : 15, cyan, tail ? .19 : .62);
 const rgba = new Uint8ClampedArray(width*height*4);
 composite(frame, rgba, null);
 for (let i = 0; i < mask.length; i++) {
   rgba[4*i+3] = Math.round(mask[i] * (last ? .42 : tail ? .78 : 1));
+  if (streamer.color[i]) {
+    const color = streamer.color[i];
+    rgba[4*i] = color & 255;
+    rgba[4*i+1] = (color >>> 8) & 255;
+    rgba[4*i+2] = (color >>> 16) & 255;
+    rgba[4*i+3] = 255;
+  }
   if (!rgba[4*i+3]) rgba.fill(0, 4*i, 4*i+3);
 }
 process.stdout.write(encodePNG(width, height, rgba));
