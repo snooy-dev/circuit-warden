@@ -1,17 +1,16 @@
-// Bolt subdivision and layered inking use pixelfx's Sprite Fusion lightning helpers.
+// Directional tapered discharge ribbons rendered with pixelfx's polygon and light painters.
 // MIT License, Copyright (c) 2026 Hugo Duprez, https://www.spritefusion.com/pixel-art-vfx/lightning
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createFrame, painterFor, composite, hex, Rng } from '../../.local-tools/pixelfx/src/core/index.js';
-import { zigzag, stroke } from '../../.local-tools/pixelfx/src/fx/lightning/_lib.js';
 import { encodePNG } from '../../.local-tools/pixelfx/tools/lib/png.mjs';
 
 export const styles = [
-  { id: '01-filament', name: '가는 전류', description: '검광 안을 흐르는 가는 청백색 전류', core: '#dcffff', rim: '#00c3ed' },
-  { id: '02-fork', name: '갈래 방전', description: '검광의 전류가 가장자리에서 갈라지는 날', core: '#a3fdfd', rim: '#007bdb' },
-  { id: '03-echo', name: '이중 잔광', description: '같은 검광 안에서 나란히 흐르는 두 전류', core: '#dcffff', rim: '#0091e5' },
-  { id: '04-pulse', name: '분절 전류', description: '검광을 따라 이동하며 끊어지는 전류 마디', core: '#a3fdfd', rim: '#00c3ed' },
-  { id: '05-surge', name: '순간 과전류', description: '굵은 백색 전류와 청록색 절단면', core: '#ffffff', rim: '#00abea' },
+  { id: '01-filament', name: '전류 칼날', description: '넓은 청백색 검광에서 뻗는 두 줄의 전류', core: '#dcffff', rim: '#00c3ed' },
+  { id: '02-fork', name: '갈래 방전', description: '검광의 꺾인 끝에서 크게 갈라지는 방전', core: '#bcffff', rim: '#007bdb' },
+  { id: '03-echo', name: '이중 잔광', description: '칼날을 따라 벌어지는 길고 짧은 두 잔광', core: '#dcffff', rim: '#0091e5' },
+  { id: '04-pulse', name: '찢긴 전류', description: '검광의 안쪽이 비대칭으로 찢어지는 전류', core: '#bdfcfd', rim: '#00c3ed' },
+  { id: '05-surge', name: '순간 과전류', description: '넓은 백색 섬광에서 빠져나오는 굵은 전류', core: '#ffffff', rim: '#00abea' },
 ];
 
 export const meta = {
@@ -22,7 +21,7 @@ export const meta = {
   options: { style: 0, motion: 'ground', seed: 31 },
 };
 
-// Both the luminous ribbon and its branches use paths measured inside the source alpha.
+// The original silhouette supplies the broad blade. These paths anchor discharges in it.
 const geometry = JSON.parse(readFileSync(new URL('../../art/warden/electric-sprite-options/paths.json', import.meta.url)));
 
 function ribbon(painter, points, widths, color) {
@@ -37,65 +36,66 @@ function ribbon(painter, points, widths, color) {
   painter.poly([...left,...right.reverse()],color);
 }
 
+function basis(raw, fraction) {
+  const i = Math.max(1,Math.min(raw.length-2,Math.round(fraction*(raw.length-1))));
+  const start = raw[i], before = raw[i-1], after = raw[i+1];
+  const length = Math.hypot(after[0]-before[0],after[1]-before[1]) || 1;
+  return { start, tx:(after[0]-before[0])/length, ty:(after[1]-before[1])/length };
+}
+
+function electricBlade(painter, points, width, colors, brightness) {
+  const taper = points.map((_,i)=>width*Math.pow(1-i/(points.length-1),.8));
+  // A wide root shares the blade's white fill; only its emerging tip becomes a thin bolt.
+  ribbon(painter,points,taper.map(w=>w+(.25*brightness)),colors[0]);
+  ribbon(painter,points,taper.map(w=>w*.82),colors[1]);
+  ribbon(painter,points,taper.map(w=>w*.58),colors[2]);
+  for(let i=1;i<points.length-1;i++) {
+    painter.glow(points[i][0],points[i][1],4+width,colors[0],.10*brightness);
+  }
+}
+
 export function draw(painter, time, options) {
   if (time < .04 || time >= .20) return;
   const style = styles[options.style];
-  const colors = ['#00193e','#002b64','#0050b1',style.rim,'#00daf2','#5bf7f9',style.core,'#ffffff'].map(hex);
+  const colors = [style.rim,style.core,'#ffffff'].map(hex);
   const residual = time >= .08;
   const raw = geometry[options.motion][residual ? 1 : 0];
-  const cooling = Math.max(0,1-Math.max(0,time-.10)/.10);
-  const first = time < .12 ? 0 : Math.floor((1-cooling)*raw.length*.8);
-  const random = new Rng(options.seed + options.style*137);
-  const points = [], widths = [];
-  for (let i=first; i<raw.length; i++) {
-    const before = raw[Math.max(0,i-1)], after = raw[Math.min(raw.length-1,i+1)];
-    const length = Math.hypot(after[0]-before[0],after[1]-before[1]) || 1;
-    const nx = -(after[1]-before[1])/length, ny = (after[0]-before[0])/length;
-    const u = (i-first)/Math.max(1,raw.length-first-1);
-    const pulse = .75+.25*Math.cos(u*8-time*60);
-    const jag = random.range(-1,1)*(residual?.5:1.2);
-    points.push([raw[i][0]+nx*jag,raw[i][1]+ny*jag]);
-    const taper = Math.pow(Math.sin(Math.PI*u),.65);
-    const width = Math.min(residual?1.6:3.6,Math.max(1,raw[i][2]*.19));
-    widths.push(width*taper*pulse*cooling*(options.style===4?1.25:1));
-  }
-  if (points.length < 3) return;
-  // The blue body, cyan cutting edge and white current share every bend and taper.
-  const segmentLength = time >= .12 ? 4 : points.length;
-  for (let start=0;start<points.length-1;start+=segmentLength+2) {
-    const segment = points.slice(start,start+segmentLength);
-    const thickness = widths.slice(start,start+segmentLength);
-    ribbon(painter,segment,thickness.map(w=>w*1.65),colors[3]);
-    ribbon(painter,segment,thickness,colors[4]);
-    ribbon(painter,segment,thickness.map(w=>w*.5),colors[6]);
-  }
-  for (let i=1;i<points.length-1;i+=3) {
-    painter.glow(points[i][0],points[i][1],widths[i]*3+2,colors[4],.13*cooling);
-  }
-  // Short forks grow out of the same current, then rejoin the wake or peel off at its exit.
-  const branchCount = time >= .12 ? 0 : options.style === 1 ? 5 : options.style === 4 ? 4 : 2;
-  for (let branch=0;branch<branchCount;branch++) {
-    const fraction = .24 + branch*.52/branchCount + Math.min(.12,(time-.04)*1.5);
-    const index = Math.min(points.length-2,Math.floor(fraction*(points.length-1)));
-    const start = points[index], next = points[Math.min(points.length-1,index+2)];
-    const length = Math.hypot(next[0]-start[0],next[1]-start[1]) || 1;
-    const tx = (next[0]-start[0])/length, ty = (next[1]-start[1])/length;
-    const side = branch%2 ? -1 : 1;
-    const reach = (options.style===1 ? 8 : 5)*cooling;
-    const end = [start[0]+tx*reach-ty*side*widths[index]*1.5,
-                 start[1]+ty*reach+tx*side*widths[index]*1.5];
-    const bolt = zigzag(random,...start,...end,.12,.15);
-    stroke(painter,bolt,cooling,colors,.36,{light:.12});
-  }
-  if (options.style===2 && time < .12) {
-    const twin=points.map((point,i)=>[point[0]+widths[i]*1.2,point[1]-widths[i]*.6]);
-    ribbon(painter,twin,widths.map(w=>w*.24),colors[5]);
-  }
-  if (options.style===3) {
-    for(let i=2;i<points.length-2;i+=6) {
-      painter.line(points[i-1][0],points[i-1][1],points[i+1][0],points[i+1][1],colors[3]);
-      painter.dot(points[i+1][0],points[i+1][1],colors[7],cooling);
+  const age = (time-(residual?.08:.04))*50;
+  const random = new Rng(options.seed+options.style*137);
+  const strength = Math.max(.1,1-Math.max(0,age-1)/5);
+  const branches = options.style===1 ? 3 : 2;
+  for (let branch=0;branch<branches;branch++) {
+    // Unequal lives and lengths avoid a uniformly dotted outline during dissolution.
+    const life = residual ? [6,3,4][branch] : 2;
+    if(age>=life) continue;
+    const fraction = residual ? [.38,.75,.14][branch] : [.31,.73,.49][branch];
+    const {start,tx,ty} = basis(raw,fraction);
+    const nx = ty, ny = -tx; // outside of the clockwise blade sweep
+    const reach = (residual ? [23,13,17][branch] : [29,21,24][branch]) * (options.style===4?1.16:1);
+    const spread = (residual ? 4 : Math.min(9,start[2]*.34))*(branch===1?-0.65:1);
+    const drift = residual ? Math.max(0,age-1)*1.3 : age*.6;
+    const local = [[-5,0],[reach*.26,spread*.26],[reach*.38,spread+1],
+                   [reach*.57,spread*.20],[reach*.69,spread*.71],[reach,spread*.17]];
+    let points = local.map(([along,normal],i)=>[
+      start[0]+tx*(along+drift)+nx*(normal+(i>0&&i<5?random.range(-.8,.8):0)),
+      start[1]+ty*(along+drift)+ny*normal]);
+    if(residual && age>=2) {
+      const begin = Math.min(4,Math.floor((age-1)*.9));
+      points=points.slice(begin);
     }
+    const width = (residual ? 1.5 : options.style===4 ? 4.2 : 3.2)*strength;
+    electricBlade(painter,points,width,colors,strength);
+    if(options.style===1 && age<2) {
+      const fork = [points[2], [points[2][0]+tx*7-nx*5,points[2][1]+ty*7-ny*5],
+                     [points[2][0]+tx*13-nx*3,points[2][1]+ty*13-ny*3]];
+      electricBlade(painter,fork,width*.45,colors,strength);
+    }
+  }
+  if(options.style===2 && age<3) {
+    const from=residual?.25:.13, to=residual?.93:.87;
+    const points=raw.slice(Math.floor(raw.length*from),Math.floor(raw.length*to))
+      .filter((_,i)=>i%2===0).map((p,i)=>[p[0]-(residual?3:4),p[1]-(residual?2:3)]);
+    electricBlade(painter,points,residual?.8:1.2,colors,strength);
   }
 }
 

@@ -4,7 +4,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,12 +16,42 @@ MOTIONS = ['ground', 'air', 'down']
 CROP = (150, 136, 430, 408)
 
 
-def recolor(frame, style, index):
+def recolor(frame, style, index, motion, geometry):
     alpha = frame.getchannel('A')
+    if not alpha.getbbox():
+        return Image.new('RGBA', CELL)
+    residual = index >= 4
     result = Image.new('RGBA', CELL, style['rim'])
-    # The source arc is the blue wake. The shared pixelfx channels supply its bright body.
-    opacity = .52 if index < 4 else .24
-    result.putalpha(alpha.point(lambda a: round(a * opacity)))
+    result.putalpha(alpha)
+    # Keep the source's broad crescent, with a hot face and a narrow cyan edge.
+    core = Image.new('RGBA', CELL, style['core'])
+    core.putalpha(alpha.filter(ImageFilter.MinFilter(5 if not residual else 3)))
+    result = Image.alpha_composite(result, core)
+    raw = geometry[motion][1 if residual else 0]
+    channels = Image.new('RGBA', CELL)
+    pen = ImageDraw.Draw(channels)
+    count = 3 if style['id'] == '04-pulse' else 2
+    for n in range(count):
+        i = min(len(raw)-2, max(1, round((.22+n*.24)*(len(raw)-1))))
+        x, y, width = raw[i]
+        dx, dy = raw[i+1][0]-raw[i-1][0], raw[i+1][1]-raw[i-1][1]
+        length = (dx*dx+dy*dy)**.5
+        tx, ty = dx/length, dy/length
+        nx, ny = ty, -tx
+        depth = min(12, width*.55) if not residual else 2.5
+        # A long asymmetrical notch enters from the wake and narrows into the blade.
+        local = [(-10,-depth),(-1,-depth*.22),(5,-depth*.35),(15,1),
+                 (3,-depth*.02),(-2,-depth*.07),(-12,-depth*.80)]
+        points = [(round(2*(x+tx*u+nx*v)),round(2*(y+ty*u+ny*v))) for u,v in local]
+        pen.polygon(points, fill=style['rim'])
+    channels.putalpha(ImageChops.multiply(channels.getchannel('A'),alpha))
+    result = Image.alpha_composite(result,channels)
+    if style['id'] == '04-pulse':
+        # Open the same current channels into the trailing edge, leaving the outer blade intact.
+        gaps = channels.getchannel('A').point(lambda a: round(a*.78))
+        result.putalpha(ImageChops.subtract(result.getchannel('A'),gaps))
+    if residual:
+        result.putalpha(result.getchannel('A').point(lambda a: round(a*(.82 if index==4 else .48))))
     if style['id'] == '03-echo':
         echo = Image.new('RGBA', CELL, '#007bdb')
         echo.putalpha(alpha.point(lambda a: round(a * .32)))
@@ -79,10 +109,10 @@ def data_uri(path):
 
 
 def build_review(styles):
-    board = Image.new('RGB', (1120, 996), '#101c2c')
+    board = Image.new('RGB', (1400, 780), '#101c2c')
     pen = ImageDraw.Draw(board)
     for column, style in enumerate(styles):
-        x = column * 224
+        x = column * 280
         pen.text((x+12, 14), f"{column+1}. {style['name']}", font=font(19), fill='#dcffff')
         sequence = Image.new('RGB',(1440,420),'#172538')
         for row, motion in enumerate(MOTIONS):
@@ -93,14 +123,15 @@ def build_review(styles):
                 sequence.paste(display(frame,'#172538'),(index*120,row*140+18))
                 ImageDraw.Draw(sequence).text((index*120+5,row*140),f'{motion} {index*20}ms',fill='white')
         sequence.save(OUTPUT/style['id']/'frames.png')
-        for row, (motion, index, title) in enumerate([
-            ('ground', 3, '옆 베기 · 검광'), ('ground', 5, '옆 베기 · 잔상'),
-            ('down', 3, '아래 베기 · 검광'), ('down', 5, '아래 베기 · 잔상')]):
+        for motion, index, title, crop, y in [
+            ('ground',3,'옆 베기 · 검광',(150,165,430,285),64),
+            ('ground',5,'옆 베기 · 잔상',(150,215,430,295),224),
+            ('down',3,'아래 베기 · 검광',(150,220,430,408),344),
+            ('down',5,'아래 베기 · 잔상',(150,215,430,380),580)]:
             sheet = Image.open(OUTPUT / style['id'] / f'{motion}.png').convert('RGBA')
-            frame = crop_frame(sheet, index).crop(CROP)
-            frame.thumbnail((218, 210), Image.Resampling.LANCZOS)
-            board.paste(display(frame), (x+3, 68+row*230))
-            pen.text((x+12, 45+row*230), title, font=font(13), fill='#8da7b9')
+            frame = crop_frame(sheet,index).crop(crop)
+            board.paste(display(frame),(x,y))
+            pen.text((x+12,y-23),title,font=font(13),fill='#8da7b9')
         frames = []
         sheets = [Image.open(OUTPUT/style['id']/f'{m}.png').convert('RGBA') for m in ['ground','down']]
         for i in range(COUNT):
@@ -131,9 +162,22 @@ def build_review(styles):
     character_root = ROOT/'art/game-ready/warden'
     character_metadata = json.loads((character_root/'animations.json').read_text(encoding='utf-8'))
     characters = {}
+    body_board = Image.new('RGB',(1400,900),'#101c2c')
+    body_labels = ImageDraw.Draw(body_board)
     for motion, clip_name in zip(MOTIONS,['ground-attack','air-attack','downstrike']):
         clip = character_metadata['clips'][clip_name]
         characters[motion] = dict(image=data_uri(character_root/clip['sheet']), durations=clip['durationsMs'], columns=clip['columns'])
+        actor = Image.open(character_root/clip['sheet']).convert('RGBA')
+        sx, sy = 2%clip['columns']*256, 2//clip['columns']*224
+        body = Image.new('RGBA',CELL)
+        body.paste(actor.crop((sx,sy,sx+256,sy+224)),(128,136))
+        for column,style in enumerate(styles):
+            sheet = Image.open(OUTPUT/style['id']/f'{motion}.png').convert('RGBA')
+            combined = Image.alpha_composite(body,crop_frame(sheet,3)).crop(CROP)
+            y = MOTIONS.index(motion)*300
+            body_board.paste(display(combined),(column*280,y+28))
+            body_labels.text((column*280+10,y+5),f"{column+1}. {style['name']} · {motion}",font=font(15),fill='#dcffff')
+    body_board.save(OUTPUT/'body-comparison.png')
     payload = dict(styles=styles, characters=characters, images={s['id']:{m:data_uri(OUTPUT/s['id']/f'{m}.png') for m in MOTIONS} for s in styles})
     page = '''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>워든 전기 검 · 시안 5개</title><style>
@@ -174,6 +218,7 @@ def build():
     prepare_paths()
     subprocess.run(['node', str(ROOT/'scripts/bake-effects/warden-electric-options.mjs')],check=True,cwd=ROOT)
     styles = json.loads((OUTPUT/'styles.json').read_text(encoding='utf-8'))
+    geometry = json.loads((OUTPUT/'paths.json').read_text(encoding='utf-8'))
     for style in styles:
         for motion in MOTIONS:
             source = Image.open(SOURCE/f'{motion}.png').convert('RGBA')
@@ -182,7 +227,7 @@ def build():
             for index in range(COUNT):
                 frame = Image.new('RGBA',CELL)
                 if index < 6:
-                    frame = recolor(crop_frame(source,index),style,index)
+                    frame = recolor(crop_frame(source,index),style,index,motion,geometry)
                 sparks = discharge.crop((index*256,0,(index+1)*256,224)).resize(CELL,Image.Resampling.NEAREST)
                 frame = Image.alpha_composite(frame,sparks)
                 sheet.paste(frame,(index*512,0))
