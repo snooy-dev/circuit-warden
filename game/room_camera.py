@@ -49,14 +49,13 @@ def passage_frame(bounds, position, exits, *, horizontal_height=None):
             # 분리 좌표 방의 출구는 방 내부에서 끝난다.
             frame[slot] = gate.edge
         elif abs(position[gate.axis]-gate.edge) <= 320:
-            # 연속 월드에서는 다음 프레임에도 배우가 보이도록 통로 안쪽에 여백을 둔다.
-            plane = gate.edge + gate.side*EXIT_REVEAL
-            frame[slot] = min(frame[slot], plane) if gate.side < 0 else max(frame[slot], plane)
+            # 주 변환부도 현재 방의 출구 끝에서 화면을 멈춘다. 아래로 나갈 때는 발까지 보인다.
+            frame[slot] = gate.edge - EXIT_REVEAL if gate.axis == 1 and gate.side < 0 else gate.edge
     return tuple(frame)
 
 
 def _smooth_axis(position, target, velocity, dt, seconds, max_speed):
-    # 임계 감쇠 스프링의 해. 긴 방 전환은 한 프레임에 따라잡지 않는다.
+    # 임계 감쇠 스프링의 해. 같은 방의 영역이 바뀌어도 추적 속도를 유지한다.
     omega = 2/seconds
     reach = max_speed*seconds
     offset = min(max(position-target, -reach), reach)
