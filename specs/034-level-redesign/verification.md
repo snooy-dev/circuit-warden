@@ -181,3 +181,11 @@
 - 대표 4실의 1280×720 범위에서 청크 메시 최초 생성은 79–311ms, 캐시 이후 정점 변환은 30회 중앙값 3.18–4.89ms였다. 전체 SDL 프레임 성능 측정은 아니며 첫 진입 계산 비용은 남는다.
 - 아트·구조·환경·기본 이동·progress와 spec/plan/tasks를 동기화했다. 사용하지 않는 절삭 합성·충돌 모듈과 전용 검사는 제거하고 실제 이동 smoke를 현행 이름으로 유지했다. `git diff --check` 통과. 기존 PNG를 재사용했으며 새 에셋 생성은 필요하지 않았다.
 - 사용자 최종 미술 선호·직접 조작감, 처음부터 끝까지 전투 탐험, 전체 회귀는 확인하지 않았다. 이번 작업은 내부 명암과 재질 연결 보정이며 실제 레벨의 계단·직각 충돌 구조 자체를 동굴 곡선으로 바꾸지는 않았다.
+
+
+### 암부 전이 길이 확대
+
+2026-11-30 후속 요청으로 전이 길이를 72→144월드 단위로 늘렸다. 확대된 전이를 중간에 잘라 완전 검정으로 만들지 않도록 생략 깊이는 240→360, 거리장 탐색 범위는 408→528로 함께 조정했다. 단면 접합·충돌·이동 코드는 동일하다.
+
+- `GAMEPY -m unittest tests.unit.test_environment_silhouette.EnvironmentSilhouetteTests.test_flat_contact_stays_visible_and_deep_body_is_opaque tests.unit.test_environment_silhouette.EnvironmentSilhouetteTests.test_chunk_optimization_preserves_field_and_drops_unused_vertices -v`: 표면 보존·깊은 암부·최적화 일치 2개 통과.
+- `GAMEPY art/levels/room-silhouettes/capture_selected.py art/levels/room-silhouettes/long-fade`: 실제 SDL 대표 8장 저장. 훈련장 단차와 kiln 천장을 개별 관찰해 더 긴 명암 전이를 확인했다. [72/144 비교](../../docs/figures/level-environments/long-fade.jpg). 나머지 이동·비침 검사는 관련 형상·코드가 같아 앞선 결과를 재사용했다. 사용자 미술 판단은 미확인이다.

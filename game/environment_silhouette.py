@@ -12,6 +12,9 @@ from engine.rendering.drawing import _sdl
 CHUNK = 384
 GRID = 8
 DARK = (6, 8, 11)
+TRANSITION = 144
+OPAQUE_DEPTH = 360
+FIELD_REACH = OPAQUE_DEPTH + 168
 
 
 def subtract_openings(bounds, openings):
@@ -55,7 +58,7 @@ def _darkness(x, y, distance_at):
     distance = distance_at(x, y)
     if distance <= 10:
         return 0
-    if distance >= 240:
+    if distance >= OPAQUE_DEPTH:
         return 255
     # 같은 방 좌표의 넓고 비대칭인 곡선. 타일/에셋 경계에서 패턴을 다시 시작하지 않는다.
     depth = distance * .24
@@ -63,7 +66,7 @@ def _darkness(x, y, distance_at):
                            (-112, -84, .07), (112, -84, .07), (-112, 84, .07), (112, 84, .07)):
         depth += distance_at(x+dx, y+dy) * weight
     contour = 65 + 16*sin(x/257 + y/419) + 10*sin(x/613-y/281)
-    amount = min((distance-10)/16, (depth-contour)/72)
+    amount = min((distance-10)/16, (depth-contour)/TRANSITION)
     amount = max(0., min(1., amount))
     return round(255 * amount * amount * (3-2*amount))
 
@@ -77,10 +80,10 @@ def silhouette_mesh(openings, bounds):
     """한 번 만든 월드 좌표 메시를 카메라 이동 동안 재사용한다."""
     vertices, indices, lookup = [], [], {}
     l, b, r, t = bounds
-    # 240 깊이부터 완전 검정이며 평균장의 가장 먼 표본은 168이다.
+    # 충분히 깊은 곳에서만 완전 검정으로 생략하며 평균장의 가장 먼 표본은 168이다.
     # 먼 방의 빈 사각형은 이 청크에 영향을 줄 수 없다.
     nearby = tuple(rect for rect in openings if
-                   rect[0] < r+408 and rect[2] > l-408 and rect[1] < t+408 and rect[3] > b-408)
+                   rect[0] < r+FIELD_REACH and rect[2] > l-FIELD_REACH and rect[1] < t+FIELD_REACH and rect[3] > b-FIELD_REACH)
 
     @lru_cache(maxsize=None)
     def distance_at(x, y):
