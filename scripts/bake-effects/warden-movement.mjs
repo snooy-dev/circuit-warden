@@ -168,6 +168,6 @@ function bake(name, count, draw) {
   writeFileSync(new URL(`${name}.png`, output), encodePNG(sheetWidth, height * scale, sheet));
 }
 
-bake('dash', 11, dash);
+// 대시는 build-warden-dash.py가 지상·공중의 앞/뒤 시트로 생성한다.
 bake('jump', 9, jump);
 bake('land', 10, land);

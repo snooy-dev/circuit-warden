@@ -15,13 +15,13 @@ from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Labe
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
 from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
-from .effects import SpriteEffect
+from .effects import DashEffect, SpriteEffect
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
 from .power_supply_map import PowerSupplyMap
 from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
-from .room_camera import EXIT_REVEAL, frame_exits
+from .room_camera import EXIT_REVEAL, wall_bounds, follow_walls, clamp_camera
 from .story_intro import PowerOpening
 from .teleport_link import DURATION, LinkArt, TeleportLink
 from .title import MENU_FONT, TitleScene
@@ -59,7 +59,8 @@ def load_combat_clips(images):
         path = WARDEN_FX / 'animations.json'
         animations = json.loads(path.read_text(encoding='utf-8'))
         clips.update({name: _load_clip(images, animations[name], WARDEN_FX)
-                      for name in ('hit_spark', 'hurt', 'dash', 'jump', 'land')})
+                      for name in ('hit_spark', 'hurt', 'dash', 'dash_front', 'dash_air',
+                                   'dash_air_front', 'jump', 'land')})
         if any(clip.loop for clip in clips.values()):
             raise ValueError('전투 효과는 단발 클립이어야 합니다.')
         if abs(sum(clips['charge_spent'].durations) - DURATION) > 1e-9:
@@ -179,6 +180,14 @@ class GameplayLevel(Level):
                                  self.spawn(Enemy(clips, position=position, x_limits=x_limits))))
 
     def _show_motion_fx(self, name, position, facing):
+        if name == 'dash':
+            for obj in self.objects:
+                if isinstance(obj, DashEffect):
+                    obj.destroy()
+            key = 'dash_air' if self.player.dash_airborne else 'dash'
+            self.spawn(DashEffect(self.combat_clips[key], self.combat_clips[key + '_front'],
+                                  position, facing, self.player))
+            return
         self.spawn(SpriteEffect(self.combat_clips[name], position, facing, 1))
 
     def _reset_environment(self):
@@ -278,6 +287,9 @@ class GameplayLevel(Level):
             busbar_direction = self.layout.damage_on_busbar(self.player)
             if busbar_direction is not None:
                 self._show_player_hit(self.player.center, busbar_direction)
+        for obj in self.objects:
+            if isinstance(obj, DashEffect):
+                obj.synchronize(dt)
         if self.player.hp == 0:
             for obj in self.objects:
                 if isinstance(obj, SpriteEffect):
@@ -642,9 +654,20 @@ class CharacterScene(LevelScene):
 
     def _restore_passage_camera(self):
         fraction = self.service_run.screen_feet_y
-        if self.service_entry and fraction is not None:
+        if self.service_entry and fraction is not None and self.transform.valid:
             self.camera_center = (self.camera_center[0],
                                   self.character.y+(fraction-.5)*self.view_height)
+            layout = getattr(self.level, 'layout', None)
+            if hasattr(layout, 'room_id'):
+                width, height = layout.room.size
+                parts, exits = [(0, 0, width, height)], [m.view(self.character) for m in layout.mouths]
+            else:
+                parts = layout.footprints[self.active_room] if self.level.power_supply else [self.level.world_bounds]
+                exits = list(layout.exit_views[self.active_room]) if self.level.power_supply else []
+                exits.extend(m.view(self.character) for m in self.level.service_mouths())
+            _, _, width, height = self.transform.viewport
+            self.camera_center = clamp_camera(self.camera_center, wall_bounds(parts, self.character.center, exits),
+                                              (self.view_height*width/height/2, self.view_height/2))
             self.character.view_bounds = self.transform.bounds
 
     def _restore_service_entry(self):
@@ -799,7 +822,6 @@ class CharacterScene(LevelScene):
         if not transform.valid:
             return
         player = self.character
-        left, bottom, right, top = self.level.world_bounds
         cut = False
         initial = self.active_room is None
         old_camera = self.camera_center
@@ -807,7 +829,6 @@ class CharacterScene(LevelScene):
         if self.level.power_supply:
             layout = self.level.layout
             room = layout._visible_room()
-            left, bottom, right, top = layout.rooms[room]
             cut = room != self.active_room
             if cut and not initial:
                 crossed = next((gate for gate in layout.exit_views[self.active_room]
@@ -824,46 +845,24 @@ class CharacterScene(LevelScene):
             self.active_room = room
             layout.visited.add(room)
         width, height = transform.viewport[2:]
-        view_half_width = self.view_height * width / height / 2
-        half_width = min(view_half_width, (right - left) / 2)
-        low, high = left + half_width, right - half_width
-        camera_x = (self.camera_center[0] if self.level.power_supply
-                    else min(max(self.camera_center[0], low), high))
-        target_x = min(max(player.x, low), high)
-        if not cut and target_x != camera_x and abs(player.x - previous_x) <= CONTACT_EPSILON:
-            direction = player.move_direction or (1 if target_x > camera_x else -1)
-            contact = self.level.blocking_contact(player, player.body, (direction, 0))
-            if contact is not None and contact <= CONTACT_EPSILON:
-                target_x = camera_x
-        follow = -expm1(-dt / CAMERA_FOLLOW_SECONDS)
-        camera_x = target_x if cut else camera_x + (target_x - camera_x) * follow
-        camera_y = self.camera_center[1]
+        half_size = (self.view_height * width / height / 2, self.view_height/2)
+        exits = list(layout.exit_views[room]) if self.level.power_supply else []
+        exits.extend(mouth.view(player) for mouth in self.level.service_mouths())
+        parts = layout.footprints[room] if self.level.power_supply else [self.level.world_bounds]
+        bounds = wall_bounds(parts, player.center, exits)
+        target = list(player.center)
         if self.level.power_supply:
-            half_height = min(self.view_height / 2, (top - bottom) / 2)
-            low, high = bottom + half_height, top - half_height
-            target_y = player.center[1]
             if room == layout.start_room:
                 intake_y = layout.player_start[1]
-                target_y = max(layout.start_camera_y, player.y) + min(0, player.y - intake_y)
-            target_y = min(max(target_y, low), high)
-            camera_y = target_y if cut else camera_y + (target_y - camera_y) * follow
+                target[1] = max(layout.start_camera_y, player.y) + min(0, player.y-intake_y)
             if crossed:
-                if crossed.axis == 0:
-                    camera_y = old_camera[1]
-                else:
-                    camera_x = old_camera[0]
-            # 방의 기존 구도를 유지하다가 통로 끝이나 빠른 낙하에서만 배우의 윤곽을 따라간다.
-            body_left, feet, body_right, head = player.hurt_box
-            margin = 24
-            camera_x = min(max(camera_x, body_right+margin-view_half_width), body_left-margin+view_half_width)
-            camera_y = min(max(camera_y, head+margin-self.view_height/2), feet-margin+self.view_height/2)
+                target[1-crossed.axis] = old_camera[1-crossed.axis]
         else:
-            camera_y += (0-camera_y)*follow
-        exits = list(self.level.layout.exit_views[self.active_room]) if self.level.power_supply else []
-        exits.extend(mouth.view(player) for mouth in self.level.service_mouths())
-        self.camera_center = frame_exits((camera_x, camera_y), old_camera, player.center,
-                                        (view_half_width, self.view_height/2), exits, follow,
-                                        snap=cut or initial or bool(self.service_entry and dt == 0))
+            self.active_room = 'standby'
+            target[1] = 0
+        self.camera_center = follow_walls(old_camera, target, bounds, half_size,
+                                          -expm1(-dt / CAMERA_FOLLOW_SECONDS),
+                                          snap=cut or initial or bool(self.service_entry and dt == 0))
 
 
 def main():

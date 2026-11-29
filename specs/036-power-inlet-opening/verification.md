@@ -5,6 +5,14 @@
 
 ## 카메라 이동과 방전 접촉 시점
 
+### PR 대상 브랜치 통합
+
+사용자의 PR 반영 요청에 따라 기반 개발 브랜치 `feature/warden-dash-fx`를 대상으로 선택했다. `origin/main`은 현재 이력의 조상이고, 대상 브랜치의 후속 3개 커밋(달리기·대시·벽 기준 카메라)을 통합했다. 코드 충돌은 없었으며 `docs/progress.md`의 오프닝과 대시 기록을 모두 보존해 문서 충돌을 해소했다.
+
+SDL dummy/audio dummy/software 환경에서 오프닝 개별 검사 2개와 `tests.unit.test_room_camera`, `tests.integration.test_dash_animation`을 실행했다. 14개가 4.248초에 통과했다. 원본 작업 폴더의 미커밋 변경은 PR에 포함하지 않는다. 전체 회귀는 요청 범위 밖이다.
+
+기존 캡처 스크립트를 60fps로 실행해 1280×720과 1024×720에서 각각 360장을 저장했다(종료 코드 0). 2.183초의 선행 방전 비노출, 2.217·2.300초의 공통 단자 접점과 바닥 연결, 2.500초의 잘림 없는 착지, 5.167초의 조작 HUD 인계를 관찰했다. 게임 창은 열지 않았다. [통합 결과 GIF](../../docs/figures/power-inlet-opening/preview-integrated.gif) · [두 화면 크기](../../docs/figures/power-inlet-opening/contact-integrated.jpg)
+
 인렛 컷부터 카메라를 움직이고, 두 번째 스파크 직후 접촉 방전을 이어 붙였다. 기존 시트가 나타나기 전에 보였던 방전 줄기와 섬광을 제거했다.
 
 ```powershell

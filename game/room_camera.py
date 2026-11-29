@@ -14,20 +14,56 @@ class ExitView:
     side: int
     low: float
     high: float
+    wall_edge: float | None = None
 
 
-def frame_exits(center, previous, position, half_size, exits, follow, *, snap=False):
-    result = list(center)
+def wall_bounds(parts, position, exits):
+    """연결된 방 공극의 벽을 찾고 열린 끝면을 카메라용 벽으로 닫는다."""
+    parts = list(parts)
+    for gate in exits:
+        if gate.wall_edge is not None and (gate.edge-gate.wall_edge)*gate.side > 0:
+            low, high = sorted((gate.wall_edge, gate.edge))
+            parts.append((low, gate.low, high, gate.high) if gate.axis == 0 else
+                         (gate.low, low, gate.high, high))
+    result = [0., 0., 0., 0.]
     for axis in (0, 1):
-        candidates = [gate for gate in exits if gate.axis == axis
-                      and gate.low <= position[1-axis] <= gate.high
-                      and -EXIT_REVEAL <= (gate.edge-position[axis])*gate.side <= half_size[axis]]
-        if not candidates:
-            continue
-        gate = min(candidates, key=lambda gate: abs(gate.edge-position[axis]))
-        limit = gate.edge-gate.side*half_size[axis]
-        value = previous[axis]+(limit-previous[axis])*follow
-        if snap or (gate.edge-position[axis])*gate.side <= EXIT_REVEAL:
-            value = limit
-        result[axis] = min(value, limit) if gate.side > 0 else max(value, limit)
+        transverse = 1-axis
+        distance = min(max(part[transverse]-position[transverse],
+                           position[transverse]-part[transverse+2], 0) for part in parts)
+        intervals = sorted((part[axis], part[axis+2]) for part in parts
+                           if max(part[transverse]-position[transverse],
+                                  position[transverse]-part[transverse+2], 0) == distance)
+        spans = []
+        for low, high in intervals:
+            if spans and low <= spans[-1][1]:
+                spans[-1][1] = max(spans[-1][1], high)
+            else:
+                spans.append([low, high])
+        low, high = min(spans, key=lambda span: max(span[0]-position[axis], position[axis]-span[1], 0))
+        for side in (-1, 1):
+            edge = low if side < 0 else high
+            gates = [gate for gate in exits if gate.axis == axis and gate.side == side
+                     and gate.low <= position[transverse] <= gate.high
+                     and (gate.wall_edge is None or min(abs(gate.wall_edge-edge), abs(gate.edge-edge)) < 1e-6)]
+            if gates:
+                edge = min(gates, key=lambda gate: abs(gate.edge-edge)).edge
+            if side < 0:
+                low = edge
+            else:
+                high = edge
+        result[axis], result[axis+2] = low, high
     return tuple(result)
+
+
+def clamp_camera(center, bounds, half_size):
+    result = []
+    for axis in (0, 1):
+        low, high = bounds[axis]+half_size[axis], bounds[axis+2]-half_size[axis]
+        result.append((low+high)/2 if low > high else min(max(center[axis], low), high))
+    return tuple(result)
+
+
+def follow_walls(previous, target, bounds, half_size, follow, *, snap=False):
+    target = clamp_camera(target, bounds, half_size)
+    center = target if snap else tuple(old+(new-old)*follow for old, new in zip(previous, target))
+    return center
