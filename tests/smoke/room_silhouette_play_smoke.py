@@ -1,4 +1,4 @@
-"""실제 SDL 장면에 이동·점프 입력을 전달하고 둥근 모서리 주변 플레이를 기록한다."""
+"""실제 SDL 장면에서 시각 실루엣과 분리된 충돌·발판·출구 이동을 기록한다."""
 
 import argparse
 import json
@@ -17,7 +17,7 @@ def key(scene, symbol, down=True):
     scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN if down else pico.SDL_KEYUP, key=symbol))
 
 
-class ContourPlay(Scene):
+class SilhouettePlay(Scene):
     def __init__(self, output):
         self.output = output
         self.records = []
@@ -71,15 +71,16 @@ class ContourPlay(Scene):
         a,d,jump = pico.SDLK_a,pico.SDLK_d,pico.SDLK_SPACE
         self.replay('training-down',CharacterScene(),(-1290,147),
                     {0:((d,True),),70:((d,False),)},90,42)
+        # 46프레임에 상면 도착을 확인한다. 이후 대기는 새 적의 넉백을 검사하게 된다.
         self.replay('training-return-jump',CharacterScene(),(-1140,42),
-                    {0:((a,True),(jump,True)),42:((a,False),),45:((jump,False),)},100,147)
+                    {0:((a,True),(jump,True)),42:((a,False),),45:((jump,False),)},46,147)
         self.replay('power-jump-land',CharacterScene(power_supply=True),(-6000,164),
                     {0:((a,True),(jump,True)),20:((a,False),),45:((jump,False),)},90,164)
         self.replay('storage-edge-and-step-stop',RegionScene('storage'),(835,395),
                     {0:((d,True),),55:((d,False),),95:((d,True),),140:((d,False),)},155,199,'S08')
-        self.replay('storage-continuous-rounded-shoulder',RegionScene('storage'),(835,395),
+        self.replay('storage-continuous-platform-landing',RegionScene('storage'),(835,395),
                     {0:((d,True),),100:((d,False),)},115,329,'S08')
-        self.replay('storage-continuous-beyond-shoulder',RegionScene('storage'),(835,395),
+        self.replay('storage-continuous-beyond-platform',RegionScene('storage'),(835,395),
                     {0:((d,True),),145:((d,False),)},170,199,'S08')
         self.replay('cooling-under',RegionScene('cooling'),(960,105),
                     {0:((d,True),),90:((d,False),)},100,105,'C02')
@@ -140,4 +141,4 @@ if __name__ == '__main__':
     parser.add_argument('--output-dir',type=Path,required=True)
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True,exist_ok=True)
-    Engine(1280,720).run(ContourPlay(args.output_dir))
+    Engine(1280,720).run(SilhouettePlay(args.output_dir))

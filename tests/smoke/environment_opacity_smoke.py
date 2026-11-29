@@ -9,7 +9,6 @@ import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
 from game.layered_environment import outside_rects
-from game.terrain_contours import carve
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +30,7 @@ class OpacitySurvey(survey.RoomSurvey):
         solids = list(scenery.terrain() if callable(scenery.terrain) else scenery.terrain)
         if key in scenery.openings:
             solids.extend(outside_rects(scene.transform.bounds, scenery.openings[key]))
-        solids = carve(tuple(getattr(rect, 'bounds', rect) for rect in solids), scenery.contours)
+        solids = tuple(getattr(rect, 'bounds', rect) for rect in solids)
         samples = set()
         for rect in solids:
             l,b,r,t = getattr(rect, 'bounds', rect)
