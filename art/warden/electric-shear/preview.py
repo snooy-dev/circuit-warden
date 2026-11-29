@@ -16,4 +16,11 @@ for i in range(8):
     frames.append(canvas)
 for name,scale in [('preview',1),('slow',3)]:
     frames[0].save(root/f'{name}.gif',save_all=True,append_images=frames[1:],duration=[(20 if i%2==0 else 30)*scale for i in range(7)]+[700],loop=0,disposal=2)
+    # 원본 RGB를 그대로 저장한다. GIF 팔레트 변환·공간 리사이즈를 거치지 않는다.
+    frames[0].save(root/f'{name}-lossless.png',save_all=True,append_images=frames[1:],duration=[25*scale]*7+[700],loop=0,disposal=0,blend=0)
+    with Image.open(root/f'{name}-lossless.png') as decoded:
+        assert decoded.n_frames == len(frames)
+        for index, expected in enumerate(frames):
+            decoded.seek(index)
+            assert decoded.convert('RGB').tobytes() == expected.tobytes()
 frames[1].save(root/'peak.png')
