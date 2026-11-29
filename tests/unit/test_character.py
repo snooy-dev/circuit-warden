@@ -8,6 +8,7 @@ import pico2d.pico2d as pico
 from game.character import Character, BODY_HEIGHT, GROUND_Y, JUMP_HEIGHT, JUMP_APEX_SECONDS, JUMP_RELEASE_FACTOR
 from game.character import DASH_DISTANCE, DASH_SECONDS, SPEED
 from game.training_map import TrainingMap
+from game.terrain_contours import Bevel, carve
 from game_framework import Collider, GameObject, ImageRef, Level, SpriteClip, SpriteFrame, WorldTransform
 
 
@@ -47,6 +48,106 @@ class CharacterTests(unittest.TestCase):
         character = Character(self.clips)
         character.view_bounds = (-400, -300, 400, 300)
         return character
+
+    def rounded_shoulder_actor(self, direction):
+        level = Level()
+        level.open()
+        self.addCleanup(level.close)
+        terrain = GameObject()
+        terrain.contours = (Bevel(0, 100, 1, -1, 24, 18), Bevel(200, 100, -1, -1, 24, 18))
+        terrain.colliders = tuple(Collider(rect, 'terrain', blocks={'player'})
+                                  for rect in carve(((0, 0, 200, 100),), terrain.contours))
+        level.spawn(terrain)
+        actor = level.spawn(self.make_character())
+        actor.x = -19 if direction > 0 else 219
+        actor.y = 120
+        actor._advance_vertical(.3)
+        self.assertTrue(actor.grounded)
+        self.assertTrue(82 < actor.y < 100)
+        return level, actor
+
+    def test_round_shoulders_allow_grounded_inward_approach_and_outward_departure(self):
+        for direction in (-1, 1):
+            _, actor = self.rounded_shoulder_actor(direction)
+            destination = actor.x + direction * 8
+            actor._move_horizontal(destination)
+            self.assertEqual((actor.x, actor.y), (destination, 100))
+            self.assertTrue(actor.can_place_center(actor.center))
+            # 올라온 어깨를 다시 바깥쪽으로 걸어 내려가도 벽에 걸리지 않는다.
+            for _ in range(12):
+                before = actor.x
+                actor._move_horizontal(before - direction * 4)
+                actor._advance_vertical(1/60)
+                self.assertEqual(actor.x, before - direction * 4)
+                self.assertTrue(actor.can_place_center(actor.center))
+            self.assertLess(actor.y, 82)
+
+    def test_round_shoulder_step_rejects_ceiling_and_raised_horizontal_obstruction(self):
+        for obstruction in ('ceiling', 'wall'):
+            level, actor = self.rounded_shoulder_actor(1)
+            old = actor.x, actor.y
+            obstacle = GameObject()
+            bounds = ((-100, actor.y+BODY_HEIGHT+1, 100, 250) if obstruction == 'ceiling'
+                      else (8, 90, 20, 250))
+            obstacle.colliders = (Collider(bounds, 'terrain', blocks={'player'}),)
+            level.spawn(obstacle)
+            actor._move_horizontal(actor.x+8)
+            self.assertLess(actor.x, old[0]+8)
+            self.assertEqual(actor.y, old[1])
+            self.assertTrue(actor.can_place_center(actor.center))
+
+    def test_round_corner_airborne_wall_contact_slides_down_without_step_up(self):
+        for direction in (-1, 1):
+            _, actor = self.rounded_shoulder_actor(direction)
+            actor.x = -24 if direction > 0 else 224
+            actor.y = 50
+            before = actor.x
+            actor._move_horizontal(actor.x+direction*8)
+            self.assertEqual((actor.x, actor.y), (before, 50))
+            actor._advance_vertical(.05)
+            self.assertLess(actor.y, 50)
+            self.assertFalse(actor.grounded)
+            self.assertTrue(actor.can_place_center(actor.center))
+
+    def test_ground_attack_walk_uses_round_shoulder_and_preserves_world_clamp(self):
+        for direction in (-1, 1):
+            _, actor = self.rounded_shoulder_actor(direction)
+            destination = actor.x + direction*8
+            actor.world_bounds = ((-200, -100, destination+24, 400) if direction > 0
+                                  else (destination-24, -100, 400, 400))
+            actor._walk_during_attack(direction, .1)
+            self.assertEqual((actor.x, actor.y), (destination, 100))
+            self.assertTrue(actor.can_place_center(actor.center))
+
+    def test_ordinary_low_step_is_not_promoted_to_rounded_shoulder(self):
+        level = Level()
+        level.open()
+        self.addCleanup(level.close)
+        terrain = GameObject()
+        terrain.colliders = tuple(Collider(rect, 'terrain', blocks={'player'})
+                                  for rect in ((-100, 0, 0, 90), (0, 0, 200, 100)))
+        level.spawn(terrain)
+        actor = level.spawn(self.make_character())
+        actor.x, actor.y = -24, 90
+        self.assertTrue(actor.grounded)
+        actor._move_horizontal(-16)
+        self.assertEqual((actor.x, actor.y), (-24, 90))
+
+    def test_round_step_requires_support_from_the_contoured_object(self):
+        level = Level()
+        level.open()
+        self.addCleanup(level.close)
+        terrain = GameObject()
+        terrain.colliders = tuple(Collider(rect, 'terrain', blocks={'player'})
+                                  for rect in ((-100, 0, 8, 90), (8, 0, 200, 100)))
+        level.spawn(terrain)
+        decoration = GameObject()
+        decoration.contours = (Bevel(0, 100, 1, -1, 24, 18),)
+        level.spawn(decoration)
+        actor = level.spawn(self.make_character())
+        actor.x, actor.y = -19, 90
+        actor._move_horizontal(-11)
+        self.assertEqual((actor.x, actor.y), (-16, 90))
 
     def test_terrain_stops_running_and_dash_and_rejects_teleport_destination(self):
         level = Level()

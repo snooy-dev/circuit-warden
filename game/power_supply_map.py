@@ -12,6 +12,7 @@ from .character import BODY_HEIGHT, Character
 from .environment_atmosphere import atmospheric_pass
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 from .room_camera import EXIT_REVEAL, CameraZone, ExitView
+from .terrain_contours import bevels, carve
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -38,14 +39,11 @@ class PowerSupplyMap(GameObject):
                            for room in data['camera']['rooms']}
         self.rims = {room['id']: [self._rect(*r) for r in room['rim']]
                      for room in data['camera']['rooms']}
-        self.terrain = tuple(
-            Collider(self._rect(*rect), 'terrain', blocks={'player', 'enemy'})
-            for rect in data['collision']['rects'])
+        self.raw_terrain = tuple(self._rect(*rect) for rect in data['collision']['rects'])
         self.devices = tuple((item['kind'], self._rect(*item['rect']))
                              for item in data['collision']['power_devices'])
         self.boss_gate = next(bounds for kind, bounds in self.devices if kind == 'boss-shutter')
         self.busbar = self._rect(*data['collision']['busbar'])
-        self.teleport_barriers = tuple(collider.bounds for collider in self.terrain)
         self.stations = {item['id']: (item, self._point(item['x'], item['y']))
                          for item in data['interactions']}
         self.room_names = {room['id']: room['name'] for room in data['camera']['rooms']}
@@ -66,9 +64,7 @@ class PowerSupplyMap(GameObject):
         self.output = self._point(output['x'], output['y'])
         self.output_reach = output['reach']
         self.output_lock = self._rect(*data['collision']['output_lock'])
-        self.reset()
-
-        original = {key: tuple(rect for rect in self.teleport_barriers if any(
+        original = {key: tuple(rect for rect in self.raw_terrain if any(
             intersects(rect, part) for part in footprint)) for key, footprint in self.footprints.items()}
         terrain_by_room = {key: list(rects) for key, rects in original.items()}
         self.scenery = LayeredEnvironment(images, 'power', self.rooms,
@@ -134,13 +130,30 @@ class PowerSupplyMap(GameObject):
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
         sizes = {'relay': (116, 88), 'latch': (76, 64), 'output': (152, 96),
                  'conduit': (92, 88), 'inductor': (80, 88), 'buffer': (48, 72)}
+        l, b, r, t = self.bounds
+        protected = [(l-4, b-4, l+4, t+4), (r-4, b-4, r+4, t+4),
+                     (l-4, b-4, r+4, b+4), (l-4, t-4, r+4, t+4)]
+        protected.extend((a-24, d-24, c+24, e+24) for a, d, c, e in self.passage_bounds.values())
+        x, y = self.player_start
+        protected.append((x-60, y-24, x+60, y+24))
+        protected.extend((x-40, y-16, x+40, y+16)
+                         for _, (home, y), ends in self.enemy_spawns for x in (home, *ends))
+        protected.extend(bounds for _, bounds in self.devices)
+        protected.append(self.busbar)
         for station, (info, (x, y)) in self.stations.items():
             prop = info['kind']
             w, h = sizes[prop]
             self.scenery.image('station-' + prop)
             feet = y - 41.5
             bounds = (x - w / 2, feet, x + w / 2, feet + h)
+            protected.append((bounds[0]-20, feet-24, bounds[2]+20, feet+24))
             self.items.append(RenderItem(partial(self._draw_station, station, prop, bounds), -1, bounds))
+        self.scenery.contours = bevels(self.raw_terrain, protected)
+        self.contours = self.scenery.contours
+        self.teleport_barriers = carve(self.raw_terrain, self.scenery.contours)
+        self.terrain = tuple(Collider(rect, 'terrain', blocks={'player', 'enemy'})
+                             for rect in self.teleport_barriers)
+        self.reset()
 
     def _visible_room(self):
         self._last_room = self.room_at(self.level.player.center, self._last_room) or self._last_room
@@ -150,7 +163,7 @@ class PowerSupplyMap(GameObject):
         self.scenery.atmosphere.close()
 
     def _passage_bounds(self, x, y, axis, first, second):
-        solids = self.teleport_barriers
+        solids = self.raw_terrain
         if axis == 'v':
             shell = [(b, t) for l, b, r, t in solids if l <= x <= r]
             floor = max(t for b, t in shell if t <= y)

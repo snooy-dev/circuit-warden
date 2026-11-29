@@ -12,6 +12,11 @@ from game_framework import draw_rect
 from .character import BODY_HEIGHT
 
 
+# 공용 environment/structure/ledge.png의 연속 금속 상면. 투명 여백은 충돌 몸체 밖에 둔다.
+SURFACE_LEFT, SURFACE_TOP, SURFACE_RIGHT = 0., 12 / 77, 1.
+SURFACE_BOTTOM = 75 / 77
+
+
 @dataclass(frozen=True)
 class WalkSection:
     asset: str
@@ -49,16 +54,19 @@ def _strips(left, right, image, height, ends):
     span = right - left
     if image.w < 3:
         return ((left, right, 0, image.w),)
-    lead, tail = (max(1, round(image.w * part)) for part in ends)
-    lead = min(lead, image.w - 2)
-    tail = min(tail, image.w - lead - 1)
-    scale = height / image.h
+    start, end = image.w * SURFACE_LEFT, image.w * SURFACE_RIGHT
+    width = end - start
+    lead, tail = (max(1, round(width * part)) for part in ends)
+    lead = min(lead, width - 2)
+    tail = min(tail, width - lead - 1)
+    scale = height / (image.h * (1 - SURFACE_TOP))
     l_end = left + min(span * .225, max(7, lead * scale))
     r_end = right - min(span * .225, max(7, tail * scale))
-    return ((left, l_end, 0, lead), (l_end, r_end, lead, image.w-tail), (r_end, right, image.w-tail, image.w))
+    return ((left, l_end, start, start+lead), (l_end, r_end, start+lead, end-tail),
+            (r_end, right, end-tail, end))
 
 
-def _draw_face(image, transform, quads, opacity, color=(255,255,255)):
+def _draw_face(image, transform, quads, opacity, color=(255,255,255), *, v0=0.):
     """반해상도에서도 공유 모서리가 붙도록 세 조각을 같은 텍스처 메시로 합성한다."""
     if not quads:
         return
@@ -75,7 +83,7 @@ def _draw_face(image, transform, quads, opacity, color=(255,255,255)):
         y0, y1 = (floor(y*sy + .0001) for y in (y0, y1))
         first = len(vertices)
         vertices.extend(pico.SDL_Vertex(pico.SDL_FPoint(x, y), color, pico.SDL_FPoint(u, v))
-                        for x,y,u,v in ((x0,y0,u0,0), (x1,y0,u1,0), (x1,y1,u1,v), (x0,y1,u0,v)))
+                        for x,y,u,v in ((x0,y0,u0,v0), (x1,y0,u1,v0), (x1,y1,u1,v), (x0,y1,u0,v)))
         indices.extend((first, first+1, first+2, first, first+2, first+3))
     blend = c_int()
     _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
@@ -93,21 +101,22 @@ def _draw_face(image, transform, quads, opacity, color=(255,255,255)):
 
 
 def draw_walk_section(bounds, section, image_named, transform, opacity, *, solids=(), doorways=()):
-    """원화 상단에서 착지면을 잡고 원화의 양끝을 한 번씩만 배치한다."""
+    """금속 상면을 착지선에 맞추고 먼지는 그 위, 양끝은 한 번씩 배치한다."""
     left, bottom, right, top = bounds
     view = transform.bounds
     if view is None:
         return
     view_left, view_bottom, view_right, view_top = view
     # 두꺼운 몸체 위에도 접힌 입술의 두께는 일정하다. 몸체 높이로 늘리지 않는다.
-    height = section.height
+    height = max(section.height, top-bottom)
     art_bottom = top - height
-    if right <= view_left or left >= view_right or top <= view_bottom or art_bottom >= view_top:
+    art_top = top + section.height * SURFACE_TOP
+    if right <= view_left or left >= view_right or art_top <= view_bottom or art_bottom >= view_top:
         return
     image = image_named(section.asset)
     spans = _visible_spans(bounds, art_bottom, solids, doorways)
-    quads = []
-    for a, c, sx0, sx1 in _strips(left, right, image, height, section.ends):
+    quads, dust = [], []
+    for a, c, sx0, sx1 in _strips(left, right, image, section.height, section.ends):
         if c <= view_left or a >= view_right:
             continue
         sample = (sx1-sx0)/(c-a)
@@ -117,9 +126,12 @@ def draw_walk_section(bounds, section, image_named, transform, opacity, *, solid
                 continue
             u0 = (sx0 + (l-a)*sample) / image.w
             u1 = (sx0 + (r-a)*sample) / image.w
-            quads.append((l, low, r, top, u0, u1, (top-low)/height))
+            v1 = SURFACE_TOP + (top-low)/height * (SURFACE_BOTTOM-SURFACE_TOP)
+            quads.append((l, low, r, top, u0, u1, v1))
+            dust.append((l, top, r, art_top, u0, u1, SURFACE_TOP))
     color = (148,170,187) if section.asset == 'walk-fin' else (177,192,205)
-    _draw_face(image, transform, quads, opacity, color)
+    _draw_face(image, transform, quads, opacity, color, v0=SURFACE_TOP)
+    _draw_face(image, transform, dust, opacity, color)
 
 
 def draw_mounts(bounds, transform, opacity):

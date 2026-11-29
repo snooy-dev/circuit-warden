@@ -15,7 +15,8 @@ from .environment_assemblies import CLEAR_CORNERS, RECESSED_CORNERS, COMPONENTS,
 from .environment_compositions import COMPOSITIONS, walk_section_for
 from .environment_dust import deposits, draw_dust, draw_component_dust
 from .environment_edges import draw_sections, grounded_solids
-from .environment_platforms import draw_mounts, draw_walk_section
+from .environment_platforms import WalkSection, draw_mounts, draw_walk_section
+from .environment_contours import draw_contoured
 from .room_camera import EXIT_REVEAL
 
 
@@ -60,6 +61,12 @@ def outside_rects(rect, openings):
 STOCK_WIDTH, STOCK_HEIGHT = 1220, 762
 
 
+@lru_cache(maxsize=64)
+def _playable_openings(openings, solids):
+    # 얇은 림도 외측 케이스와 같은 재질로 채워 검은 사각 받침을 따로 만들지 않는다.
+    return tuple(piece for opening in openings for piece in outside_rects(opening, solids))
+
+
 @lru_cache(maxsize=192)
 def _case_mesh(openings, left, bottom, reverse_x, reverse_y):
     right, top = left+STOCK_WIDTH, bottom+STOCK_HEIGHT
@@ -72,10 +79,10 @@ def _case_mesh(openings, left, bottom, reverse_x, reverse_y):
             for col in range(cols+1):
                 x = l+(r-l)*col/cols
                 depth = min(hypot(max(a-x, 0, x-c), max(d-y, 0, y-e)) for a,d,c,e in openings)
-                light = exp(-depth/54)
+                light = exp(-depth/48)
                 # 지형 단면은 빛의 색만 바뀐다. 배경이 비치는 알파 음영은 쓰지 않는다.
-                color = pico.SDL_Color(round(72+95*light), round(84+91*light),
-                                       round(94+88*light), 255)
+                color = pico.SDL_Color(round(8+159*light), round(10+165*light),
+                                       round(14+168*light), 255)
                 u, v = (x-left)/STOCK_WIDTH, (top-y)/STOCK_HEIGHT
                 uv = pico.SDL_FPoint(1-u if reverse_x else u, 1-v if reverse_y else v)
                 corners.append((x, y, color, uv))
@@ -105,6 +112,7 @@ class LayeredEnvironment:
         self.platform_footprints = {}
         self.images = images
         self.atmosphere = AtmosphereTarget()
+        self.contours = ()
         self.textures = {}
         self.shade = images.load(ART_ROOT / 'ambient-shade.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.shade.texture, pico.SDL_ScaleModeLinear))
@@ -143,7 +151,15 @@ class LayeredEnvironment:
     def _draw(self, layer, transform, opacity):
         if layer not in self.visible_layers:
             return
-        self._draw_room(layer, self.current_room(), transform, opacity)
+        key = self.current_room()
+        if layer == 'terrain' and self.contours:
+            solids = tuple(getattr(rect, 'bounds', rect) for rect in self._terrain_for(key))
+            if key in self.openings:
+                solids += tuple(outside_rects(transform.bounds, self.openings[key]))
+            draw_contoured(self.atmosphere, self.contours,
+                           lambda: self._draw_room(layer, key, transform, opacity), transform, solids)
+        else:
+            self._draw_room(layer, key, transform, opacity)
         if layer in ('mid', 'backing'):
             soften_backdrop(self.atmosphere, 1.6 if layer == 'mid' else 1.1)
 
@@ -155,9 +171,9 @@ class LayeredEnvironment:
             # 전환 카메라가 입구 높이를 유지하는 동안 케이스 바깥이 비치지 않는다.
             vl, vb, vr, vt = transform.bounds
             if vb < b:
-                draw_rect(transform, (vl,vb,vr,b), (17,21,24), opacity)
+                draw_rect(transform, (vl,vb,vr,b), (8,10,14), opacity)
             if vt > t:
-                draw_rect(transform, (vl,t,vr,vt), (17,21,24), opacity)
+                draw_rect(transform, (vl,t,vr,vt), (8,10,14), opacity)
         if layer == 'far':
             # 대기전원 회로의 세 구간은 카메라 컷 없이 같은 배경을 지난다.
             if self.region == 'training':
@@ -190,8 +206,9 @@ class LayeredEnvironment:
             body = (l, b, r, max(rect[3] for rect in base))
             self._draw_fin_bank(base, body, transform, opacity)
             for bounds in solids:
-                if bounds not in base and intersects(bounds, transform.bounds):
-                    draw_rect(transform, bounds, (17,21,24), opacity)
+                l, b, r, t = bounds
+                if bounds not in base and intersects((l,b,r,t+24), transform.bounds):
+                    draw_rect(transform, bounds, (8,10,14), opacity)
                     draw_walk_section(bounds, walk_section_for('cooling','C02',bounds,room),
                                       self.image, transform, opacity, solids=solids)
             self._draw_deposits(key, solids, (), transform, opacity)
@@ -208,7 +225,7 @@ class LayeredEnvironment:
             for bounds in solids:
                 left, bottom, right, top = bounds
                 # 발판 윗면이 화면 바로 위에 있어도 원화의 아래 단면은 보일 수 있다.
-                if right <= view_l or left >= view_r or top <= view_b:
+                if right <= view_l or left >= view_r or top + 24 <= view_b:
                     continue
                 if bounds in ceilings:
                     if bottom < view_t:
@@ -228,10 +245,10 @@ class LayeredEnvironment:
                     skin = (left, max(bottom, top-section.height), right, top) if fixed else bounds
                     if min(skin[1], top-section.height) < view_t:
                         walk_faces.append((skin, section, not fixed))
-                elif intersects(bounds, transform.bounds):
+                else:
                     if fixed and horizontal:
                         cap = min(19, top-bottom)
-                        self._tiles(self.image('terrain'), (left,top-cap,right,top), 255, cap, transform, opacity)
+                        walk_faces.append(((left,top-cap,right,top), WalkSection('terrain', cap), False))
                     elif not fixed:
                         self.draw_terrain(bounds, transform, opacity)
             doorways = self.doors.get(key, ())
@@ -286,7 +303,8 @@ class LayeredEnvironment:
             draw_walk_section((left,top-12,right,top), walk_section_for('cooling','C02',
                               (left,top-12,right,top), self.rooms['C03']),
                               self.image, transform, opacity, solids=solids)
-        self._tiles(self.image('terrain'), (l,foot-18,r,foot), 255, 18, transform, opacity)
+        draw_walk_section((l,foot-18,r,foot), WalkSection('terrain', 18),
+                          self.image, transform, opacity, solids=solids)
 
     def _draw_deposits(self, key, solids, ceilings, transform, opacity):
         layout = deposits(self.region, key, self.rooms[key], solids, tuple(ceilings),
@@ -304,13 +322,8 @@ class LayeredEnvironment:
     def _solid_body(self, key, bounds, transform, opacity):
         # 케이스가 이미 채운 영역에 별도 직사각형 음영을 덧씌우지 않는다.
         if key not in self.openings:
-            draw_rect(transform, bounds, (17,21,24), opacity)
+            draw_rect(transform, bounds, (8,10,14), opacity)
             return
-        l,b,r,t = bounds
-        for a,d,c,e in self.openings[key]:
-            clipped = max(l,a),max(b,d),min(r,c),min(t,e)
-            if clipped[0] < clipped[2] and clipped[1] < clipped[3]:
-                draw_rect(transform, clipped, (17,21,24), opacity)
 
     def _draw_case(self, key, transform, opacity):
         # 실제 지형과 문의 합집합을 빈 공간으로 남기고 외측 강판에만 빛을 얹는다.
@@ -318,7 +331,8 @@ class LayeredEnvironment:
         origin_x, origin_y = self.rooms[key][:2]
         l, b, r, t = transform.bounds
         image = self.image('case-stock')
-        openings = tuple(self.openings[key])
+        solids = tuple(getattr(rect, 'bounds', rect) for rect in self._terrain_for(key))
+        openings = _playable_openings(tuple(self.openings[key]), solids)
         blend = c_int()
         _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
         try:
@@ -545,11 +559,10 @@ class LayeredEnvironment:
         width, height = r-l, t-b
         if surface or width >= 1.15*height:
             cap_height = min(48, height)
-            cap = self.image('terrain')
-            tile_width = min(300, max(90, cap_height*cap.w/cap.h))
             if height > cap_height:
                 self._tiles(self.image('wall'), (l, b, r, t-cap_height+2), 144, 96, transform, opacity)
-            self._tiles(cap, (l, t-cap_height, r, t), tile_width, cap_height, transform, opacity)
+            draw_walk_section((l,t-cap_height,r,t), WalkSection('terrain', cap_height),
+                              self.image, transform, opacity)
         else:
             self._tiles(self.image('wall'), bounds, 144, 96, transform, opacity)
 

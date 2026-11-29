@@ -9,6 +9,7 @@ import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
 from game.layered_environment import outside_rects
+from game.terrain_contours import carve
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +31,7 @@ class OpacitySurvey(survey.RoomSurvey):
         solids = list(scenery.terrain() if callable(scenery.terrain) else scenery.terrain)
         if key in scenery.openings:
             solids.extend(outside_rects(scene.transform.bounds, scenery.openings[key]))
+        solids = carve(tuple(getattr(rect, 'bounds', rect) for rect in solids), scenery.contours)
         samples = set()
         for rect in solids:
             l,b,r,t = getattr(rect, 'bounds', rect)
@@ -41,7 +43,9 @@ class OpacitySurvey(survey.RoomSurvey):
                         samples.add(int(sy)*width+int(sx))
         leaks = sum(frames[0][i] != frames[1][i] for i in samples)
         assert samples, (area,key,variant,'지형 표본 없음')
-        assert not leaks, (area,key,variant,leaks,len(samples))
+        assert not leaks, (area,key,variant,leaks,len(samples),
+                           [scene.transform.inverse(i%width,i//width) for i in sorted(samples)
+                            if frames[0][i] != frames[1][i]][:4])
         self.rows.append((area,key,label,variant,*scene.camera_center,scene.character.x,scene.character.y,''))
         self.results.append({'area':area,'room':key,'view':variant,
                              'solid_samples':len(samples),'background_leaks':leaks})
