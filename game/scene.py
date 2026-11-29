@@ -864,7 +864,8 @@ class CharacterScene(LevelScene):
         player = self.character
         reset = self.active_room != room
         self.active_room = room
-        frame = self.camera_rig.frame(room, zones, player.center, exits, reset=reset, grounded=player.grounded)
+        frame = self.camera_rig.frame(room, zones, player.center, exits, view_height=self.view_height,
+                                      reset=reset, grounded=player.grounded)
         dx = player.x-previous_x
         lead_x = max(-54., min(54., dx/dt*.085)) if dt and not reset else 0.
         falling = player.velocity_y < -300 and room != 'standby'
@@ -886,8 +887,7 @@ class CharacterScene(LevelScene):
             focus_y = player.center[1]
             if room == layout.start_room:
                 focus_y = max(layout.start_camera_y, player.y) + min(0, player.y-layout.player_start[1])
-            self._track_camera(dt, previous_x, room, layout.camera_zones[room],
-                               (*layout.exit_views[room], *mouths), focus_y)
+            self._track_camera(dt, previous_x, room, layout.camera_zones[room], mouths, focus_y)
         else:
             self._track_camera(dt, previous_x, 'standby', (CameraZone(self.level.world_bounds),), mouths, 0)
 

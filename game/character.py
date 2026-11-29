@@ -265,36 +265,7 @@ class Character(GameObject):
         return destination if hit is None else self.x + distance * hit
 
     def _move_horizontal(self, destination):
-        target = self._horizontal_target(destination)
-        if target != destination and self.level is not None and self.grounded:
-            direction = 1 if destination > self.x else -1
-            leading = self.x + self.body.bounds[2 if direction > 0 else 0]
-            for obj in self.level.objects:
-                ox, oy = obj.collision_position
-                for corner in getattr(obj, 'contours', ()):
-                    # 원래 평면 아래의 둥근 어깨에 이미 접지한 경우만 작은 띠를 넘는다.
-                    # 일반 턱·벽이나 공중 접근에는 오르기 보정을 적용하지 않는다.
-                    if (corner.sy != -1 or corner.sx != direction
-                            or not 0 < direction * (leading - corner.x - ox) < corner.width
-                            or not corner.y + oy - corner.height <= self.y < corner.y + oy):
-                        continue
-                    left, _, right, _ = self.hurt_box
-                    if not any(self.body.response_to(collider) == CollisionResponse.BLOCK
-                               and abs(collider.bounds[3] + oy - self.y) <= CONTACT_EPSILON
-                               and collider.bounds[0] + ox < right and collider.bounds[2] + ox > left
-                               for collider in obj.colliders):
-                        continue
-                    rise = corner.y + oy - self.y
-                    ceiling = self._blocking_contact((0, rise))
-                    if ceiling is not None and ceiling < 1:
-                        continue
-                    old_y = self.y
-                    self.y += rise
-                    if self._horizontal_target(destination) == destination:
-                        self.x = destination
-                        return
-                    self.y = old_y
-        self.x = target
+        self.x = self._horizontal_target(destination)
 
     def _horizontal_limits(self):
         if self.world_bounds is not None:

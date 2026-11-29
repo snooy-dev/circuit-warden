@@ -242,8 +242,11 @@ def _draw_joined_section(image, transform, bounds, opacity, source, section):
                 depth = 1-u if section.flip_x else u
             else:
                 depth = 1-v if section.asset == 'section-roof' else v
-            # 연결된 벽·천장의 길이 끝을 비우면 검은 충돌 몸체가 사각 틀로 남는다.
+            # 뒤에는 같은 금속 몸체가 있으므로 조각 끝의 색 차이도 부드럽게 잇는다.
             fade = max(0., min(1., (1-depth)/.30))
+            seam_distance = min(v, 1-v)*(t-b) if section.asset == 'wall' else min(u, 1-u)*(r-l)
+            seam = max(0., min(1., seam_distance/48))
+            fade *= seam*seam*(3-2*seam)
             tu = (x+w*(1-u if section.flip_x else u))/image.w
             tv = (y+h*v)/image.h
             vertices.append(pico.SDL_Vertex(pico.SDL_FPoint(px, py),

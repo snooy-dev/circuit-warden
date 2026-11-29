@@ -13,7 +13,6 @@ from .encounters import room_encounters
 from .environment_atmosphere import atmospheric_pass
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 from .room_camera import EXIT_REVEAL, CameraZone, ExitView
-from .terrain_contours import bevels, carve
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -33,9 +32,6 @@ class PowerSupplyMap(GameObject):
         self.bounds = self._rect(0, 0, world['width'], world['height'])
         self.rooms = {room['id']: self._rect(*room['rect']) for room in data['camera']['rooms']}
         zones = json.loads(MAP_FILE.with_name('camera-zones.json').read_text(encoding='utf-8'))
-        self.camera_zones = {
-            room['id']: tuple(CameraZone(self._rect(*rect)) for rect in zones.get(room['id'], [room['rect']]))
-            for room in data['camera']['rooms']}
         self.footprints = {room['id']: [self._rect(*r) for r in room['footprint']]
                            for room in data['camera']['rooms']}
         self.rims = {room['id']: [self._rect(*r) for r in room['rim']]
@@ -94,6 +90,8 @@ class PowerSupplyMap(GameObject):
             minimum, maximum = (l, r) if axis == 'v' else (b+1, t-1)
             for source, destination, side in ((first, second, first_side), (second, first, -first_side)):
                 plane = min(max(edge+side*EXIT_REVEAL, minimum), maximum)
+                # 개구 일부에 걸친 천장·발판이 전환선을 출발 방 안으로 당기지 않는다.
+                plane = max(plane, edge) if side > 0 else min(plane, edge)
                 self.exit_views[source].append(ExitView(destination, axis_index, plane, side, low, high, edge))
             # 절단면의 발판과 천장 두께까지 이웃 방에서 가져온다.
             half = BODY_HEIGHT / 2
@@ -112,6 +110,12 @@ class PowerSupplyMap(GameObject):
                             self.scenery.platform_faces[key].append(piece)
                         if rect in ceilings[neighbor]:
                             self.scenery.ceiling_faces[key].add(piece)
+        self.camera_zones = {}
+        for room in data['camera']['rooms']:
+            key = room['id']
+            self.camera_zones[key] = tuple(
+                CameraZone.with_passages(self._rect(*rect), self.exit_views[key])
+                for rect in zones.get(key, [room['rect']]))
         rotor = data['layers'][0]['rotor']
         self.fan_bounds = self._rect(*rotor['rect'])
         self.rotor_diameter = rotor['diameter_px']
@@ -130,27 +134,14 @@ class PowerSupplyMap(GameObject):
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
         sizes = {'relay': (116, 88), 'latch': (76, 64), 'output': (152, 96),
                  'conduit': (92, 88), 'inductor': (80, 88), 'buffer': (48, 72)}
-        l, b, r, t = self.bounds
-        protected = [(l-4, b-4, l+4, t+4), (r-4, b-4, r+4, t+4),
-                     (l-4, b-4, r+4, b+4), (l-4, t-4, r+4, t+4)]
-        protected.extend((a-24, d-24, c+24, e+24) for a, d, c, e in self.passage_bounds.values())
-        x, y = self.player_start
-        protected.append((x-60, y-24, x+60, y+24))
-        protected.extend((x-40, y-16, x+40, y+16)
-                         for _, (home, y), ends in self.enemy_spawns for x in (home, *ends))
-        protected.extend(bounds for _, bounds in self.devices)
-        protected.append(self.busbar)
         for station, (info, (x, y)) in self.stations.items():
             prop = info['kind']
             w, h = sizes[prop]
             self.scenery.image('station-' + prop)
             feet = y - 41.5
             bounds = (x - w / 2, feet, x + w / 2, feet + h)
-            protected.append((bounds[0]-20, feet-24, bounds[2]+20, feet+24))
             self.items.append(RenderItem(partial(self._draw_station, station, prop, bounds), -1, bounds))
-        self.scenery.contours = bevels(self.raw_terrain, protected)
-        self.contours = self.scenery.contours
-        self.teleport_barriers = carve(self.raw_terrain, self.scenery.contours)
+        self.teleport_barriers = self.raw_terrain
         self.terrain = tuple(Collider(rect, 'terrain', blocks={'player', 'enemy'})
                              for rect in self.teleport_barriers)
         self.reset()

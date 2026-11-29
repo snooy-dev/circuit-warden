@@ -16,7 +16,7 @@ from .environment_compositions import COMPOSITIONS, walk_section_for
 from .environment_dust import deposits, draw_dust, draw_component_dust
 from .environment_edges import draw_sections, grounded_solids
 from .environment_platforms import WalkSection, draw_mounts, draw_walk_section
-from .environment_contours import draw_contoured
+from .environment_silhouette import draw_silhouette, playable_space
 from .room_camera import EXIT_REVEAL
 
 
@@ -68,10 +68,13 @@ def _playable_openings(openings, solids):
 
 
 @lru_cache(maxsize=192)
-def _case_mesh(openings, left, bottom, reverse_x, reverse_y):
+def _case_mesh(openings, left, bottom, reverse_x, reverse_y, limits=None):
     right, top = left+STOCK_WIDTH, bottom+STOCK_HEIGHT
     corners, indices = [], []
-    for l, b, r, t in outside_rects((left,bottom,right,top), openings):
+    clip_left, clip_right = (left, right) if limits is None else (max(left, limits[0]), min(right, limits[1]))
+    if clip_left >= clip_right:
+        return (), ()
+    for l, b, r, t in outside_rects((clip_left,bottom,clip_right,top), openings):
         cols, rows = max(1, ceil((r-l)/80)), max(1, ceil((t-b)/80))
         first = len(corners)
         for row in range(rows+1):
@@ -79,12 +82,14 @@ def _case_mesh(openings, left, bottom, reverse_x, reverse_y):
             for col in range(cols+1):
                 x = l+(r-l)*col/cols
                 depth = min(hypot(max(a-x, 0, x-c), max(d-y, 0, y-e)) for a,d,c,e in openings)
-                light = exp(-depth/48)
+                light = exp(-depth/120)
                 # 지형 단면은 빛의 색만 바뀐다. 배경이 비치는 알파 음영은 쓰지 않는다.
-                color = pico.SDL_Color(round(8+159*light), round(10+165*light),
-                                       round(14+168*light), 255)
+                color = pico.SDL_Color(round(120+110*light), round(120+110*light),
+                                       round(120+110*light), 255)
                 u, v = (x-left)/STOCK_WIDTH, (top-y)/STOCK_HEIGHT
-                uv = pico.SDL_FPoint(1-u if reverse_x else u, 1-v if reverse_y else v)
+                u, v = (1-u if reverse_x else u), (1-v if reverse_y else v)
+                # 단면 원화의 먼지·볼트·투명 가장자리를 제외한 금속면을 방 전체에 잇는다.
+                uv = pico.SDL_FPoint(.05+u*.43, .18+v*.52)
                 corners.append((x, y, color, uv))
                 if row < rows and col < cols:
                     i = first+row*(cols+1)+col
@@ -112,7 +117,6 @@ class LayeredEnvironment:
         self.platform_footprints = {}
         self.images = images
         self.atmosphere = AtmosphereTarget()
-        self.contours = ()
         self.textures = {}
         self.shade = images.load(ART_ROOT / 'ambient-shade.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.shade.texture, pico.SDL_ScaleModeLinear))
@@ -152,14 +156,7 @@ class LayeredEnvironment:
         if layer not in self.visible_layers:
             return
         key = self.current_room()
-        if layer == 'terrain' and self.contours:
-            solids = tuple(getattr(rect, 'bounds', rect) for rect in self._terrain_for(key))
-            if key in self.openings:
-                solids += tuple(outside_rects(transform.bounds, self.openings[key]))
-            draw_contoured(self.atmosphere, self.contours,
-                           lambda: self._draw_room(layer, key, transform, opacity), transform, solids)
-        else:
-            self._draw_room(layer, key, transform, opacity)
+        self._draw_room(layer, key, transform, opacity)
         if layer in ('mid', 'backing'):
             soften_backdrop(self.atmosphere, 1.6 if layer == 'mid' else 1.1)
 
@@ -213,8 +210,7 @@ class LayeredEnvironment:
                                       self.image, transform, opacity, solids=solids)
             self._draw_deposits(key, solids, (), transform, opacity)
         elif layer == 'terrain':
-            if key in self.openings:
-                self._draw_case(key, transform, opacity)
+            self._draw_case(key, transform, opacity)
             colliders = self._terrain_for(key)
             solids = tuple(getattr(collider, 'bounds', collider) for collider in colliders)
             ceilings = self.ceiling_faces.get(key, ())
@@ -228,8 +224,6 @@ class LayeredEnvironment:
                 if right <= view_l or left >= view_r or top + 24 <= view_b:
                     continue
                 if bounds in ceilings:
-                    if bottom < view_t:
-                        self._solid_body(key, bounds, transform, opacity)
                     continue
                 width = right-left
                 fixed = bounds in grounded
@@ -237,9 +231,6 @@ class LayeredEnvironment:
                 short_step = self.region == 'training' and 44 <= width < 90
                 broad_floor = fixed and (self.region == 'power' and width >= 650 or
                                          self.region == 'training' and width >= room[2]-room[0])
-                if bottom < view_t:
-                    # 판재 텍스처의 반투명 마모 자국 뒤에는 항상 불투명 몸체가 있다.
-                    self._solid_body(key, bounds, transform, opacity)
                 if width >= 40 and (horizontal or short_step) and not broad_floor:
                     section = walk_section_for(self.region, key, bounds, room)
                     skin = (left, max(bottom, top-section.height), right, top) if fixed else bounds
@@ -259,6 +250,14 @@ class LayeredEnvironment:
                 if suspended and bounds[2]-bounds[0] < 480:
                     draw_mounts(bounds, transform, opacity)
                 draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids, doorways=doorways)
+            if key in self.openings:
+                openings = playable_space(tuple(self.openings[key]), solids)
+                limits = None
+            else:
+                rooms = tuple(self.rooms.values()) if self.region == 'training' else (room,)
+                openings = playable_space(rooms, solids)
+                limits = min(rect[0] for rect in rooms), max(rect[2] for rect in rooms)
+            draw_silhouette(openings, transform, opacity, horizontal_limits=limits)
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
                 self._draw_deposits(room_key, solids, ceilings, transform, opacity)
@@ -319,20 +318,23 @@ class LayeredEnvironment:
         if name not in COMPONENTS and asset_path(self.region, name) is None:
             draw_component_dust(self.region, name, bounds, self.image, transform, opacity, color)
 
-    def _solid_body(self, key, bounds, transform, opacity):
-        # 케이스가 이미 채운 영역에 별도 직사각형 음영을 덧씌우지 않는다.
-        if key not in self.openings:
-            draw_rect(transform, bounds, (8,10,14), opacity)
-            return
-
     def _draw_case(self, key, transform, opacity):
         # 실제 지형과 문의 합집합을 빈 공간으로 남기고 외측 강판에만 빛을 얹는다.
         # 분할 조각들이 한 재질 좌표를 공유해 방이 꺾이는 곳에서도 결이 끊기지 않는다.
         origin_x, origin_y = self.rooms[key][:2]
+        if self.region == 'training':
+            origin_x = min(room[0] for room in self.rooms.values())
+            origin_y = min(room[1] for room in self.rooms.values())
         l, b, r, t = transform.bounds
-        image = self.image('case-stock')
+        image = self.image('section-roof')
         solids = tuple(getattr(rect, 'bounds', rect) for rect in self._terrain_for(key))
-        openings = _playable_openings(tuple(self.openings[key]), solids)
+        if key in self.openings:
+            openings = _playable_openings(tuple(self.openings[key]), solids)
+            limits = None
+        else:
+            rooms = tuple(self.rooms.values()) if self.region == 'training' else (self.rooms[key],)
+            openings = playable_space(rooms, solids)
+            limits = min(rect[0] for rect in rooms), max(rect[2] for rect in rooms)
         blend = c_int()
         _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
         try:
@@ -340,7 +342,7 @@ class LayeredEnvironment:
             for col in range(floor((l-origin_x)/STOCK_WIDTH), ceil((r-origin_x)/STOCK_WIDTH)):
                 for row in range(floor((b-origin_y)/STOCK_HEIGHT), ceil((t-origin_y)/STOCK_HEIGHT)):
                     corners, indices = _case_mesh(openings, origin_x+col*STOCK_WIDTH, origin_y+row*STOCK_HEIGHT,
-                                                  col % 2, row % 2)
+                                                  col % 2, row % 2, limits)
                     if not corners:
                         continue
                     vertices = (pico.SDL_Vertex*len(corners))()

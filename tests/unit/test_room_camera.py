@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from game.room_camera import CameraRig, CameraZone, ExitView, clamp_camera, passage_frame
+from game.room_camera import CameraRig, CameraZone, ExitView, clamp_camera
 
 
 class RoomCameraTests(TestCase):
@@ -62,10 +62,19 @@ class RoomCameraTests(TestCase):
         self.assertEqual(falling.follow(on_fall, target, bounds, bounds, half, 0, reset=True), target)
         self.assertEqual(falling.velocity, (0, 0))
 
-    def test_passage_changes_only_its_wall_and_while_in_the_opening(self):
+    def test_zone_binds_only_the_openings_on_its_own_wall(self):
         bounds = (0, 0, 720, 550)
-        exits = (ExitView('left', 0, 68, -1, 8, 100), ExitView('right', 0, 784, 1, 0, 130, wall_edge=720))
+        exits = (ExitView('right', 0, 784, 1, 0, 130, wall_edge=720),
+                 ExitView('remote', 0, 1524, 1, 0, 130, wall_edge=1460),
+                 ExitView('above', 0, -64, -1, 550, 830, wall_edge=0))
+        zone = CameraZone.with_passages(bounds, exits)
+        self.assertEqual(zone.bounds, bounds)
+        self.assertEqual(zone.passage_bounds, (0, 0, 784, 550))
 
-        self.assertEqual(passage_frame(bounds, (400, 200), exits), bounds)
-        self.assertEqual(passage_frame(bounds, (200, 60), exits), (68, 0, 720, 550))
-        self.assertEqual(passage_frame(bounds, (670, 60), exits), (68, 0, 784, 550))
+    def test_stacked_service_exits_keep_the_landing_floor_during_jump(self):
+        camera = CameraRig()
+        zones = (CameraZone((0, 0, 1660, 1000)),)
+        exits = (ExitView('lower', 0, 91, -1, 175, 709), ExitView('upper', 0, 66, -1, 715, 1000))
+        for y, grounded, edge in ((120, True, 91), (216, True, 91), (750, False, 91), (756, True, 66)):
+            with self.subTest(y=y):
+                self.assertEqual(camera.frame('C03', zones, (500, y), exits, grounded=grounded)[0], edge)
