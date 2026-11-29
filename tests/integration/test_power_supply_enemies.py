@@ -131,6 +131,17 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         self.assertEqual(enemy.state, 'idle')
         self.assertTrue(all(charge is None for _, _, _, charge in enemy.motion))
 
+    def test_dust_waits_for_actual_windup_range_at_lane_edge(self):
+        enemy, actor = self.level.enemies[0], self.level.player
+        enemy.x = enemy.x_limits[1]
+        enemy.state = 'approach'
+        actor.x, actor.y = enemy.x + 73, enemy.y
+        enemy.update(1 / 60)
+        self.assertEqual((enemy.state, enemy.x), ('approach', enemy.x_limits[1]))
+        actor.x -= 1
+        enemy.update(1 / 60)
+        self.assertEqual(enemy.state, 'windup')
+
     def test_leaving_room_ends_attack_and_return_requires_new_windup(self):
         cap = next(enemy for enemy in self.level.enemies if isinstance(enemy, LeakingCapacitor))
         actor = self.level.player

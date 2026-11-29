@@ -59,8 +59,7 @@ class Charge(GameObject):
 
     def in_range(self, origin):
         x, y = origin
-        layout = getattr(self.level, 'layout', None)
-        radius = 420 if getattr(layout, 'buffer_cell', False) else ACTIVATION_DISTANCE
+        radius = getattr(self.level, 'charge_range', ACTIVATION_DISTANCE)
         return not self.spent and hypot(self.position[0] - x, self.position[1] - y) <= radius
 
     def can_activate(self, origin):

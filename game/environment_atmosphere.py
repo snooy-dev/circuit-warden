@@ -29,7 +29,58 @@ def distant(image, transform, bounds, opacity):
         tinted(image, transform, (l+dx,b+dy,r+dx,t+dy), opacity*weight/total, (237,244,255))
 
 
-def atmospheric_pass(draw, amount, color=(65, 81, 99)):
+class AtmosphereTarget:
+    def __init__(self):
+        self.texture = None
+        self.size = None
+
+    def get(self, width, height):
+        if self.size != (width, height):
+            texture = pico.SDL_CreateTexture(pico.renderer, pico.SDL_PIXELFORMAT_RGBA32,
+                                             pico.SDL_TEXTUREACCESS_TARGET, width, height)
+            if not texture:
+                raise RuntimeError(pico.SDL_GetError())
+            self.close()
+            self.texture, self.size = texture, (width, height)
+        return self.texture
+
+    def close(self):
+        if self.texture:
+            pico.SDL_DestroyTexture(self.texture)
+            self.texture = self.size = None
+
+
+def _read_rgba(width, height):
+    pixels = bytearray(width * height * 4)
+    data = (c_ubyte * len(pixels)).from_buffer(pixels)
+    _sdl(pico.SDL_RenderReadPixels(pico.renderer, None, pico.SDL_PIXELFORMAT_RGBA32, data, width * 4))
+    return pixels, data
+
+
+def _software_fog(layer, target, width, height, amount, color):
+    pixels, data = _read_rgba(width, height)
+    alpha = pixels[3::4]
+    # 소프트웨어 렌더러에서는 부품이 차지하는 첫 픽셀과 마지막 픽셀 사이만 합성한다.
+    first = len(alpha) - len(alpha.lstrip(b'\0'))
+    last = len(alpha.rstrip(b'\0'))
+    if first >= last:
+        return
+    alpha = alpha[first:last]
+    strength = round(255 * amount)
+    dim = bytes(round(v * (255 - strength) / 255) for v in range(256))
+    for channel, tint in enumerate(color):
+        tinted_air = round(tint * amount)
+        fog = bytes(round(v * tinted_air / 255) for v in range(256))
+        # 각 바이트의 합은 255 이하라 채널 전체를 더해도 이웃 픽셀에 자리올림이 없다.
+        channel_pixels = slice(4 * first + channel, 4 * last + channel, 4)
+        shaded = int.from_bytes(pixels[channel_pixels].translate(dim), 'little')
+        air = int.from_bytes(alpha.translate(fog), 'little')
+        pixels[channel_pixels] = (shaded + air).to_bytes(len(alpha), 'little')
+    _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
+    _sdl(pico.SDL_UpdateTexture(layer, None, data, width * 4))
+
+
+def atmospheric_pass(buffer, draw, amount, color=(65, 81, 99)):
     """불투명 부품의 명암을 공기색 쪽으로 좁힌다. 뒤 물체가 비치는 투명도와 구별한다."""
     target = pico.SDL_GetRenderTarget(pico.renderer)
     width, height = c_int(), c_int()
@@ -46,10 +97,7 @@ def atmospheric_pass(draw, amount, color=(65, 81, 99)):
     rgba, blend = [c_ubyte() for _ in range(4)], c_int()
     _sdl(pico.SDL_GetRenderDrawColor(pico.renderer, *[byref(c) for c in rgba]))
     _sdl(pico.SDL_GetRenderDrawBlendMode(pico.renderer, byref(blend)))
-    layer = pico.SDL_CreateTexture(pico.renderer, pico.SDL_PIXELFORMAT_RGBA8888,
-                                  pico.SDL_TEXTUREACCESS_TARGET, width.value, height.value)
-    if not layer:
-        raise RuntimeError(pico.SDL_GetError())
+    layer = buffer.get(width.value, height.value)
     try:
         _sdl(pico.SDL_SetRenderTarget(pico.renderer, layer))
         _sdl(pico.SDL_SetRenderDrawColor(pico.renderer, 0, 0, 0, 0))
@@ -63,17 +111,20 @@ def atmospheric_pass(draw, amount, color=(65, 81, 99)):
             pico.SDL_BLENDFACTOR_DST_ALPHA, pico.SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
             pico.SDL_BLENDOPERATION_ADD, pico.SDL_BLENDFACTOR_ZERO,
             pico.SDL_BLENDFACTOR_ONE, pico.SDL_BLENDOPERATION_ADD)
-        _sdl(pico.SDL_SetRenderDrawBlendMode(pico.renderer, fog))
-        _sdl(pico.SDL_SetRenderDrawColor(pico.renderer, *[round(c*amount) for c in color], round(255*amount)))
         _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
         _sdl(pico.SDL_RenderSetViewport(pico.renderer, None))
         _sdl(pico.SDL_RenderSetClipRect(pico.renderer, None))
-        _sdl(pico.SDL_RenderFillRect(pico.renderer, None))
+        if pico.SDL_SetRenderDrawBlendMode(pico.renderer, fog) == 0:
+            _sdl(pico.SDL_SetRenderDrawColor(pico.renderer, *[round(c*amount) for c in color], round(255*amount)))
+            _sdl(pico.SDL_RenderFillRect(pico.renderer, None))
+        else:
+            _software_fog(layer, target, width.value, height.value, amount, color)
         _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
         _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
         _sdl(pico.SDL_RenderSetViewport(pico.renderer, None))
         _sdl(pico.SDL_RenderSetClipRect(pico.renderer, None))
         _sdl(pico.SDL_SetTextureBlendMode(layer, pico.SDL_BLENDMODE_BLEND))
+        _sdl(pico.SDL_SetTextureAlphaMod(layer, 255))
         _sdl(pico.SDL_RenderCopy(pico.renderer, layer, None, None))
     finally:
         _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
@@ -82,10 +133,9 @@ def atmospheric_pass(draw, amount, color=(65, 81, 99)):
         _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip) if clipped else None))
         _sdl(pico.SDL_SetRenderDrawColor(pico.renderer, *[c.value for c in rgba]))
         _sdl(pico.SDL_SetRenderDrawBlendMode(pico.renderer, blend.value))
-        pico.SDL_DestroyTexture(layer)
 
 
-def soften_backdrop(radius):
+def soften_backdrop(buffer, radius):
     """배경 합성 뒤에만 초점을 낮춘다. 배우·이동면은 이후 패스에서 선명하게 그린다."""
     target = pico.SDL_GetRenderTarget(pico.renderer)
     width, height = c_int(), c_int()
@@ -95,33 +145,22 @@ def soften_backdrop(radius):
     pico.SDL_RenderGetViewport(pico.renderer, byref(viewport))
     clipped = pico.SDL_RenderIsClipEnabled(pico.renderer)
     pico.SDL_RenderGetClipRect(pico.renderer, byref(clip))
-    scratch = None
     try:
         if target:
             _sdl(pico.SDL_QueryTexture(target, None, None, byref(width), byref(height)))
-            scratch = pico.SDL_CreateTexture(pico.renderer, pico.SDL_PIXELFORMAT_RGBA8888,
-                                             pico.SDL_TEXTUREACCESS_TARGET, width.value, height.value)
-            if not scratch:
-                raise RuntimeError(pico.SDL_GetError())
+            scratch = buffer.get(width.value, height.value)
             _sdl(pico.SDL_SetRenderTarget(pico.renderer, scratch))
             _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+            _sdl(pico.SDL_RenderSetViewport(pico.renderer, None))
+            _sdl(pico.SDL_RenderSetClipRect(pico.renderer, None))
             _sdl(pico.SDL_RenderCopy(pico.renderer, target, None, None))
             _sdl(pico.SDL_SetRenderTarget(pico.renderer, target))
         else:
             # 단독 레이어 검사처럼 월드 타깃이 없는 출력도 동일하게 처리한다.
             _sdl(pico.SDL_GetRendererOutputSize(pico.renderer, byref(width), byref(height)))
-            surface = pico.SDL_CreateRGBSurfaceWithFormat(0, width.value, height.value, 32,
-                                                         pico.SDL_PIXELFORMAT_RGBA32)
-            if not surface:
-                raise RuntimeError(pico.SDL_GetError())
-            try:
-                _sdl(pico.SDL_RenderReadPixels(pico.renderer, None, pico.SDL_PIXELFORMAT_RGBA32,
-                                              surface.contents.pixels, surface.contents.pitch))
-                scratch = pico.SDL_CreateTextureFromSurface(pico.renderer, surface)
-            finally:
-                pico.SDL_FreeSurface(surface)
-            if not scratch:
-                raise RuntimeError(pico.SDL_GetError())
+            scratch = buffer.get(width.value, height.value)
+            _, data = _read_rgba(width.value, height.value)
+            _sdl(pico.SDL_UpdateTexture(scratch, None, data, width.value * 4))
         _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
         _sdl(pico.SDL_RenderSetViewport(pico.renderer, None))
         _sdl(pico.SDL_RenderSetClipRect(pico.renderer, None))
@@ -140,8 +179,6 @@ def soften_backdrop(radius):
         _sdl(pico.SDL_RenderSetScale(pico.renderer, sx.value, sy.value))
         _sdl(pico.SDL_RenderSetViewport(pico.renderer, byref(viewport)))
         _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip) if clipped else None))
-        if scratch:
-            pico.SDL_DestroyTexture(scratch)
 
 
 def airborne(region, key, room, transform, elapsed, opacity):

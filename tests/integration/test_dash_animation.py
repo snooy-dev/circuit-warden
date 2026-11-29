@@ -5,8 +5,9 @@ from unittest.mock import patch
 import pico2d.pico2d as pico
 
 from game.character import GRAVITY, SPEED
+from game.effects import SpriteEffect
 from game.scene import CharacterScene
-from game.training_map import LOW_WALL, WALLS
+from game.training_map import LOW_WALL, PLATFORMS, WALLS
 from tests.integration import test_character_scene
 
 
@@ -36,7 +37,7 @@ class DashAnimationTests(unittest.TestCase):
                 scene.update(0)
                 self.assertIs(actor.player.clip, actor.clips['air_prepare_right'])
                 self.assertIs(actor.player.frame, actor.clips['air-dash'].frames[0])
-                objects = scene.level.objects
+                objects = tuple(obj for obj in scene.level.objects if not isinstance(obj, SpriteEffect))
 
                 for step in steps:
                     scene.update(step)
@@ -47,6 +48,8 @@ class DashAnimationTests(unittest.TestCase):
                 self.assertAlmostEqual(actor.player.elapsed, .05)
                 self.assertAlmostEqual(actor.x, 41.5)
                 self.assertAlmostEqual(actor.y, boundary_y)
+                self.assertTrue(any(isinstance(obj, SpriteEffect) and obj.player.clip is scene.level.combat_clips['dash']
+                                    for obj in scene.level.objects))
 
                 scene.update(.15)
                 self.assertIs(actor.player.clip, actor.clips['recover_idle_right'])
@@ -102,6 +105,8 @@ class DashAnimationTests(unittest.TestCase):
                 scene.update(0)
                 actor.x = (WALLS[1][0] - actor.body.bounds[2] if edge_direction > 0
                            else WALLS[0][2] - actor.body.bounds[0])
+                actor.y = max(top for left, _, right, top in PLATFORMS if left <= actor.x <= right)
+                self.assertTrue(actor.grounded)
                 actor.facing = -edge_direction if inward else edge_direction
                 start = actor.x
                 self.key(scene, pico.SDLK_LSHIFT)

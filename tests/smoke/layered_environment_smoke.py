@@ -114,7 +114,7 @@ class LayerSmoke(Scene):
             composed = self.capture(area + '-composite')
             focus = environment.soften_backdrop
             try:
-                environment.soften_backdrop = lambda radius: None
+                environment.soften_backdrop = lambda buffer, radius: None
                 clear_frame()
                 scene.draw()
                 sharp = read_frame(self.engine.output_size)
@@ -129,27 +129,28 @@ class LayerSmoke(Scene):
             print(f'{area} focus: {changed} backdrop pixels changed, {stable}/{len(cyan)} cyan pixels preserved', flush=True)
             shifts = []
             for layer, item in zip(LAYERS, scenery.items, strict=True):
-                # 연속 정비대의 전경은 양 끝에만 있다. 가운데에 가짜 케이블 끝을 만들지 않는다.
-                measure_cx, measure_cy = cx, cy
-                layer_composed = composed
+                # 높은 경로를 비우기 위해 정비대 양 끝의 전경 케이블을 모두 뺐다.
                 if area == 'training' and layer == 'front':
-                    measure_cx = max(room[2] for room in scenery.rooms.values())-480
-                    scene.camera_center = measure_cx, measure_cy
-                    clear_frame()
-                    scene.draw()
-                    layer_composed = self.capture('training-front-edge-composite')
+                    for room in scenery.rooms.values():
+                        scene.camera_center = (room[0] + room[2]) / 2, cy
+                        clear_frame()
+                        empty = read_frame(self.engine.output_size)
+                        item.drawable(scene.transform, 1.)
+                        assert empty == read_frame(self.engine.output_size), (area, layer, room)
+                    scene.camera_center = cx, cy
+                    continue
                 scenery.visible_layers.remove(layer)
                 clear_frame()
                 scene.draw()
                 hidden = read_frame(self.engine.output_size)
-                changed = sum(left != right for left, right in zip(layer_composed, hidden))
+                changed = sum(left != right for left, right in zip(composed, hidden))
                 assert changed >= 100, (area, layer, '합성에 기여한 픽셀', changed)
                 scenery.visible_layers.add(layer)
 
                 clear_frame()
                 item.drawable(scene.transform, 1.)
                 before = self.capture(f'{area}-{layer}')
-                scene.camera_center = measure_cx + camera_step, measure_cy
+                scene.camera_center = cx + camera_step, cy
                 clear_frame()
                 item.drawable(scene.transform, 1.)
                 after = read_frame(self.engine.output_size)
@@ -157,9 +158,11 @@ class LayerSmoke(Scene):
                 scene.camera_center = cx, cy
                 shifts.append(shift)
                 print(f'{area} {layer}: {changed} visible pixels, {shift}px displacement', flush=True)
-            far, mid, near, backing, terrain, front = shifts
+            far, mid, near, backing, terrain = shifts[:5]
             pixel_step = camera_step * scene.transform.scale
-            assert 0 < far < mid < near < backing < terrain < front and abs(terrain - pixel_step) <= 2, (area, shifts)
+            assert 0 < far < mid < near < backing < terrain and abs(terrain - pixel_step) <= 2, (area, shifts)
+            if area != 'training':
+                assert shifts[5] > terrain, (area, shifts)
         finally:
             scenery.visible_layers.update(LAYERS)
             scene.camera_center = cx, cy

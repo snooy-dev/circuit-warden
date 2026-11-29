@@ -17,15 +17,17 @@ class InputBufferTests(unittest.TestCase):
         self.character.control(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
                                               button=pico.SDL_BUTTON_LEFT))
 
-    def test_last_action_executes_once_when_attack_unlocks(self):
+    def test_last_action_lifts_ground_attack_once(self):
         actor = self.character
         self.attack()
         actor.update(0)
         actor.update(.075)
         self.press(pico.SDLK_LSHIFT)
         self.press(pico.SDLK_SPACE)
+        actor.update(0)
+        self.assertEqual((actor.state, actor.jump_phase), ('attack', 'rise'))
         actor.update(.075)
-        self.assertEqual((actor.state, actor.jump_phase), ('jump', 'start'))
+        self.assertEqual((actor.state, actor.jump_phase), ('jump', 'rise'))
         self.assertIsNone(actor.buffered_action)
         actor.update(1.1)
         self.assertEqual(actor.state, 'idle')

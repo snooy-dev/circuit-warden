@@ -10,7 +10,7 @@ import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 from game_framework import RenderItem, draw_image, draw_rect
 
-from .environment_atmosphere import airborne, distant, tinted, soften_backdrop, atmospheric_pass
+from .environment_atmosphere import AtmosphereTarget, airborne, distant, tinted, soften_backdrop, atmospheric_pass
 from .environment_assemblies import CLEAR_CORNERS, RECESSED_CORNERS, COMPONENTS, asset_path, assembly
 from .environment_compositions import COMPONENT_WIDTH, COMPOSITIONS, walk_section_for
 from .environment_dust import deposits, draw_dust, draw_component_dust
@@ -102,6 +102,7 @@ class LayeredEnvironment:
         self.ceiling_faces = {}
         self.platform_footprints = {}
         self.images = images
+        self.atmosphere = AtmosphereTarget()
         self.textures = {}
         self.shade = images.load(ART_ROOT / 'ambient-shade.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.shade.texture, pico.SDL_ScaleModeLinear))
@@ -160,9 +161,9 @@ class LayeredEnvironment:
             for room_key in self.rooms if self.region == 'training' else (key,):
                 self._draw_distant_parts(room_key, transform, opacity)
         elif layer == 'backing':
-            atmospheric_pass(lambda: self._draw_backing(key, transform, opacity), .22)
+            atmospheric_pass(self.atmosphere, lambda: self._draw_backing(key, transform, opacity), .22)
             # 근경도 초점면 뒤에 있다. 콘덴서·지지판까지 약하게 흐리고 이동면은 뒤에 그린다.
-            soften_backdrop(1.1)
+            soften_backdrop(self.atmosphere, 1.1)
         elif layer == 'terrain' and (self.region, key) == ('cooling', 'C03'):
             solids = self.terrain()
             base = grounded_solids(solids, b)
@@ -229,13 +230,12 @@ class LayeredEnvironment:
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
                 if layer in ('mid', 'near'):
-                    atmospheric_pass(lambda: self._draw_bay(room_key, transform, opacity, layer),
-                                     .44 if layer == 'mid' else .19)
+                    self._draw_bay(room_key, transform, opacity, layer)
                 else:
                     self._draw_front(room_key, transform, opacity)
             if layer == 'mid':
                 self._draw_shade(key, transform, opacity)
-                soften_backdrop(1.6)
+                soften_backdrop(self.atmosphere, 1.6)
             elif layer == 'near':
                 airborne(self.region, key, room, transform, self.elapsed, opacity)
 
@@ -348,6 +348,17 @@ class LayeredEnvironment:
         return left, base, left + width, base + width*image.h/image.w
 
     def _draw_bay(self, key, transform, opacity, layer):
+        visible = tuple(self._bay_parts(key, transform, layer))
+        if not visible:
+            return
+
+        def draw():
+            for component, bounds, color in visible:
+                self._draw_component(component, bounds, transform, opacity, color)
+
+        atmospheric_pass(self.atmosphere, draw, .44 if layer == 'mid' else .19)
+
+    def _bay_parts(self, key, transform, layer):
         bay = self.compositions[key]
         l, b, r, t = self.rooms[key]
         origin = (0 if self.region == 'training' else (l+r)/2, (b+t)/2)
@@ -355,12 +366,12 @@ class LayeredEnvironment:
         if layer == 'mid':
             # 같은 깊이의 부품과 실장대는 함께 움직인다. 큰 주 부품 뒤로 작은 반복을 남긴다.
             width = right-left
-            self._draw_assembly(bay.section, left, base+(t-b)*.25, width,
-                                origin, layer, transform, opacity, (183,199,217))
+            yield from self._assembly_parts(bay.section, left, base+(t-b)*.25, width,
+                                            origin, layer, transform, (183,199,217))
             for u, scale in ((.12,.48), (.83,.60)):
-                self._draw_assembly(bay.adjacent, l+(r-l)*u-width*scale/2,
-                                    base+(t-b)*.06, width*scale,
-                                    origin, layer, transform, opacity, (148,171,198))
+                yield from self._assembly_parts(bay.adjacent, l+(r-l)*u-width*scale/2,
+                                                base+(t-b)*.06, width*scale,
+                                                origin, layer, transform, (148,171,198))
         else:
             # 가까운 조립군은 한쪽으로 치우쳐 배우 뒤 중앙 여백을 보존한다.
             cap_bank = bay.adjacent in ('filter-bank', 'bulk-cap')
@@ -376,8 +387,8 @@ class LayeredEnvironment:
             if tops:
                 base = min(tops, key=lambda y: abs(y-base))-12
             base = max(base, b+min(230, (t-b)*.30))
-            self._draw_assembly(bay.adjacent, x, base,
-                                width, origin, layer, transform, opacity, (176,190,208))
+            yield from self._assembly_parts(bay.adjacent, x, base, width,
+                                            origin, layer, transform, (176,190,208))
 
     def _draw_distant_parts(self, key, transform, opacity):
         l,b,r,t = self.rooms[key]
@@ -397,7 +408,7 @@ class LayeredEnvironment:
             if intersects(bounds, transform.bounds):
                 self._draw_component(kinds[i%3], bounds, transform, opacity*.36, (167,191,217))
 
-    def _draw_assembly(self, name, left, base, width, origin, layer, transform, opacity, color):
+    def _assembly_parts(self, name, left, base, width, origin, layer, transform, color):
         seat = self.image('board-seat')
         seat_width = width*1.10
         seat_height = seat_width*seat.h/seat.w
@@ -405,7 +416,7 @@ class LayeredEnvironment:
                   left+width*1.05, base+seat_height*.14)
         bounds = parallax_bounds(bounds, transform.center, origin, layer)
         if intersects(bounds, transform.bounds):
-            self._draw_component('board-seat', bounds, transform, opacity, color)
+            yield 'board-seat', bounds, color
         for component, offset, scale in assembly(name):
             image = self.image(component)
             w = width*scale
@@ -413,7 +424,7 @@ class LayeredEnvironment:
             bounds = (x, base, x+w, base+w*image.h/image.w)
             bounds = parallax_bounds(bounds, transform.center, origin, layer)
             if intersects(bounds, transform.bounds):
-                self._draw_component(component, bounds, transform, opacity, color)
+                yield component, bounds, color
 
     def _draw_backing(self, key, transform, opacity):
         """지형의 뒤에 붙은 후판이 가까운 배경으로 이어진다. 충돌면 앞에는 나오지 않는다."""

@@ -163,7 +163,11 @@ class Enemy(GameObject):
             self.facing = 1 if gap > 0 else -1
         time_to_windup = max(0.0, (abs(gap) - WINDUP_RANGE) / APPROACH_SPEED)
         step = min(dt, time_to_windup)
-        return step, self.facing * APPROACH_SPEED * step, step == time_to_windup
+        distance = self.facing * APPROACH_SPEED * step
+        if step == time_to_windup and distance:
+            if abs(gap - self.horizontal_distance(distance)) > WINDUP_RANGE + 1e-9:
+                return dt, self.facing * APPROACH_SPEED * dt, False
+        return step, distance, step == time_to_windup
 
     def _wait_for_target(self, dt):
         self.state, self.state_remaining = 'idle', self.TIMINGS['idle']

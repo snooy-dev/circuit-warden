@@ -9,6 +9,7 @@ import pico2d.pico2d as pico
 from game.scene import CharacterScene, DEFAULT_SIZE
 from game.mode import GameplayMode
 from game.effects import SpriteEffect
+from game.environment_atmosphere import AtmosphereTarget, atmospheric_pass
 from game.character import GROUND_Y, SPEED, WARDEN_ART
 from game.training_map import LOW_WALL, PLATFORMS, WALLS, WORLD_BOUNDS
 from game_framework import GameObject
@@ -85,6 +86,24 @@ class CharacterSceneTests(unittest.TestCase):
                 self.assertEqual(scene.level.objects, ())
                 self.assertIsNone(scene.engine)
                 previous = image
+
+    def test_software_atmosphere_preserves_mask_and_reuses_its_target(self):
+        buffer = AtmosphereTarget()
+        self.addCleanup(buffer.close)
+        def draw():
+            pico.SDL_SetRenderDrawColor(self.renderer, 140, 100, 60, 255)
+            pico.SDL_RenderDrawPoint(self.renderer, 2, 2)
+
+        pico.SDL_SetRenderDrawColor(self.renderer, 3, 5, 7, 255)
+        pico.SDL_RenderClear(self.renderer)
+        with patch.object(pico, 'SDL_CreateTexture', wraps=pico.SDL_CreateTexture) as create:
+            for _ in range(2):
+                atmospheric_pass(buffer, draw, .5, color=(60, 80, 100))
+            self.assertEqual(create.call_count, 1)
+        pixels = (ctypes.c_ubyte * 8)()
+        self.assertEqual(pico.SDL_RenderReadPixels(self.renderer, pico.SDL_Rect(2, 2, 2, 1),
+                                                 pico.SDL_PIXELFORMAT_RGBA32, pixels, 8), 0)
+        self.assertEqual(list(pixels), [100, 90, 80, 255, 3, 5, 7, 255])
 
     def test_movement_effects_start_at_release_and_stay_at_contact(self):
         scene = CharacterScene()

@@ -43,6 +43,10 @@ class TrainingMap(GameObject):
     def render_items(self):
         return self.art
 
+    def on_destroy(self):
+        if self.art:
+            self.scenery.atmosphere.close()
+
     def update(self, dt):
         if self.art:
             self.scenery.update(dt)

@@ -89,6 +89,13 @@ class GameplayLevel(Level):
         self.power_entry_effect = None
         self.world_bounds = WORLD_BOUNDS
         self.environment_sites = ENVIRONMENT_SITES
+        self.standby_buffer_cell = False
+
+    @property
+    def charge_range(self):
+        layout = getattr(self, 'layout', None)
+        upgraded = layout.buffer_cell if layout is not None else self.standby_buffer_cell
+        return 420 if upgraded else ACTIVATION_DISTANCE
 
     def on_open(self):
         if self.power_supply:
@@ -204,7 +211,7 @@ class GameplayLevel(Level):
             return
         x, y = self.mode.activation_origin
         distance = hypot(position[0] - x, position[1] - y)
-        if (CLICK_RADIUS <= distance <= ACTIVATION_DISTANCE
+        if (CLICK_RADIUS <= distance <= self.charge_range
                 and self.player.can_teleport(position) and self._clear_of_charges(position)):
             self.skill_charge = self.spawn(Charge(self.charge_art, position))
             self.charges.append(self.skill_charge)
@@ -262,15 +269,8 @@ class GameplayLevel(Level):
         for enemy in self.enemies:
             if enemy.level is self:
                 self._resolve_sword(enemy, downstrike_hits)
-        struck = None
-        if downstrike_hits:
-            _, struck, attack_id, point, feet_y = min(downstrike_hits, key=lambda hit: hit[0])
-            struck.last_hit_attack = attack_id
-            struck.take_hit()
-            self.player.rebound_from_downstrike(feet_y)
-            self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, 1, 1, draw_order=1, angle=90))
-            self._sword_stop_remaining = SWORD_HIT_STOP
-        self._resolve_enemy_contact(dt, player_position, protected_until, struck)
+        strike = min(downstrike_hits, key=lambda hit: hit[0], default=None)
+        self._resolve_enemy_contact(dt, player_position, protected_until, strike)
         if self.power_supply:
             if self.boss.hp == 0 and not self.layout.boss_defeated:
                 self.layout.defeat_boss()
@@ -331,56 +331,70 @@ class GameplayLevel(Level):
                 self._sword_stop_remaining = SWORD_HIT_STOP
                 return
 
-    def _resolve_enemy_contact(self, dt, player_position, protected_until, struck=None):
+    def _resolve_enemy_contact(self, dt, player_position, protected_until, strike=None):
         if dt == 0:
             return
         x0, y0 = player_position
         # shortcut: 한 갱신의 워든 궤적은 선형 근사, 프레임 내 세부 궤적이 필요해지면 행동별 경로를 전달한다.
         vx, vy = (self.player.x - x0) / dt, (self.player.y - y0) / dt
         player_box = self.player.body.bounds_at(player_position)
-        first = damage = None
+        # 칼이 먼저 맞으면 반동 전 궤적은 그 시각에 끝난다.
+        until = strike[0] if strike else float('inf')
+        contacts = []
         for enemy in self.enemies:
-            if enemy.level is self:
-                body_hit, attack_hit = self._enemy_impacts(enemy, player_position, player_box,
-                                                         (vx, vy), protected_until, ignore_body=enemy is struck)
-                if body_hit is not None and (first is None or body_hit[0] < first[0][0]):
-                    first = body_hit, enemy
-                if attack_hit is not None and (damage is None or attack_hit[0] < damage[0][0]):
-                    damage = attack_hit, enemy
+            if enemy.level is not self:
+                continue
+            for hit, charge_id in self._enemy_impacts(enemy, player_position, player_box, (vx, vy)):
+                if hit is not None and hit[0] < until:
+                    contacts.append((hit, enemy, charge_id))
+        # 같은 순간 몸통과 공격이 함께 닿으면 기존 피격 우선순위를 적용한다.
+        contacts.sort(key=lambda entry: (entry[0][0], entry[2] is None))
+        downstrike = strike is not None or self.player.state == 'downstrike'
+        first = damage = None
+        for hit, enemy, charge_id in contacts:
+            if charge_id is None:
+                if downstrike and hit[3] == 0:
+                    first = hit, enemy
+                    break
+                if strike is None and first is None:
+                    first = hit, enemy
+            else:
+                if charge_id == enemy.last_contact_charge:
+                    continue
+                enemy.last_contact_charge = charge_id
+                if hit[0] + TIME_EPSILON < protected_until:
+                    continue
+                damage = damage or (hit, enemy)
+                if downstrike:
+                    break
         impact = damage or first
         if impact is not None:
             (contact, x, y, side, attack_point), enemy = impact
             self._push_player(enemy, x, y, side, dt - contact, damage is not None, attack_point)
+        elif strike:
+            _, struck, attack_id, point, feet_y = strike
+            struck.last_hit_attack = attack_id
+            struck.take_hit()
+            self.player.rebound_from_downstrike(feet_y)
+            self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, 1, 1, draw_order=1, angle=90))
+            self._sword_stop_remaining = SWORD_HIT_STOP
 
-    def _enemy_impacts(self, enemy, player_position, player_box, velocity, protected_until, *, ignore_body=False):
-        first_impact = None
+    def _enemy_impacts(self, enemy, player_position, player_box, velocity):
         for motion in enemy.motion:
             charge_id = motion[3]
-            impact = (None if ignore_body else
-                      self._enemy_impact(enemy, enemy.body, motion, player_position, player_box, velocity))
-            if first_impact is None:
-                first_impact = impact
-            if charge_id is None or charge_id == enemy.last_contact_charge:
+            impact = self._enemy_impact(enemy, enemy.body, motion, player_position, player_box, velocity)
+            yield impact, None
+            if charge_id is None:
                 continue
             if enemy.attack_body is not enemy.body:
                 impact = self._enemy_impact(enemy, enemy.attack_body, motion,
                                             player_position, player_box, velocity)
-            if impact is None:
-                continue
-            enemy.last_contact_charge = charge_id
-            if impact[0] + TIME_EPSILON >= protected_until:
-                return first_impact, impact
+            yield impact, charge_id
         for collider, motion in enemy.extra_attacks:
             charge_id = motion[3]
-            if charge_id == enemy.last_contact_charge:
-                continue
             impact = self._enemy_impact(enemy, collider, motion, player_position, player_box,
                                         velocity, separate=True)
-            if impact is not None:
-                enemy.last_contact_charge = charge_id
-                if impact[0] + TIME_EPSILON >= protected_until:
-                    return first_impact, impact
-        return first_impact, None
+            yield impact, charge_id
 
     @staticmethod
     def _enemy_impact(enemy, collider, motion, player_position, player_box, velocity, *, separate=False):
@@ -650,6 +664,7 @@ class CharacterScene(LevelScene):
             mouth = next(m for m in power_mouths(layout) if m.destination == self.service_entry)
         else:
             mouth = standby_mouth()
+            self.level.standby_buffer_cell = self.service_run.buffer
         mouth.land(self.character)
         self.level.passage.arrival = 1.
         self.arrival_guard = mouth

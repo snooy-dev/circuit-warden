@@ -61,6 +61,10 @@ class RegionMap(GameObject):
     def update(self, dt):
         self.scenery.update(dt)
 
+    def on_destroy(self):
+        for scenery in self.environments.values():
+            scenery.atmosphere.close()
+
     def room_at(self, position, from_room=None):
         x, y = position
         width, height = self.room.size

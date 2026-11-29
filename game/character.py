@@ -326,6 +326,8 @@ class Character(GameObject):
         if self.state == 'dash':
             self._cancel_dash()
             self._machine.end_dash()
+        elif self.state == 'downstrike':
+            self._machine.end_downstrike()
         if self.state in ('idle', 'run'):
             self._machine.jump()
         self.pushback_direction, self.pushback_speed = direction, speed
@@ -741,6 +743,7 @@ class Character(GameObject):
         elif self.state in ('idle', 'run'):
             self._machine.jump()
         self.air_dash_used = False
+        self.induction_spent = False
         self.pushback_remaining = self.air_recoil_velocity = 0.0
         self._start_rebound(downstrike.BOUNCE_SPEED)
         self._show_jump()

@@ -126,6 +126,9 @@ class PowerSupplyMap(GameObject):
         self._last_room = self.room_at(self.level.player.center, self._last_room) or self._last_room
         return self._last_room
 
+    def on_destroy(self):
+        self.scenery.atmosphere.close()
+
     def _passage_bounds(self, x, y, axis, first, second):
         solids = self.teleport_barriers
         if axis == 'v':
