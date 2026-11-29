@@ -1,7 +1,5 @@
 """PSU 2차 출력 여과부와 방열·배기부를 잇는 보행 장면."""
 
-from math import expm1
-
 import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
@@ -13,8 +11,8 @@ from .charge import ChargeArt
 from .effects import SpriteEffect
 from .layered_environment import LayeredEnvironment
 from .region_rooms import REGIONS
-from .room_camera import wall_bounds, follow_walls
-from .scene import ASSETS, CAMERA_FOLLOW_SECONDS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
+from .room_camera import CameraRig, CameraZone, clamp_camera
+from .scene import ASSETS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
 from .service_passage import PassageArt, ServiceRun, region_mouths
 from .teleport_link import LinkArt, TeleportLink
 
@@ -228,7 +226,8 @@ class RegionScene(CharacterScene):
         self.level.mode.cursor_to_world = self.cursor_to_world
         self.opening = self._pixel_target = self._pixel_size = None
         self.active_room = None
-        self._entry_camera_y = None
+        self.camera_rig = CameraRig()
+        self._entry_offset = None
         self.map_open = False
         self.service_run = run or ServiceRun()
         self.service_entry = 'power-output' if run is not None else None
@@ -241,12 +240,6 @@ class RegionScene(CharacterScene):
     def _set_title(self):
         area = b'Secondary Output Filter' if region_of(self.level.layout.room_id) == 'storage' else b'Heatsink and Exhaust'
         pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | R: restart')
-
-    def enter(self, engine):
-        super().enter(engine)
-        self._follow_camera(0, self.character.x)
-        self._restore_passage_camera()
-        self.character.view_bounds = self.transform.bounds
 
     def _restore_service_entry(self):
         self.level.enter_room('S01', self.service_entry)
@@ -267,10 +260,11 @@ class RegionScene(CharacterScene):
     def _use_passage(self, destination=None, *, interact=True):
         if self.leaving:
             return
-        room, feet, camera_y = self.level.layout.room_id, self.character.y, self.camera_center[1]
+        room = self.level.layout.room_id
+        x, feet = self.character.x, self.character.y
         result = self.level.use_exit(destination, interact=interact)
         if self.level.layout.room_id != room:
-            self._entry_camera_y = camera_y+self.character.y-feet
+            self._entry_offset = self.character.x-x, self.character.y-feet
         if result == 'power-output':
             self.service_run.opened = set(self.level.layout.opened)
             self.service_run.completed = self.level.layout.completed
@@ -295,26 +289,22 @@ class RegionScene(CharacterScene):
                 break
 
     def _follow_camera(self, dt, previous_x):
-        transform = self.transform
-        if not transform.valid:
+        if not self.transform.valid:
             return
-        layout = self.level.layout
-        player = self.character
-        width, height = layout.room.size
-        view_width, view_height = transform.viewport[2:]
-        half_size = (self.view_height * view_width / view_height / 2, self.view_height / 2)
-        bounds = wall_bounds([(0, 0, width, height)], player.center,
-                             [mouth.view(player) for mouth in layout.mouths])
-        cut = layout.room_id != self.active_room
-        target = list(player.center)
-        if cut:
-            self.active_room = layout.room_id
-            if self._entry_camera_y is not None:
-                target[1] = self._entry_camera_y
-            self._entry_camera_y = None
+        layout, player = self.level.layout, self.character
+        if layout.room_id != self.active_room:
+            if self.active_room is not None and self._entry_offset is not None:
+                # 서로 다른 방의 로컬 원점 사이에서 양쪽 발 위치의 차이만큼 화면을 옮긴다.
+                dx, dy = self._entry_offset
+                x, y = self.camera_center
+                self.camera_center = clamp_camera((x+dx, y+dy), self.level.world_bounds, self._camera_half_size())
+            else:
+                self.active_room = None
+            previous_x = player.x
+            self._entry_offset = None
             self._set_title()
-        self.camera_center = follow_walls(self.camera_center, target, bounds, half_size,
-                                          -expm1(-dt / CAMERA_FOLLOW_SECONDS), snap=cut)
+        self._track_camera(dt, previous_x, layout.room_id, (CameraZone(self.level.world_bounds),),
+                           (mouth.view(player) for mouth in layout.mouths), player.center[1])
 
     def draw(self):
         super().draw()

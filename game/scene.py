@@ -3,7 +3,7 @@
 import argparse
 import json
 from ctypes import byref, c_float, c_int
-from math import expm1, hypot
+from math import hypot
 from pathlib import Path
 from random import choice
 
@@ -21,7 +21,7 @@ from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
 from .power_supply_map import PowerSupplyMap
 from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
-from .room_camera import EXIT_REVEAL, wall_bounds, follow_walls, clamp_camera
+from .room_camera import CameraRig, CameraZone, clamp_camera
 from .story_intro import PowerOpening
 from .teleport_link import DURATION, LinkArt, TeleportLink
 from .title import MENU_FONT, TitleScene
@@ -40,7 +40,6 @@ POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.S
 CAST_COOLDOWN = .8
 ENVIRONMENT_RECHARGE = 2.5
 TOP_EXIT_MARGIN = 24
-CAMERA_FOLLOW_SECONDS = .22
 SWORD_HIT_STOP = .045
 ENVIRONMENT_SITES = (
     ((-328, -84), (-320, -64), (-312, -92)),
@@ -511,6 +510,7 @@ class CharacterScene(LevelScene):
         self.level.mode.event_to_world = self.event_to_world
         self.level.mode.cursor_to_world = self.cursor_to_world
         self.active_room = None
+        self.camera_rig = CameraRig()
         self._pixel_target = None
         self._pixel_size = None
         self._story_intro = story_intro
@@ -632,16 +632,12 @@ class CharacterScene(LevelScene):
         super().enter(engine)
         if self.service_entry:
             self._restore_service_entry()
-        if self.level.power_supply:
-            self.camera_center = (self.character.x, self.level.layout.start_camera_y)
-            self._follow_camera(0, self.character.x)
-            if self._story_intro:
-                self.opening = PowerOpening(self.level, DEFAULT_SIZE)
-        elif self.service_entry:
-            self._follow_camera(0, self.character.x)
+        self._follow_camera(0, self.character.x)
+        if self.level.power_supply and self._story_intro:
+            self.opening = PowerOpening(self.level, DEFAULT_SIZE)
+        self._restore_passage_camera()
         self.character.view_bounds = self.transform.bounds
         self._set_title()
-        self._restore_passage_camera()
 
     def _remember_passage_camera(self):
         transform = self.transform
@@ -655,20 +651,8 @@ class CharacterScene(LevelScene):
     def _restore_passage_camera(self):
         fraction = self.service_run.screen_feet_y
         if self.service_entry and fraction is not None and self.transform.valid:
-            self.camera_center = (self.camera_center[0],
-                                  self.character.y+(fraction-.5)*self.view_height)
-            layout = getattr(self.level, 'layout', None)
-            if hasattr(layout, 'room_id'):
-                width, height = layout.room.size
-                parts, exits = [(0, 0, width, height)], [m.view(self.character) for m in layout.mouths]
-            else:
-                parts = layout.footprints[self.active_room] if self.level.power_supply else [self.level.world_bounds]
-                exits = list(layout.exit_views[self.active_room]) if self.level.power_supply else []
-                exits.extend(m.view(self.character) for m in self.level.service_mouths())
-            _, _, width, height = self.transform.viewport
-            self.camera_center = clamp_camera(self.camera_center, wall_bounds(parts, self.character.center, exits),
-                                              (self.view_height*width/height/2, self.view_height/2))
-            self.character.view_bounds = self.transform.bounds
+            center = (self.camera_center[0], self.character.y+(fraction-.5)*self.view_height)
+            self.camera_center = clamp_camera(center, self.camera_rig.zone.bounds, self._camera_half_size())
 
     def _restore_service_entry(self):
         if self.level.power_supply:
@@ -693,7 +677,6 @@ class CharacterScene(LevelScene):
         self.level.passage.arrival = 1.
         self.arrival_guard = mouth
         self.service_run.restore_player(self.character)
-        self.camera_center = self.character.center if self.level.power_supply else (self.character.x, 0)
 
     def _set_title(self):
         name = b'Circuit Warden'
@@ -731,6 +714,7 @@ class CharacterScene(LevelScene):
                                                                        pico.SDL_WINDOWEVENT_MINIMIZED):
                 self.map_open = False
         previous_player = self.character
+        previous_position = previous_player.center
         previous_player.view_bounds = self.transform.bounds
         if self.level.power_entry_effect is not None and (
                 event.type == pico.SDL_KEYDOWN and event.key in POWER_ENTRY_KEYS
@@ -738,6 +722,10 @@ class CharacterScene(LevelScene):
                 and event.button in (pico.SDL_BUTTON_LEFT, pico.SDL_BUTTON_RIGHT)):
             self.level.finish_power_entry()
         super().handle_event(event)
+        if (self.level.power_supply and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w
+                and self.character.center != previous_position):
+            # 권선 접점은 먼 목적지로 즉시 이동한다. 통로 보행에는 이 초기화를 적용하지 않는다.
+            self.active_room = None
         if self.character is not previous_player:
             self.service_entry = None
             if self.level.power_supply:
@@ -748,8 +736,6 @@ class CharacterScene(LevelScene):
             self.leaving = False
             self.map_open = False
             self.active_room = None
-            y = self.level.layout.start_camera_y if self.level.power_supply else 0
-            self.camera_center = (self.character.x, y)
             self._set_title()
         self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
@@ -817,52 +803,40 @@ class CharacterScene(LevelScene):
         self.leaving = True
         self.engine.change_scene(scene)
 
+    def _camera_half_size(self):
+        _, _, width, height = self.transform.viewport
+        return self.view_height*width/height/2, self.view_height/2
+
+    def _track_camera(self, dt, previous_x, room, zones, exits, focus_y):
+        player = self.character
+        reset = self.active_room is None
+        self.active_room = room
+        frame = self.camera_rig.frame(room, zones, player.center, exits, reset=reset, grounded=player.grounded)
+        dx = player.x-previous_x
+        lead_x = max(-54., min(54., dx/dt*.085)) if dt else 0.
+        falling = player.velocity_y < -300 and room != 'standby'
+        if falling:
+            focus_y += max(-80., player.velocity_y*.08)
+        self.camera_center = self.camera_rig.follow(
+            self.camera_center, (player.x+lead_x, focus_y), frame, self.level.world_bounds,
+            self._camera_half_size(), dt, reset=reset, falling=falling, focus=player.center)
+
     def _follow_camera(self, dt, previous_x):
-        transform = self.transform
-        if not transform.valid:
+        if not self.transform.valid:
             return
         player = self.character
-        cut = False
-        initial = self.active_room is None
-        old_camera = self.camera_center
-        crossed = None
+        mouths = [mouth.view(player) for mouth in self.level.service_mouths()]
         if self.level.power_supply:
             layout = self.level.layout
             room = layout._visible_room()
-            cut = room != self.active_room
-            if cut and not initial:
-                crossed = next((gate for gate in layout.exit_views[self.active_room]
-                                if gate.destination == room
-                                and gate.low <= player.center[1-gate.axis] <= gate.high
-                                and 0 < (player.center[gate.axis]-gate.edge)*gate.side <= EXIT_REVEAL), None)
-                if crossed:
-                    back = next(gate for gate in layout.exit_views[room] if gate.destination == self.active_room)
-                    shift = back.edge-crossed.edge
-                    if crossed.axis == 0:
-                        player.x += shift
-                    else:
-                        player.y += shift
-            self.active_room = room
             layout.visited.add(room)
-        width, height = transform.viewport[2:]
-        half_size = (self.view_height * width / height / 2, self.view_height/2)
-        exits = list(layout.exit_views[room]) if self.level.power_supply else []
-        exits.extend(mouth.view(player) for mouth in self.level.service_mouths())
-        parts = layout.footprints[room] if self.level.power_supply else [self.level.world_bounds]
-        bounds = wall_bounds(parts, player.center, exits)
-        target = list(player.center)
-        if self.level.power_supply:
+            focus_y = player.center[1]
             if room == layout.start_room:
-                intake_y = layout.player_start[1]
-                target[1] = max(layout.start_camera_y, player.y) + min(0, player.y-intake_y)
-            if crossed:
-                target[1-crossed.axis] = old_camera[1-crossed.axis]
+                focus_y = max(layout.start_camera_y, player.y) + min(0, player.y-layout.player_start[1])
+            self._track_camera(dt, previous_x, room, layout.camera_zones[room],
+                               (*layout.exit_views[room], *mouths), focus_y)
         else:
-            self.active_room = 'standby'
-            target[1] = 0
-        self.camera_center = follow_walls(old_camera, target, bounds, half_size,
-                                          -expm1(-dt / CAMERA_FOLLOW_SECONDS),
-                                          snap=cut or initial or bool(self.service_entry and dt == 0))
+            self._track_camera(dt, previous_x, 'standby', (CameraZone(self.level.world_bounds),), mouths, 0)
 
 
 def main():

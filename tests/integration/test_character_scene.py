@@ -221,7 +221,7 @@ class CharacterSceneTests(unittest.TestCase):
         scene.update(.1)
         self.assertEqual(scene.character.x, 200)
 
-    def test_camera_lags_motion_freezes_at_walls_and_resets_with_player(self):
+    def test_camera_lags_motion_settles_at_walls_and_resets_with_player(self):
         for side, symbol, wall in ((-1, pico.SDLK_a, WALLS[0]), (1, pico.SDLK_d, WALLS[1])):
             with self.subTest(side=side):
                 scene = CharacterScene()
@@ -241,10 +241,10 @@ class CharacterSceneTests(unittest.TestCase):
                     scene.update(.15)
                     body_edge = actor.hurt_box[2] if side > 0 else actor.hurt_box[0]
                     self.assertAlmostEqual(body_edge, wall_edge)
-                    stopped_center = scene.camera_center
-                    for _ in range(8):
-                        scene.update(.05)
-                    self.assertEqual(scene.camera_center, stopped_center)
+                    for _ in range(45):
+                        scene.update(.1)
+                    self.assertEqual(scene.camera_center, scene.camera_rig.target)
+                    self.assertEqual(scene.camera_rig.velocity, (0, 0))
                     self.assertGreaterEqual(scene.transform.bounds[0], WORLD_BOUNDS[0])
                     self.assertLessEqual(scene.transform.bounds[2], WORLD_BOUNDS[2])
 
@@ -289,7 +289,7 @@ class CharacterSceneTests(unittest.TestCase):
         self.assertAlmostEqual(actor.y, GROUND_Y)
         self.assertTrue(actor.grounded)
 
-    def test_camera_freezes_at_low_wall_inside_world_bounds(self):
+    def test_camera_settles_when_an_interior_wall_stops_the_player(self):
         scene = CharacterScene()
         scene.enter(self.app)
         self.addCleanup(scene.exit)
@@ -303,8 +303,10 @@ class CharacterSceneTests(unittest.TestCase):
             scene.update(.1)
         self.assertAlmostEqual(actor.hurt_box[2], LOW_WALL[0])
         stopped_center = scene.camera_center
-        self.assertLess(stopped_center[0], actor.x)
-        self.assertLess(scene.transform.bounds[2], WORLD_BOUNDS[2])
+        self.assertEqual(stopped_center, scene.camera_rig.target)
+        self.assertEqual(scene.camera_rig.velocity, (0, 0))
+        self.assertLess(scene.transform.bounds[0], actor.x)
+        self.assertLess(actor.x, scene.transform.bounds[2])
         scene.update(.5)
         self.assertEqual(scene.camera_center, stopped_center)
 

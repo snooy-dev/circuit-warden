@@ -11,7 +11,7 @@ from game_framework.collision import blocking_contact, overlaps
 from .character import BODY_HEIGHT, Character
 from .environment_atmosphere import atmospheric_pass
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
-from .room_camera import EXIT_REVEAL, ExitView
+from .room_camera import EXIT_REVEAL, CameraZone, ExitView
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -30,6 +30,10 @@ class PowerSupplyMap(GameObject):
         self.half_width, self.half_height = world['width'] / 2, world['height'] / 2
         self.bounds = self._rect(0, 0, world['width'], world['height'])
         self.rooms = {room['id']: self._rect(*room['rect']) for room in data['camera']['rooms']}
+        zones = json.loads(MAP_FILE.with_name('camera-zones.json').read_text(encoding='utf-8'))
+        self.camera_zones = {
+            room['id']: tuple(CameraZone(self._rect(*rect)) for rect in zones.get(room['id'], [room['rect']]))
+            for room in data['camera']['rooms']}
         self.footprints = {room['id']: [self._rect(*r) for r in room['footprint']]
                            for room in data['camera']['rooms']}
         self.rims = {room['id']: [self._rect(*r) for r in room['rim']]
@@ -69,6 +73,8 @@ class PowerSupplyMap(GameObject):
         terrain_by_room = {key: list(rects) for key, rects in original.items()}
         self.scenery = LayeredEnvironment(images, 'power', self.rooms,
                                          lambda: terrain_by_room[self._visible_room()], self._visible_room)
+        self.scenery.room_panels = self._camera_panels
+        self.scenery.terrain_by_room = terrain_by_room
         ceilings = {
             key: {rect for rect in rims if rect[2]-rect[0] > rect[3]-rect[1]
                   and any(l < (rect[0]+rect[2])/2 < r and b < rect[1]-1 < t
@@ -81,6 +87,7 @@ class PowerSupplyMap(GameObject):
         self.scenery.doors = {key: [] for key in self.rooms}
         self.passage_bounds = {}
         self.exit_views = {key: [] for key in self.rooms}
+        self._panel_view = None
         for first, second, _, map_x, map_y, axis in self.passages:
             x, y = self._point(map_x, map_y)
             doorway = self._passage_bounds(x, y, axis, first, second)
@@ -119,9 +126,11 @@ class PowerSupplyMap(GameObject):
         self.rotor_speed = rotor['degrees_per_second']
         self.rotor_angle = 0.0
         self.items = list(self.scenery.items)
-        self.items.append(RenderItem(self._draw_intake_fan, -8))
+        self.items.append(RenderItem(partial(self.scenery.draw_panels, self._draw_intake_fan,
+                                            only=self.start_room), -8))
         self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet-terminals.png')._borrow()
-        self.items.append(RenderItem(self._draw_power_inlet, -3))
+        self.items.append(RenderItem(partial(self.scenery.draw_panels, self._draw_power_inlet,
+                                            only=self.start_room), -3))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
@@ -138,6 +147,42 @@ class PowerSupplyMap(GameObject):
     def _visible_room(self):
         self._last_room = self.room_at(self.level.player.center, self._last_room) or self._last_room
         return self._last_room
+
+    def _camera_panels(self, view):
+        room = self._visible_room()
+        if self._panel_view == (room, view):
+            return self._panels
+
+        def visible(gate, bounds):
+            axis, across = gate.axis, 1-gate.axis
+            return (bounds[axis] < gate.wall_edge < bounds[axis+2]
+                    and gate.low < bounds[across+2] and gate.high > bounds[across])
+
+        # 세 방이 한 화면에 걸리는 모서리도 어느 쪽에서 진입하든 같은 면으로 나눈다.
+        connected = {room}
+        pending = [room]
+        while pending:
+            for gate in self.exit_views[pending.pop()]:
+                if gate.destination not in connected and visible(gate, view):
+                    pending.append(gate.destination)
+                    connected.add(gate.destination)
+        panels = []
+
+        def split(key, bounds, visited):
+            for gate in self.exit_views[key]:
+                if gate.destination in visited or not visible(gate, bounds):
+                    continue
+                axis, plane = gate.axis, gate.wall_edge
+                local, neighbor = list(bounds), list(bounds)
+                local[axis+2 if gate.side > 0 else axis] = plane
+                neighbor[axis if gate.side > 0 else axis+2] = plane
+                split(gate.destination, tuple(neighbor), visited | {key})
+                bounds = tuple(local)
+            panels.append((key, bounds))
+
+        split(min(connected), view, set())
+        self._panel_view, self._panels = (room, view), panels
+        return panels
 
     def on_destroy(self):
         self.scenery.atmosphere.close()
@@ -297,8 +342,8 @@ class PowerSupplyMap(GameObject):
         self.reached_output = hypot(x - self.output[0], y - self.output[1]) <= self.output_reach
         return self.reached_output
 
-    def _draw_intake_fan(self, transform, opacity):
-        if self._visible_room() != self.start_room or 'mid' not in self.scenery.visible_layers:
+    def _draw_intake_fan(self, key, transform, opacity):
+        if 'mid' not in self.scenery.visible_layers:
             return
         l, b, r, t = self.rooms[self.start_room]
         origin = ((l + r) / 2, (b + t) / 2)
@@ -322,9 +367,7 @@ class PowerSupplyMap(GameObject):
 
         atmospheric_pass(self.scenery.atmosphere, draw, .38)
 
-    def _draw_power_inlet(self, transform, opacity):
-        if self._visible_room() != self.start_room:
-            return
+    def _draw_power_inlet(self, key, transform, opacity):
         x, y = self.power_entry
         # 오른쪽 나사 단자의 중심을 스파크와 방전의 공통 원점에 맞춘다.
         # 상단 실장판은 천장 단면 뒤로 들어가고 플레이 동선은 건드리지 않는다.
@@ -335,12 +378,13 @@ class PowerSupplyMap(GameObject):
                   x + width * (1-u), y + height * v)
         draw_image(self.power_inlet, transform, bounds, opacity)
 
-    def _visible_device(self, bounds):
+    def _visible_device(self, bounds, transform):
         return 'terrain' in self.scenery.visible_layers and any(
-            intersects(bounds, part) for part in self.footprints[self._visible_room()])
+            intersects(bounds, view) and any(intersects(bounds, part) for part in self.footprints[room])
+            for room, view in self._camera_panels(transform.bounds))
 
     def _draw_busbar(self, transform, opacity):
-        if not self._visible_device(self.busbar):
+        if not self._visible_device(self.busbar, transform):
             return
         self.scenery.draw_terrain(self.busbar, transform, opacity)
         if not self.power_restored:
@@ -349,7 +393,7 @@ class PowerSupplyMap(GameObject):
 
     def _draw_device(self, kind, bounds, transform, opacity):
         x, y, r, t = bounds
-        if not self._visible_device(bounds):
+        if not self._visible_device(bounds, transform):
             return
         closed = bounds in self.closed_shutters
         shutter = self.scenery.image('shutter')
@@ -365,7 +409,7 @@ class PowerSupplyMap(GameObject):
                   (244, 162, 75) if closed else (108, 227, 202), opacity)
 
     def _draw_station(self, key, prop, bounds, transform, opacity):
-        if not self._visible_device(bounds):
+        if not self._visible_device(bounds, transform):
             return
         if key == 'pickup' and self.induction or key == 'buffer' and self.buffer_cell:
             return
