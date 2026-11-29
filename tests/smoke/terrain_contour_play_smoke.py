@@ -75,11 +75,11 @@ class ContourPlay(Scene):
                     {0:((a,True),(jump,True)),42:((a,False),),45:((jump,False),)},100,147)
         self.replay('power-jump-land',CharacterScene(power_supply=True),(-6000,164),
                     {0:((a,True),(jump,True)),20:((a,False),),45:((jump,False),)},90,164)
-        self.replay('storage-edge-and-under',RegionScene('storage'),(835,374),
+        self.replay('storage-edge-and-step-stop',RegionScene('storage'),(835,395),
                     {0:((d,True),),55:((d,False),),95:((d,True),),140:((d,False),)},155,199,'S08')
-        self.replay('storage-continuous-rounded-shoulder',RegionScene('storage'),(835,374),
+        self.replay('storage-continuous-rounded-shoulder',RegionScene('storage'),(835,395),
                     {0:((d,True),),100:((d,False),)},115,329,'S08')
-        self.replay('storage-continuous-beyond-shoulder',RegionScene('storage'),(835,374),
+        self.replay('storage-continuous-beyond-shoulder',RegionScene('storage'),(835,395),
                     {0:((d,True),),145:((d,False),)},170,199,'S08')
         self.replay('cooling-under',RegionScene('cooling'),(960,105),
                     {0:((d,True),),90:((d,False),)},100,105,'C02')

@@ -9,6 +9,8 @@ from game_framework.collision import blocking_contact
 from .character import Character, load_clips
 from .charge import ChargeArt
 from .effects import SpriteEffect
+from .encounters import ENCOUNTERS, room_encounters
+from .enemy import ENEMY_TYPES, load_enemy_clips
 from .environment_edges import grounded_solids
 from .layered_environment import LayeredEnvironment
 from .region_rooms import REGIONS
@@ -40,6 +42,7 @@ class RegionMap(GameObject):
         self.room_id = room_id
         region = region_of(room_id)
         rooms = REGIONS[region]
+        self.rooms = {key: (0, 0, *room.size) for key, room in rooms.items()}
         self.room = rooms[room_id]
         if region not in self.environments:
             self.environments[region] = LayeredEnvironment(
@@ -67,7 +70,7 @@ class RegionMap(GameObject):
                 l, r = sorted((m.x+32*m.side, m.x+44*m.side))
                 shutters.append((l,m.feet,r,m.feet+126))
         self.closed_shutters = tuple(shutters)
-        self.colliders = tuple(Collider(rect, 'terrain', blocks={'player'})
+        self.colliders = tuple(Collider(rect, 'terrain', blocks={'player', 'enemy'})
                                for rect in (*self.physical_terrain, *shutters))
 
     def update(self, dt):
@@ -157,6 +160,7 @@ class RegionLevel(GameplayLevel):
         self.entry_induction = induction_jump
         self.entry_buffer = buffer_cell
         self.entry_hp = hp
+        self.enemy_health = {}
 
     def on_open(self):
         self.layout = self.spawn(RegionMap(self.images, self.entry_buffer))
@@ -164,6 +168,9 @@ class RegionLevel(GameplayLevel):
         self.charge_art = ChargeArt(self.images)
         self.link_art = LinkArt(self.images)
         self.combat_clips = load_combat_clips(self.images)
+        kinds = {entry['kind'] for room, entries in ENCOUNTERS.items()
+                 if room in REGIONS['storage'] or room in REGIONS['cooling'] for entry in entries}
+        self._enemy_clips = {kind: load_enemy_clips(self.images, kind) for kind in kinds}
         self.enter_room(self.start_room)
         self.passage = self.spawn(PassageArt(lambda: self.layout.mouths, self.images,
                                   material=lambda: self.layout.scenery.image('section-roof')))
@@ -174,6 +181,10 @@ class RegionLevel(GameplayLevel):
         self.player.induction_jump = self.entry_induction
 
     def enter_room(self, room_id, previous=None):
+        self.save_enemies()
+        for enemy in self.enemies:
+            enemy.destroy()
+        self.enemies.clear()
         for obj in self.objects:
             if isinstance(obj, (SpriteEffect, TeleportLink)):
                 obj.destroy()
@@ -196,6 +207,23 @@ class RegionLevel(GameplayLevel):
             self.arrival = None
         self.environment_sites = tuple(((x - 12, y), (x + 12, y + 8)) for x, y in room.charges)
         self._reset_environment()
+        self.spawn_room_enemies()
+
+    def save_enemies(self):
+        if self.layout.room_id is not None and self.enemies:
+            self.enemy_health[self.layout.room_id] = tuple(enemy.hp for enemy in self.enemies)
+
+    def spawn_room_enemies(self):
+        room = self.layout.room_id
+        health = self.enemy_health.get(room, ())
+        for index, entry in enumerate(room_encounters(room)):
+            enemy = self.spawn(ENEMY_TYPES[entry['kind']](self._enemy_clips[entry['kind']],
+                               position=tuple(entry['position']), x_limits=tuple(entry['x_limits']), room=room))
+            self.enemies.append(enemy)
+            if index < len(health):
+                enemy.hp = health[index]
+                if enemy.hp == 0:
+                    enemy.destroy()
 
     def use_exit(self, dest=None, *, interact=True):
         layout = self.layout
@@ -227,6 +255,13 @@ class RegionLevel(GameplayLevel):
         self.layout.completed = False
         self.passage.arrival = 0.
         self._cast_cooldown = self._sword_stop_remaining = 0.0
+        for enemy in self.enemies:
+            enemy.destroy()
+        self.enemies.clear()
+        self.enemy_health.clear()
+        run = getattr(self, 'service_run', None)
+        if run is not None:
+            run.region_enemy_hp.clear()
         self.enter_room(self.start_room)
 
 
@@ -244,6 +279,7 @@ class RegionScene(CharacterScene):
         self._entry_height = None
         self.map_open = False
         self.service_run = run or ServiceRun()
+        self.level.service_run = self.service_run
         self.service_entry = 'power-output' if run is not None else None
         self.leaving = False
         self.power_hint = None
@@ -256,6 +292,11 @@ class RegionScene(CharacterScene):
         pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | Esc: pause')
 
     def _restore_service_entry(self):
+        self.level.enemy_health = dict(self.service_run.region_enemy_hp)
+        # on_open이 만든 초기 방을 저장해 복원 체력을 덮지 않는다.
+        for enemy in self.level.enemies:
+            enemy.destroy()
+        self.level.enemies.clear()
         self.level.enter_room('S01', self.service_entry)
         self.level.layout.opened.update(self.service_run.opened)
         self.level.layout.completed = self.service_run.completed
@@ -280,6 +321,8 @@ class RegionScene(CharacterScene):
         if self.level.layout.room_id != room:
             self._entry_height = self.camera_center[1] + self.character.y-feet
         if result == 'power-output':
+            self.level.save_enemies()
+            self.service_run.region_enemy_hp = dict(self.level.enemy_health)
             self.service_run.opened = set(self.level.layout.opened)
             self.service_run.completed = self.level.layout.completed
             self.service_run.leave(self.character)

@@ -1,0 +1,50 @@
+{
+  "rooms": [
+    "rift",
+    "ring"
+  ],
+  "enemies": 6,
+  "cases": 12,
+  "motion_samples": 7200,
+  "ticks_per_case": 600,
+  "dt": 0.008333333333333333,
+  "failures": [],
+  "room_labels": [
+    {
+      "room": "rift",
+      "index": 0,
+      "actual": "rift"
+    },
+    {
+      "room": "rift",
+      "index": 1,
+      "actual": "rift"
+    },
+    {
+      "room": "rift",
+      "index": 2,
+      "actual": "rift"
+    },
+    {
+      "room": "ring",
+      "index": 0,
+      "actual": "ring"
+    },
+    {
+      "room": "ring",
+      "index": 1,
+      "actual": "ring"
+    },
+    {
+      "room": "ring",
+      "index": 2,
+      "actual": "ring"
+    }
+  ],
+  "sources": {
+    "assets/levels/power-supply/map.json": "63021dd96e2ece3adcf82639cb1095a638aa533a847bd317a291d36fb3912343",
+    "game/region_rooms.py": "2189770e9445d202243d05cf2d851f6dc4114e6f601262b44a9fbd404eee8fcc",
+    "assets/levels/calibration/layout.json": "70df485612c939d78c75688748c0e81e1c41f2f92a688c1a42f3ca0c82247748",
+    "assets/levels/encounters.json": "9a3e15d285ca55c565a067b707266abeef55e8c9a96469beeb1ad602b41262a6"
+  }
+}

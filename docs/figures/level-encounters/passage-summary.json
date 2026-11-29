@@ -1,0 +1,122 @@
+[
+  {
+    "case": "power-horizontal",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 88,
+    "rooms": [
+      "intake",
+      "rift",
+      "intake"
+    ],
+    "minimum_player_margin_px": 1.3852559990482405,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 1152.0,
+    "cut_steps": [
+      1158.1299581653175,
+      1158.1299581653175
+    ],
+    "final_player": [
+      -4624.157791998819,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "region-horizontal",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 57,
+    "rooms": [
+      "S01",
+      "S02",
+      "S01"
+    ],
+    "minimum_player_margin_px": 1.0,
+    "largest_in_room_step": 2.223625714486559,
+    "camera_x_span": 102.0,
+    "cut_steps": [
+      113.59577456930342,
+      105.42877158025013
+    ],
+    "final_player": [
+      1447.0,
+      155.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "power-horizontal",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 88,
+    "rooms": [
+      "intake",
+      "rift",
+      "intake"
+    ],
+    "minimum_player_margin_px": 2.0290559995919466,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 896.0,
+    "cut_steps": [
+      903.8678000681294,
+      903.8678000681294
+    ],
+    "final_player": [
+      -4624.201231999556,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "region-horizontal",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 57,
+    "rooms": [
+      "S01",
+      "S02",
+      "S01"
+    ],
+    "minimum_player_margin_px": 1.0,
+    "largest_in_room_step": 2.216914695805144,
+    "camera_x_span": 358.0,
+    "cut_steps": [
+      361.4747570716384,
+      358.99170184012803
+    ],
+    "final_player": [
+      1447.0,
+      155.0
+    ],
+    "landed": true
+  }
+]

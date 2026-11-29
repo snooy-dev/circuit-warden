@@ -1,0 +1,84 @@
+{
+  "art_source": "host_image",
+  "finish": "Agent Sprite Forge hibit, 16 colors, binary alpha",
+  "assets": {
+    "diode-hopper": {
+      "source": "../../art/enemies/field-expansion/source/diode-hopper.png",
+      "sha256": "fee066c666270c37dcba880f281c81ba93cf023364dd1e085cc738873bf4a06b",
+      "visible_bounds": [
+        [
+          5,
+          5,
+          40,
+          29
+        ],
+        [
+          6,
+          8,
+          40,
+          29
+        ],
+        [
+          5,
+          5,
+          40,
+          29
+        ],
+        [
+          3,
+          8,
+          42,
+          29
+        ]
+      ],
+      "cell": [
+        44,
+        32
+      ],
+      "pivot": [
+        22,
+        29
+      ],
+      "world_scale": 2
+    },
+    "coil-sentry": {
+      "source": "../../art/enemies/field-expansion/source/coil-sentry.png",
+      "sha256": "f1462c035989703a055987c9837311db2bc9c46303ce8232a967b7dd7b5af54a",
+      "visible_bounds": [
+        [
+          6,
+          3,
+          30,
+          41
+        ],
+        [
+          6,
+          3,
+          30,
+          41
+        ],
+        [
+          6,
+          3,
+          30,
+          41
+        ],
+        [
+          6,
+          3,
+          30,
+          41
+        ]
+      ],
+      "cell": [
+        36,
+        44
+      ],
+      "pivot": [
+        18,
+        41
+      ],
+      "world_scale": 2
+    }
+  }
+}

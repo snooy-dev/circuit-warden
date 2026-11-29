@@ -24,5 +24,20 @@
     "slam": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 3, "pivot": [96, 79], "durationsMs": [60, 70, 70], "frameIndices": [12, 13, 14], "loop": false},
     "recover": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 4, "pivot": [96, 79], "durationsMs": [120, 180, 230, 430], "frameIndices": [9, 8, 1, 0], "loop": false},
     "bolt": {"file": "power-assembly-bolt.png", "frameSize": [18, 18], "columns": 4, "count": 4, "pivot": [9, 9], "durationsMs": [42, 42, 42, 42], "frameIndices": [0, 1, 2, 3], "loop": true}
+  },
+  "diode_hopper": {
+    "idle": {"file": "diode-hopper.png", "frameSize": [44, 32], "columns": 4, "count": 1, "pivot": [22, 29], "durationsMs": [600], "frameIndices": [0], "loop": true},
+    "approach": {"file": "diode-hopper.png", "frameSize": [44, 32], "columns": 4, "count": 1, "pivot": [22, 29], "durationsMs": [600], "frameIndices": [0], "loop": true},
+    "windup": {"file": "diode-hopper.png", "frameSize": [44, 32], "columns": 4, "count": 2, "pivot": [22, 29], "durationsMs": [173, 347], "frameIndices": [0, 1], "loop": false},
+    "charge": {"file": "diode-hopper.png", "frameSize": [44, 32], "columns": 4, "count": 1, "pivot": [22, 29], "durationsMs": [640], "frameIndices": [2], "loop": false},
+    "recover": {"file": "diode-hopper.png", "frameSize": [44, 32], "columns": 4, "count": 2, "pivot": [22, 29], "durationsMs": [360, 360], "frameIndices": [3, 0], "loop": false}
+  },
+  "coil_sentry": {
+    "idle": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 1, "pivot": [18, 41], "durationsMs": [600], "frameIndices": [0], "loop": true},
+    "approach": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 1, "pivot": [18, 41], "durationsMs": [600], "frameIndices": [0], "loop": true},
+    "windup": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 2, "pivot": [18, 41], "durationsMs": [266, 534], "frameIndices": [0, 1], "loop": false},
+    "charge": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 1, "pivot": [18, 41], "durationsMs": [1000], "frameIndices": [2], "loop": false},
+    "recover": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 2, "pivot": [18, 41], "durationsMs": [450, 450], "frameIndices": [3, 0], "loop": false},
+    "bolt": {"file": "power-assembly-bolt.png", "frameSize": [18, 18], "columns": 4, "count": 4, "pivot": [9, 9], "durationsMs": [42, 42, 42, 42], "frameIndices": [0, 1, 2, 3], "loop": true}
   }
 }
