@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from PIL import Image
@@ -39,20 +40,21 @@ def bake(source, size, palette, *, smooth=False):
     return reduced
 
 
-def save(name, reduced, palette):
+def save(output, name, reduced, palette):
     pixels = hibit.render(reduced, palette)
     image = Image.fromarray(pixels)
-    image.save(OUTPUT / f'{name}.png', optimize=True)
-    assert set(np.unique(pixels[..., 3])) <= {0, 255} and image.getbbox()
+    if not image.getbbox() or not set(np.unique(pixels[..., 3])) <= {0, 255}:
+        raise ValueError(f'{name}: 불투명 픽셀이 있는 이진 알파 이미지가 필요합니다.')
+    path = output / f'{name}.png'
+    image.save(path, optimize=True)
     return {
         'size': list(image.size),
         'opaque_colors': len(np.unique(reduced[reduced >= 0])),
-        'sha256': hashlib.sha256((OUTPUT / f'{name}.png').read_bytes()).hexdigest(),
+        'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
     }
 
 
-def main():
-    OUTPUT.mkdir(exist_ok=True)
+def build(output):
     palette = np.array([hibit.parse_hex(color) for color in METAL], dtype=np.uint8)
     atlas = Image.open(SOURCE / 'device-atlas.png').convert('RGBA')
     assets = {}
@@ -61,27 +63,29 @@ def main():
         if name == 'bridge':
             # 첫 줄을 실제 충돌 상단과 맞춘다.
             reduced[0] = 19
-        assets[name] = save(name, reduced, palette) | {'crop': list(box)}
+        assets[name] = save(output, name, reduced, palette) | {'crop': list(box)}
         if name == 'relay-off':
             lamp = reduced[12:25, 33:46]
             amber = (lamp >= 13) & (lamp <= 15)
-            assert amber.sum() >= 16
+            if amber.sum() < 16:
+                raise ValueError('릴레이 점등에 필요한 호박색 픽셀이 부족합니다.')
             lamp[hibit.dilate4(amber) & ~amber & (lamp >= 0)] = 17
             lamp[amber] += 5
-            assets['relay-on'] = save('relay-on', reduced, palette)
+            assets['relay-on'] = save(output, 'relay-on', reduced, palette)
         elif name == 'shutter-closed':
-            assets['shutter-open'] = save('shutter-open', reduced[:12], palette)
+            assets['shutter-open'] = save(output, 'shutter-open', reduced[:12], palette)
         elif name == 'feed-wire':
             conductor = (reduced >= 12) & (reduced <= 15)
-            assert conductor.sum() >= 24
+            if conductor.sum() < 24:
+                raise ValueError('급전선을 점등할 도체 픽셀이 부족합니다.')
             reduced[conductor] += 5
-            assets['feed-wire-on'] = save('feed-wire-on', reduced, palette)
+            assets['feed-wire-on'] = save(output, 'feed-wire-on', reduced, palette)
 
     board = np.array(Image.open(SOURCE / 'pcb.png').convert('RGBA'))
     board[..., :3] = np.rint(board[..., :3] * .52 + [12, 16, 20]).astype(np.uint8)
     board_palette = hibit.kmeans_palette(board[..., :3][board[..., 3] >= 192], 18)
     reduced = bake(board, (320, 304), board_palette, smooth=True)
-    assets['pcb'] = save('pcb', reduced, board_palette)
+    assets['pcb'] = save(output, 'pcb', reduced, board_palette)
 
     sources = {file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in sorted(SOURCE.iterdir())}
     provenance = {
@@ -93,7 +97,17 @@ def main():
         'sources': sources,
         'assets': assets,
     }
-    (OUTPUT / 'provenance.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
+    (output / 'provenance.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
+
+
+def main():
+    OUTPUT.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=OUTPUT) as temporary:
+        staged = Path(temporary)
+        build(staged)
+        for path in staged.glob('*.png'):
+            path.replace(OUTPUT / path.name)
+        (staged / 'provenance.json').replace(OUTPUT / 'provenance.json')
 
 
 if __name__ == '__main__':

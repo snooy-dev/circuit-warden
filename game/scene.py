@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from ctypes import byref, c_int
+from ctypes import byref, c_float, c_int
 from math import expm1, hypot
 from pathlib import Path
 from random import choice
@@ -11,27 +11,29 @@ import pico2d.pico2d as pico
 
 from engine import Engine, HEIGHT
 from engine.rendering.drawing import _sdl
-from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, draw_rect
+from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
-from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, Character, _load_clip, load_clips
-from .effects import SpriteEffect
+from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
+from .effects import DashEffect, SpriteEffect
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
 from .power_supply_map import PowerSupplyMap
+from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
+from .room_camera import EXIT_REVEAL, wall_bounds, follow_walls, clamp_camera
 from .story_intro import PowerOpening
 from .teleport_link import DURATION, LinkArt, TeleportLink
 from .title import MENU_FONT, TitleScene
-from .training_map import WORLD_BOUNDS, TrainingMap
+from .training_map import REJOIN_ENCOUNTER, WORLD_BOUNDS, TrainingMap
 
 
-ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'warden'
-COMBAT_ASSETS = ASSETS.parent / 'combat'
-POWER_SUPPLY_ASSETS = ASSETS.parent / 'levels' / 'power-supply'
+ASSETS = Path(__file__).resolve().parents[1] / 'assets'
+COMBAT_ASSETS = ASSETS / 'combat'
+POWER_SUPPLY_ASSETS = ASSETS / 'levels' / 'power-supply'
 DEFAULT_SIZE = (1280, 720)
 ALTERNATE_SIZE = (1024, 720)
-POWER_SUPPLY_PIXEL_HEIGHT = 360
+WORLD_PIXEL_HEIGHT = 360
 POWER_ENTRY_SHAKE_STEP = .025
 POWER_ENTRY_SHAKE = ((2, 3), (0, -2), (1, 1), (0, -1))
 POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.SDLK_e}
@@ -53,8 +55,12 @@ def load_combat_clips(images):
     path = COMBAT_ASSETS / 'animations.json'
     try:
         animations = json.loads(path.read_text(encoding='utf-8'))
-        clips = {name: _load_clip(images, animations[name], COMBAT_ASSETS)
-                 for name in ('hit_spark', 'charge_spent')}
+        clips = {'charge_spent': _load_clip(images, animations['charge_spent'], COMBAT_ASSETS)}
+        path = WARDEN_FX / 'animations.json'
+        animations = json.loads(path.read_text(encoding='utf-8'))
+        clips.update({name: _load_clip(images, animations[name], WARDEN_FX)
+                      for name in ('hit_spark', 'hurt', 'dash', 'dash_front', 'dash_air',
+                                   'dash_air_front', 'jump', 'land')})
         if any(clip.loop for clip in clips.values()):
             raise ValueError('전투 효과는 단발 클립이어야 합니다.')
         if abs(sum(clips['charge_spent'].durations) - DURATION) > 1e-9:
@@ -85,20 +91,29 @@ class GameplayLevel(Level):
         self.power_entry_effect = None
         self.world_bounds = WORLD_BOUNDS
         self.environment_sites = ENVIRONMENT_SITES
+        self.standby_buffer_cell = False
+
+    @property
+    def charge_range(self):
+        layout = getattr(self, 'layout', None)
+        upgraded = layout.buffer_cell if layout is not None else self.standby_buffer_cell
+        return 420 if upgraded else ACTIVATION_DISTANCE
 
     def on_open(self):
         if self.power_supply:
             self.layout = self.spawn(PowerSupplyMap(self.images))
             self.world_bounds = self.layout.bounds
             self.environment_sites = self.layout.charge_sites
-        else:
-            self.spawn(TrainingMap())
         clips = load_clips(self.images)
         if self.power_supply:
             kinds = dict.fromkeys(kind for kind, _, _ in self.layout.enemy_spawns)
             self._enemy_clips = {kind: load_enemy_clips(self.images, kind) for kind in kinds}
         else:
+            self.spawn(TrainingMap(self.images))
             self._enemy_clips = {'metal_dust': load_enemy_clips(self.images)}
+        seams = power_seams(self.layout) if self.power_supply else ()
+        shell = self.images.load('levels/layered/power/section-roof.png')._borrow()
+        self.passage = self.spawn(PassageArt(self.service_mouths, self.images, material=lambda: shell, seams=seams))
         self._spawn_combatants(clips)
 
         self.charge_art = ChargeArt(self.images)
@@ -122,6 +137,13 @@ class GameplayLevel(Level):
         self.power_entry_effect = self.spawn(SpriteEffect(
             self.power_entry_clip, self.layout.power_entry, 1, self.power_entry_scale, draw_order=1))
 
+    def service_mouths(self):
+        if not self.power_supply:
+            return (standby_mouth(),)
+        room = self.layout._visible_room()
+        end, start = power_mouths(self.layout)
+        return tuple(m for key, m in (('output-terminal', end), (self.layout.start_room, start)) if key == room)
+
     def finish_power_entry(self):
         self.power_entry_effect.destroy()
         self.power_entry_effect = None
@@ -140,7 +162,7 @@ class GameplayLevel(Level):
         return self.enemies[0] if not self.power_supply and self.enemies else None
 
     def _spawn_combatants(self, clips):
-        self.player = self.spawn(Character(clips))
+        self.player = self.spawn(Character(clips, self._show_motion_fx))
         self.player.world_bounds = self.world_bounds
         if self.power_supply:
             self.player.x, self.player.y = self.layout.player_start
@@ -152,7 +174,21 @@ class GameplayLevel(Level):
                 if isinstance(enemy, PowerAssembly):
                     self.boss = enemy
         else:
-            self.enemies.append(self.spawn(Enemy(self._enemy_clips['metal_dust'])))
+            clips = self._enemy_clips['metal_dust']
+            position, x_limits = REJOIN_ENCOUNTER
+            self.enemies.extend((self.spawn(Enemy(clips)),
+                                 self.spawn(Enemy(clips, position=position, x_limits=x_limits))))
+
+    def _show_motion_fx(self, name, position, facing):
+        if name == 'dash':
+            for obj in self.objects:
+                if isinstance(obj, DashEffect):
+                    obj.destroy()
+            key = 'dash_air' if self.player.dash_airborne else 'dash'
+            self.spawn(DashEffect(self.combat_clips[key], self.combat_clips[key + '_front'],
+                                  position, facing, self.player))
+            return
+        self.spawn(SpriteEffect(self.combat_clips[name], position, facing, 1))
 
     def _reset_environment(self):
         previous = tuple(charge.position for charge in self.charges)
@@ -185,7 +221,7 @@ class GameplayLevel(Level):
             return
         x, y = self.mode.activation_origin
         distance = hypot(position[0] - x, position[1] - y)
-        if (CLICK_RADIUS <= distance <= ACTIVATION_DISTANCE
+        if (CLICK_RADIUS <= distance <= self.charge_range
                 and self.player.can_teleport(position) and self._clear_of_charges(position)):
             self.skill_charge = self.spawn(Charge(self.charge_art, position))
             self.charges.append(self.skill_charge)
@@ -243,22 +279,17 @@ class GameplayLevel(Level):
         for enemy in self.enemies:
             if enemy.level is self:
                 self._resolve_sword(enemy, downstrike_hits)
-        struck = None
-        if downstrike_hits:
-            _, struck, attack_id, point, feet_y = min(downstrike_hits, key=lambda hit: hit[0])
-            struck.last_hit_attack = attack_id
-            struck.take_hit()
-            self.player.rebound_from_downstrike(feet_y)
-            self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, self.player.attack_facing, 1,
-                                    draw_order=1))
-            self._sword_stop_remaining = SWORD_HIT_STOP
-        self._resolve_enemy_contact(dt, player_position, protected_until, struck)
+        strike = min(downstrike_hits, key=lambda hit: hit[0], default=None)
+        self._resolve_enemy_contact(dt, player_position, protected_until, strike)
         if self.power_supply:
             if self.boss.hp == 0 and not self.layout.boss_defeated:
                 self.layout.defeat_boss()
             busbar_direction = self.layout.damage_on_busbar(self.player)
             if busbar_direction is not None:
                 self._show_player_hit(self.player.center, busbar_direction)
+        for obj in self.objects:
+            if isinstance(obj, DashEffect):
+                obj.synchronize(dt)
         if self.player.hp == 0:
             for obj in self.objects:
                 if isinstance(obj, SpriteEffect):
@@ -313,56 +344,70 @@ class GameplayLevel(Level):
                 self._sword_stop_remaining = SWORD_HIT_STOP
                 return
 
-    def _resolve_enemy_contact(self, dt, player_position, protected_until, struck=None):
+    def _resolve_enemy_contact(self, dt, player_position, protected_until, strike=None):
         if dt == 0:
             return
         x0, y0 = player_position
         # shortcut: 한 갱신의 워든 궤적은 선형 근사, 프레임 내 세부 궤적이 필요해지면 행동별 경로를 전달한다.
         vx, vy = (self.player.x - x0) / dt, (self.player.y - y0) / dt
         player_box = self.player.body.bounds_at(player_position)
-        first = damage = None
+        # 칼이 먼저 맞으면 반동 전 궤적은 그 시각에 끝난다.
+        until = strike[0] if strike else float('inf')
+        contacts = []
         for enemy in self.enemies:
-            if enemy.level is self:
-                body_hit, attack_hit = self._enemy_impacts(enemy, player_position, player_box,
-                                                         (vx, vy), protected_until, ignore_body=enemy is struck)
-                if body_hit is not None and (first is None or body_hit[0] < first[0][0]):
-                    first = body_hit, enemy
-                if attack_hit is not None and (damage is None or attack_hit[0] < damage[0][0]):
-                    damage = attack_hit, enemy
+            if enemy.level is not self:
+                continue
+            for hit, charge_id in self._enemy_impacts(enemy, player_position, player_box, (vx, vy)):
+                if hit is not None and hit[0] < until:
+                    contacts.append((hit, enemy, charge_id))
+        # 같은 순간 몸통과 공격이 함께 닿으면 기존 피격 우선순위를 적용한다.
+        contacts.sort(key=lambda entry: (entry[0][0], entry[2] is None))
+        downstrike = strike is not None or self.player.state == 'downstrike'
+        first = damage = None
+        for hit, enemy, charge_id in contacts:
+            if charge_id is None:
+                if downstrike and hit[3] == 0:
+                    first = hit, enemy
+                    break
+                if strike is None and first is None:
+                    first = hit, enemy
+            else:
+                if charge_id == enemy.last_contact_charge:
+                    continue
+                enemy.last_contact_charge = charge_id
+                if hit[0] + TIME_EPSILON < protected_until:
+                    continue
+                damage = damage or (hit, enemy)
+                if downstrike:
+                    break
         impact = damage or first
         if impact is not None:
             (contact, x, y, side, attack_point), enemy = impact
             self._push_player(enemy, x, y, side, dt - contact, damage is not None, attack_point)
+        elif strike:
+            _, struck, attack_id, point, feet_y = strike
+            struck.last_hit_attack = attack_id
+            struck.take_hit()
+            self.player.rebound_from_downstrike(feet_y)
+            self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, 1, 1, draw_order=1, angle=90))
+            self._sword_stop_remaining = SWORD_HIT_STOP
 
-    def _enemy_impacts(self, enemy, player_position, player_box, velocity, protected_until, *, ignore_body=False):
-        first_impact = None
+    def _enemy_impacts(self, enemy, player_position, player_box, velocity):
         for motion in enemy.motion:
             charge_id = motion[3]
-            impact = (None if ignore_body else
-                      self._enemy_impact(enemy, enemy.body, motion, player_position, player_box, velocity))
-            if first_impact is None:
-                first_impact = impact
-            if charge_id is None or charge_id == enemy.last_contact_charge:
+            impact = self._enemy_impact(enemy, enemy.body, motion, player_position, player_box, velocity)
+            yield impact, None
+            if charge_id is None:
                 continue
             if enemy.attack_body is not enemy.body:
                 impact = self._enemy_impact(enemy, enemy.attack_body, motion,
                                             player_position, player_box, velocity)
-            if impact is None:
-                continue
-            enemy.last_contact_charge = charge_id
-            if impact[0] + TIME_EPSILON >= protected_until:
-                return first_impact, impact
+            yield impact, charge_id
         for collider, motion in enemy.extra_attacks:
             charge_id = motion[3]
-            if charge_id == enemy.last_contact_charge:
-                continue
             impact = self._enemy_impact(enemy, collider, motion, player_position, player_box,
                                         velocity, separate=True)
-            if impact is not None:
-                enemy.last_contact_charge = charge_id
-                if impact[0] + TIME_EPSILON >= protected_until:
-                    return first_impact, impact
-        return first_impact, None
+            yield impact, charge_id
 
     @staticmethod
     def _enemy_impact(enemy, collider, motion, player_position, player_box, velocity, *, separate=False):
@@ -451,19 +496,18 @@ class GameplayLevel(Level):
             player.bounce_from_enemy(side, speed, elapsed)
 
     def _show_player_hit(self, position, facing):
-        self.spawn(SpriteEffect(self.combat_clips['hit_spark'], position, facing, 1.3,
+        self.spawn(SpriteEffect(self.combat_clips['hurt'], position, facing, 1.3,
                                 draw_order=1))
 
 
 class CharacterScene(LevelScene):
-    def __init__(self, *, power_supply=False, story_intro=False):
+    def __init__(self, *, power_supply=False, story_intro=False, run=None, entry=None):
         images = ImageStore(ASSETS)
         super().__init__(GameplayLevel(images, power_supply=power_supply),
                          view_height=DEFAULT_SIZE[1] if power_supply else HEIGHT, images=images)
-        self.power_canvas = Canvas(DEFAULT_SIZE) if power_supply else None
-        if self.power_canvas is not None:
-            self.power_hint = self.power_canvas.add(Label('', anchor=(.5, 1), x=-102, y=-53,
-                                                          size=26, font_path=MENU_FONT, visible=False))
+        self.power_canvas = Canvas(DEFAULT_SIZE)
+        self.power_hint = self.power_canvas.add(Label('', anchor=(.5, 1), x=-102, y=-53,
+                                                      size=26, font_path=MENU_FONT, visible=False))
         self.level.mode.event_to_world = self.event_to_world
         self.level.mode.cursor_to_world = self.cursor_to_world
         self.active_room = None
@@ -471,25 +515,40 @@ class CharacterScene(LevelScene):
         self._pixel_size = None
         self._story_intro = story_intro
         self.opening = None
+        self.map_open = False
+        self.service_run = run or ServiceRun()
+        self.service_entry = entry
+        self.leaving = False
+        self.arrival_guard = None
 
-    def draw(self):
-        if not self.level.power_supply or not self.engine.output_valid:
-            return super().draw()
-
+    def _update_power_hint(self):
         hint = None
         if self.opening is None:
             if self.character.hp == 0:
                 hint = 'WARDEN DOWN  /  R RESTART'
-            elif self.level.layout.reached_output:
-                hint = 'OUTPUT REACHED  /  R RESTART'
+            elif not self.level.power_supply:
+                if standby_mouth().nearby(self.character):
+                    hint = 'FAN INTAKE  >'
+            elif power_mouths(self.level.layout)[1].nearby(self.character):
+                hint = '<  STANDBY POWER'
+            elif self.level.layout.reached_output and power_mouths(self.level.layout)[0].nearby(self.character):
+                hint = '<  SECONDARY OUTPUT FILTER'
             else:
                 layout = self.level.layout
                 hint = layout.interaction_hint(self.character) or layout.navigation_hint(self.character)
+        if self.map_open:
+            hint = self.level.layout.room_names[self.active_room] + '  /  GOLD PASSAGE  /  RED LOCKED  /  MINT DEVICE'
         self.power_hint.visible = hint is not None
         if hint is not None:
             self.power_hint.text = hint
-        width, height = self.engine.output_size
-        grid_height = POWER_SUPPLY_PIXEL_HEIGHT
+
+    def draw(self):
+        if not self.engine.output_valid:
+            return super().draw()
+        if self.power_hint is not None:
+            self._update_power_hint()
+        width, height = self.engine.viewport[2:]
+        grid_height = WORLD_PIXEL_HEIGHT
         grid_width = max(1, round(width * grid_height / height))
         if self._pixel_size != (grid_width, grid_height):
             target = pico.SDL_CreateTexture(pico.renderer, pico.SDL_PIXELFORMAT_RGBA8888,
@@ -507,6 +566,9 @@ class CharacterScene(LevelScene):
             self._pixel_size = grid_width, grid_height
 
         camera_center, view_height = self.camera_center, self.view_height
+        previous_target = pico.SDL_GetRenderTarget(pico.renderer)
+        scale_x, scale_y = c_float(), c_float()
+        pico.SDL_RenderGetScale(pico.renderer, byref(scale_x), byref(scale_y))
         _sdl(pico.SDL_SetRenderTarget(pico.renderer, self._pixel_target))
         try:
             # 월드·입력 좌표를 유지한 채 같은 픽셀 격자에 합성한다.
@@ -526,26 +588,19 @@ class CharacterScene(LevelScene):
             super().draw()
             if self.opening is not None:
                 self.opening.draw(self.transform)
-            self._draw_room_mask()
+            if self.map_open:
+                self.level.layout.draw_map(self.transform, self.active_room, self.character)
         finally:
             self.camera_center, self.view_height = camera_center, view_height
-            _sdl(pico.SDL_SetRenderTarget(pico.renderer, None))
+            _sdl(pico.SDL_SetRenderTarget(pico.renderer, previous_target))
+            _sdl(pico.SDL_RenderSetScale(pico.renderer, scale_x.value, scale_y.value))
         _sdl(pico.SDL_RenderCopy(pico.renderer, self._pixel_target, None, None))
         if self.opening is not None:
             canvas = self.opening.canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
-        elif self.power_hint.visible:
+        elif self.power_hint is not None and self.power_hint.visible:
             canvas = self.power_canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
-
-    def _draw_room_mask(self):
-        transform = self.transform
-        left, bottom, right, top = transform.bounds
-        room_left, room_bottom, room_right, room_top = self.level.layout.rooms[self.active_room]
-        for x1, y1, x2, y2 in ((left, bottom, room_left, top), (room_right, bottom, right, top),
-                               (left, bottom, right, room_bottom), (left, room_top, right, top)):
-            if x1 < x2 and y1 < y2:
-                draw_rect(transform, (x1, y1, x2, y2), (0, 0, 0))
 
     def exit(self):
         try:
@@ -575,13 +630,70 @@ class CharacterScene(LevelScene):
 
     def enter(self, engine):
         super().enter(engine)
+        if self.service_entry:
+            self._restore_service_entry()
         if self.level.power_supply:
             self.camera_center = (self.character.x, self.level.layout.start_camera_y)
             self._follow_camera(0, self.character.x)
             if self._story_intro:
                 self.opening = PowerOpening(self.level, DEFAULT_SIZE)
+        elif self.service_entry:
+            self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
         self._set_title()
+        self._restore_passage_camera()
+
+    def _remember_passage_camera(self):
+        transform = self.transform
+        if not transform.valid:
+            self.service_run.screen_feet_y = None
+            return
+        _, y = transform.point(self.character.x, self.character.y)
+        _, top, _, height = transform.viewport
+        self.service_run.screen_feet_y = (y-top)/height
+
+    def _restore_passage_camera(self):
+        fraction = self.service_run.screen_feet_y
+        if self.service_entry and fraction is not None and self.transform.valid:
+            self.camera_center = (self.camera_center[0],
+                                  self.character.y+(fraction-.5)*self.view_height)
+            layout = getattr(self.level, 'layout', None)
+            if hasattr(layout, 'room_id'):
+                width, height = layout.room.size
+                parts, exits = [(0, 0, width, height)], [m.view(self.character) for m in layout.mouths]
+            else:
+                parts = layout.footprints[self.active_room] if self.level.power_supply else [self.level.world_bounds]
+                exits = list(layout.exit_views[self.active_room]) if self.level.power_supply else []
+                exits.extend(m.view(self.character) for m in self.level.service_mouths())
+            _, _, width, height = self.transform.viewport
+            self.camera_center = clamp_camera(self.camera_center, wall_bounds(parts, self.character.center, exits),
+                                              (self.view_height*width/height/2, self.view_height/2))
+            self.character.view_bounds = self.transform.bounds
+
+    def _restore_service_entry(self):
+        if self.level.power_supply:
+            layout = self.level.layout
+            for key, value in self.service_run.power.items():
+                setattr(layout, key, value)
+            layout.visited.update(self.service_run.visited)
+            layout._place_devices()
+            for enemy, hp in zip(self.level.enemies, self.service_run.enemy_hp):
+                enemy.hp = hp
+                if hp == 0:
+                    enemy.destroy()
+            if layout.boss_defeated and self.level.boss.hp:
+                self.level.boss.hp = 0
+                self.level.boss.destroy()
+            self.level.finish_power_entry()
+            mouth = next(m for m in power_mouths(layout) if m.destination == self.service_entry)
+        else:
+            mouth = standby_mouth()
+            self.level.standby_buffer_cell = self.service_run.buffer
+        mouth.land(self.character)
+        self.level.passage.arrival = 1.
+        self.arrival_guard = mouth
+        self.service_run.restore_player(self.character)
+        self.camera_center = self.character.center if self.level.power_supply else (self.character.x, 0)
 
     def _set_title(self):
         name = b'Circuit Warden'
@@ -590,7 +702,9 @@ class CharacterScene(LevelScene):
             if self.level.layout.reached_output:
                 name += b' | Output reached'
         if self.level.power_supply:
-            name += b' | W: power'
+            name += b' | W: interact | Tab: map'
+        else:
+            name += b' | Standby Power'
         pico.SDL_SetWindowTitle(pico.window, name + b' | A/D | Space: jump | J: attack | Air S+J: downstrike | E: create charge | Shift: dash | LMB: charge / attack | RMB: nearest charge | R: restart | F6 / F11 | Esc')
 
     def handle_event(self, event):
@@ -609,6 +723,13 @@ class CharacterScene(LevelScene):
             if self.opening.skipped:
                 self._finish_opening()
             return
+        if self.level.power_supply:
+            if event.type in (pico.SDL_KEYDOWN, pico.SDL_KEYUP) and event.key == pico.SDLK_TAB:
+                self.map_open = event.type == pico.SDL_KEYDOWN
+                return
+            if event.type == pico.SDL_WINDOWEVENT and event.event in (pico.SDL_WINDOWEVENT_FOCUS_LOST,
+                                                                       pico.SDL_WINDOWEVENT_MINIMIZED):
+                self.map_open = False
         previous_player = self.character
         previous_player.view_bounds = self.transform.bounds
         if self.level.power_entry_effect is not None and (
@@ -618,6 +739,14 @@ class CharacterScene(LevelScene):
             self.level.finish_power_entry()
         super().handle_event(event)
         if self.character is not previous_player:
+            self.service_entry = None
+            if self.level.power_supply:
+                self.service_run = ServiceRun()
+            elif self.service_run.induction:
+                self.character.induction_jump = True
+            self.arrival_guard = None
+            self.leaving = False
+            self.map_open = False
             self.active_room = None
             y = self.level.layout.start_camera_y if self.level.power_supply else 0
             self.camera_center = (self.character.x, y)
@@ -648,55 +777,107 @@ class CharacterScene(LevelScene):
         self.level.mode.after_update()
         if self.level.power_supply and self.level.layout.check_output(self.character):
             self._set_title()
-        self._follow_camera(dt, previous_x)
+        self._check_service_crossing()
+        if not self.leaving:
+            self._follow_camera(dt, previous_x)
         self.character.view_bounds = self.transform.bounds
+
+    def _check_service_crossing(self):
+        if not self.map_open and self.level.mode.teleport_link is None:
+            guard = self.arrival_guard
+            if guard and (self.character.move_direction != guard.side or guard.depth(self.character.x) < -85):
+                self.arrival_guard = None
+            for mouth in self.level.service_mouths():
+                if mouth != self.arrival_guard and mouth.entered(self.character):
+                    self._service_transfer(mouth.destination)
+                    break
+
+    def _service_transfer(self, destination):
+        if self.leaving or not self.character.hp or self.level.mode.teleport_link is not None:
+            return
+        run = self.service_run
+        if self.level.power_supply:
+            layout = self.level.layout
+            if destination == 'S01' and not layout.reached_output:
+                return
+            run.power = {key: getattr(layout, key) for key in (
+                'power_restored', 'hatch_released', 'boss_defeated', 'reached_output', 'induction', 'buffer_cell')}
+            run.visited = set(layout.visited)
+            run.enemy_hp = tuple(enemy.hp for enemy in self.level.enemies)
+            run.buffer = layout.buffer_cell
+        run.leave(self.character)
+        self._remember_passage_camera()
+        if destination == 'S01':
+            from .region_scene import RegionScene
+            scene = RegionScene('storage', hp=run.hp, induction_jump=run.induction, buffer_cell=run.buffer, run=run)
+        elif destination == 'standby':
+            scene = CharacterScene(run=run, entry='power-intake')
+        else:
+            scene = CharacterScene(power_supply=True, run=run, entry='standby')
+        self.leaving = True
+        self.engine.change_scene(scene)
 
     def _follow_camera(self, dt, previous_x):
         transform = self.transform
         if not transform.valid:
             return
         player = self.character
-        left, bottom, right, top = self.level.world_bounds
         cut = False
+        initial = self.active_room is None
+        old_camera = self.camera_center
+        crossed = None
         if self.level.power_supply:
             layout = self.level.layout
-            room = layout.room_at(player.center) or self.active_room
-            left, bottom, right, top = layout.rooms[room]
+            room = layout._visible_room()
             cut = room != self.active_room
+            if cut and not initial:
+                crossed = next((gate for gate in layout.exit_views[self.active_room]
+                                if gate.destination == room
+                                and gate.low <= player.center[1-gate.axis] <= gate.high
+                                and 0 < (player.center[gate.axis]-gate.edge)*gate.side <= EXIT_REVEAL), None)
+                if crossed:
+                    back = next(gate for gate in layout.exit_views[room] if gate.destination == self.active_room)
+                    shift = back.edge-crossed.edge
+                    if crossed.axis == 0:
+                        player.x += shift
+                    else:
+                        player.y += shift
             self.active_room = room
+            layout.visited.add(room)
         width, height = transform.viewport[2:]
-        half_width = min(self.view_height * width / height / 2, (right - left) / 2)
-        low, high = left + half_width, right - half_width
-        camera_x = min(max(self.camera_center[0], low), high)
-        target_x = min(max(player.x, low), high)
-        if not cut and target_x != camera_x and abs(player.x - previous_x) <= CONTACT_EPSILON:
-            direction = player.move_direction or (1 if target_x > camera_x else -1)
-            contact = self.level.blocking_contact(player, player.body, (direction, 0))
-            if contact is not None and contact <= CONTACT_EPSILON:
-                target_x = camera_x
-        follow = -expm1(-dt / CAMERA_FOLLOW_SECONDS)
-        camera_x = target_x if cut else camera_x + (target_x - camera_x) * follow
-        camera_y = self.camera_center[1]
+        half_size = (self.view_height * width / height / 2, self.view_height/2)
+        exits = list(layout.exit_views[room]) if self.level.power_supply else []
+        exits.extend(mouth.view(player) for mouth in self.level.service_mouths())
+        parts = layout.footprints[room] if self.level.power_supply else [self.level.world_bounds]
+        bounds = wall_bounds(parts, player.center, exits)
+        target = list(player.center)
         if self.level.power_supply:
-            half_height = min(self.view_height / 2, (top - bottom) / 2)
-            low, high = bottom + half_height, top - half_height
-            camera_y = min(max(camera_y, low), high)
-            target_y = player.center[1]
             if room == layout.start_room:
                 intake_y = layout.player_start[1]
-                target_y = max(layout.start_camera_y, player.y) + min(0, player.y - intake_y)
-            target_y = min(max(target_y, low), high)
-            camera_y = target_y if cut else camera_y + (target_y - camera_y) * follow
-        self.camera_center = (camera_x, camera_y)
+                target[1] = max(layout.start_camera_y, player.y) + min(0, player.y-intake_y)
+            if crossed:
+                target[1-crossed.axis] = old_camera[1-crossed.axis]
+        else:
+            self.active_room = 'standby'
+            target[1] = 0
+        self.camera_center = follow_walls(old_camera, target, bounds, half_size,
+                                          -expm1(-dt / CAMERA_FOLLOW_SECONDS),
+                                          snap=cut or initial or bool(self.service_entry and dt == 0))
 
 
 def main():
     parser = argparse.ArgumentParser(description='Circuit Warden')
-    parser.add_argument('--training', action='store_true', help='플랫폼 훈련장으로 시작')
+    entry = parser.add_mutually_exclusive_group()
+    entry.add_argument('--training', action='store_true', help='PSU 대기전원부에서 시작')
+    entry.add_argument('--area', choices=('storage', 'cooling'), help='지정한 탐색 구역에서 시작')
     args = parser.parse_args()
-    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / E 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / R 전투 재시작 / F6 창 크기 / F11 전체화면 / Escape 종료', flush=True)
+    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / E 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / R 전투 재시작 / F6 창 크기 / F11 전체화면 / Escape 종료', flush=True)
+    if args.area:
+        from .region_scene import RegionScene
+        Engine(*DEFAULT_SIZE).run(RegionScene(args.area))
+        return
     scene = CharacterScene() if args.training else TitleScene(
         lambda: CharacterScene(power_supply=True, story_intro=True),
         sizes=(DEFAULT_SIZE, ALTERNATE_SIZE),
-        art_path=POWER_SUPPLY_ASSETS / 'far.png')
+        art_path=ASSETS / 'levels/layered/power/far.png')
     Engine(*DEFAULT_SIZE).run(scene)

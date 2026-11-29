@@ -11,7 +11,7 @@ from game.character import GROUND_Y, JUMP_HEIGHT
 from game.downstrike import REACH, WINDUP
 from game.effects import SpriteEffect
 from game.scene import CharacterScene, DEFAULT_SIZE
-from game.training_map import LOW_WALL, PLATFORMS
+from game.training_map import LOW_WALL, PLATFORMS, REJOIN_ENCOUNTER
 from tests.smoke.character_smoke import CharacterSmoke, push_key
 
 
@@ -139,7 +139,7 @@ class CombatSmoke(CharacterScene):
         yield .19
         print('착지 직전 Space 선입력으로 즉시 재이륙', flush=True)
 
-        actor.x = 385
+        actor.x = PLATFORMS[3][0] - 75
         push_key(pico.SDLK_d)
         push_key(pico.SDLK_SPACE)
         yield from self.wait_until(lambda: actor.y > GROUND_Y + 123)
@@ -154,8 +154,8 @@ class CombatSmoke(CharacterScene):
         push_key(pico.SDLK_d, pico.SDL_KEYUP)
         yield .25
 
-        actor.x, actor.y = 863, GROUND_Y
-        self.camera_center = (700, 0)
+        actor.x, actor.y = LOW_WALL[0] - 77, GROUND_Y
+        self.camera_center = (LOW_WALL[0] - 240, 0)
         push_key(pico.SDLK_d)
         wall_contact = LOW_WALL[0] - actor.body.bounds[2]
         yield from self.wait_until(lambda: isclose(actor.x, wall_contact))
@@ -169,6 +169,44 @@ class CombatSmoke(CharacterScene):
         assert self.character is not actor and self.camera_center == (0, 0)
         print(f'벽 접촉 x={wall_contact}, 고정 카메라 x={camera_x:.1f}', flush=True)
         yield from self.downstrike_exercise()
+        yield from self.training_routes()
+
+    def training_routes(self):
+        actor = self.character
+        self.level.enemy.destroy()
+        _, encounter = self.level.enemies
+        actor.x, actor.y, actor.velocity_y = PLATFORMS[3][0] - 68, GROUND_Y, 0
+        yield .25
+        for left, _, right, top in PLATFORMS[3:6]:
+            push_key(pico.SDLK_d)
+            push_key(pico.SDLK_SPACE)
+            yield from self.wait_until(lambda: not actor.grounded)
+            yield from self.wait_until(lambda: actor.x >= left + 54)
+            push_key(pico.SDLK_d, pico.SDL_KEYUP)
+            yield from self.wait_until(lambda: actor.grounded)
+            assert isclose(actor.y, top), (actor.x, actor.y, top)
+            push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
+            self.screenshot = f'training-deck-{left}'
+            if right < PLATFORMS[5][2]:
+                push_key(pico.SDLK_d)
+                yield from self.wait_until(lambda: actor.x >= right - 26)
+                push_key(pico.SDLK_d, pico.SDL_KEYUP)
+            yield .04
+
+        actor.x, actor.y, actor.velocity_y = LOW_WALL[0] - 80, GROUND_Y, 0
+        yield .2
+        push_key(pico.SDLK_SPACE)
+        push_key(pico.SDLK_d)
+        yield from self.wait_until(lambda: actor.x >= LOW_WALL[2] + 30)
+        yield from self.wait_until(lambda: actor.grounded and actor.y == GROUND_Y)
+        yield from self.wait_until(lambda: actor.x >= REJOIN_ENCOUNTER[1][0] - 70)
+        push_key(pico.SDLK_d, pico.SDL_KEYUP)
+        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
+        yield from self.wait_until(lambda: encounter.state == 'windup')
+        assert encounter.x >= REJOIN_ENCOUNTER[1][0]
+        self.screenshot = 'training-lower-rejoin'
+        yield .04
+        print('교정대 동쪽 세 발판과 아래쪽 칸막이 통과, 합류 쪽 금속 먼지 확인', flush=True)
 
     def downstrike_exercise(self):
         actor, enemy = self.character, self.level.enemies[0]

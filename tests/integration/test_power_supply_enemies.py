@@ -1,5 +1,6 @@
 """전원 구역 몬스터의 배치와 공유 전투 판정."""
 
+import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -7,10 +8,17 @@ import pico2d.pico2d as pico
 
 from game.enemy import CoolingFan, Enemy, LeakingCapacitor, PowerAssembly
 from game.scene import CharacterScene, DEFAULT_SIZE
+from game.power_supply_map import MAP_FILE
 from game_framework.collision import overlaps
 
 
 class PowerSupplyFixture(unittest.TestCase):
+    def author_point(self, x, y, room=None):
+        transform = json.loads(MAP_FILE.read_text(encoding='utf-8'))['source_transform']
+        x += sum(width for cut, width in transform['x_insertions'] if x > cut)
+        y += transform['y_offset'] + transform['room_y_offsets'].get(room, 0)
+        return self.level.layout._point(x, y)
+
     def setUp(self):
         surface = pico.SDL_CreateRGBSurfaceWithFormat(0, 800, 600, 32, pico.SDL_PIXELFORMAT_RGBA32)
         self.assertTrue(surface)
@@ -40,7 +48,7 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         self.assertEqual(sum(isinstance(enemy, LeakingCapacitor) for enemy in enemies), 2)
         self.assertIsInstance(level.boss, PowerAssembly)
         self.assertNotIn(None, {enemy.room for enemy in enemies})
-        self.assertFalse({'intake', 'relay-tower', 'output-terminal'} & {enemy.room for enemy in enemies})
+        self.assertFalse({'intake', 'earth', 'output-terminal'} & {enemy.room for enemy in enemies})
         terrain = tuple(c.bounds for c in layout.terrain) + tuple(b for _, b in layout.devices)
         for enemy in enemies:
             with self.subTest(room=enemy.room, position=enemy.collision_position):
@@ -130,6 +138,17 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         self.assertAlmostEqual(enemy.x, enemy.home_x)
         self.assertEqual(enemy.state, 'idle')
         self.assertTrue(all(charge is None for _, _, _, charge in enemy.motion))
+
+    def test_dust_waits_for_actual_windup_range_at_lane_edge(self):
+        enemy, actor = self.level.enemies[0], self.level.player
+        enemy.x = enemy.x_limits[1]
+        enemy.state = 'approach'
+        actor.x, actor.y = enemy.x + 73, enemy.y
+        enemy.update(1 / 60)
+        self.assertEqual((enemy.state, enemy.x), ('approach', enemy.x_limits[1]))
+        actor.x -= 1
+        enemy.update(1 / 60)
+        self.assertEqual(enemy.state, 'windup')
 
     def test_leaving_room_ends_attack_and_return_requires_new_windup(self):
         cap = next(enemy for enemy in self.level.enemies if isinstance(enemy, LeakingCapacitor))

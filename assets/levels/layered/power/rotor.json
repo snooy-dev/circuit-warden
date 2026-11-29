@@ -1,0 +1,78 @@
+{
+  "art_source": "host_image",
+  "source": "art/levels/power-supply/intake-fan-source/rotor.png",
+  "source_sha256": "065867a3adeece7afa6ed0b7a72ab01dcefb855520cf89fd9565d9cf737ac66d",
+  "sha256": "7dfed8bb9161d3e184a839f7bfdc376a5b5404e1bf0f2e71a3306d18f7199384",
+  "size": [
+    330,
+    330
+  ],
+  "pivot_px": [
+    165,
+    165
+  ],
+  "opaque_radius_px": 142.02992642397587,
+  "palette": [
+    [
+      32,
+      37,
+      40
+    ],
+    [
+      39,
+      43,
+      46
+    ],
+    [
+      45,
+      49,
+      52
+    ],
+    [
+      50,
+      54,
+      57
+    ],
+    [
+      56,
+      60,
+      62
+    ],
+    [
+      62,
+      66,
+      67
+    ],
+    [
+      70,
+      73,
+      73
+    ],
+    [
+      78,
+      80,
+      79
+    ],
+    [
+      89,
+      89,
+      85
+    ],
+    [
+      101,
+      99,
+      92
+    ],
+    [
+      114,
+      110,
+      100
+    ],
+    [
+      130,
+      124,
+      112
+    ]
+  ],
+  "source_blades": 7
+}

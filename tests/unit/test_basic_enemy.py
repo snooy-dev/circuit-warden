@@ -9,16 +9,16 @@ from game.character import ATTACK_REACH, BODY_HEIGHT, GROUND_Y, HURT_SECONDS
 from game import enemy as enemy_rules
 from game.effects import SpriteEffect
 from game.scene import GameplayLevel
-from game.training_map import LOW_WALL
+from game.training_map import LOW_WALL, REJOIN_ENCOUNTER, TrainingMap
 from game_framework import Collider, GameObject, ImageRef, SpriteClip, SpriteFrame
 from game_framework.collision import overlaps
 
 
 class CombatFixture(unittest.TestCase):
     def setUp(self):
-        with patch.object(pico, 'renderer', object(), create=True):
-            image = ImageRef(Path('synthetic'), SimpleNamespace(w=128, h=104))
-            frame = SpriteFrame(image, (0, 0, 128, 104), (.5, 92 / 104))
+        self.enterContext(patch.object(pico, 'renderer', object(), create=True))
+        image = ImageRef(Path('synthetic'), SimpleNamespace(w=128, h=104))
+        frame = SpriteFrame(image, (0, 0, 128, 104), (.5, 92 / 104))
         idle = SpriteClip((frame,), (.5,))
         attack = SpriteClip((frame,) * 7, (.05,) * 7, loop=False)
         clips = dict(idle=idle, run_left=idle, run_right=idle, attack=attack,
@@ -39,12 +39,14 @@ class CombatFixture(unittest.TestCase):
             'charge': SpriteClip((frame,), (.28,), loop=False),
             'recover': SpriteClip((frame, frame), (.30, .30), loop=False),
         }
-        spark = SpriteClip((frame,), (.2,), loop=False)
-        self.level = GameplayLevel(None)
-        with patch('game.scene.load_clips', return_value=clips), patch(
+        self.level = GameplayLevel(SimpleNamespace(load=lambda _: image))
+        with patch('game.scene.TrainingMap', return_value=TrainingMap()), patch(
+                'game.scene.load_clips', return_value=clips), patch(
                 'game.scene.load_enemy_clips', return_value=enemy_clips), patch(
                 'game.scene.ChargeArt'), patch('game.scene.LinkArt'), patch(
-                'game.scene.load_combat_clips', return_value={'hit_spark': spark}):
+                'game.scene.load_combat_clips', return_value={
+                    name: SpriteClip((frame,), (.2,), loop=False)
+                    for name in ('hit_spark', 'hurt', 'dash', 'jump', 'land')}):
             self.level.open()
         self.addCleanup(self.level.close)
         self.actor = self.level.player
@@ -421,7 +423,7 @@ class EnemyChargeTests(CombatFixture):
         self.assertEqual((self.actor.state, self.actor.dash_phase), ('jump', None))
         self.assertEqual(self.actor.hp, 4)
         effects = [obj.player.clip for obj in self.level.objects if isinstance(obj, SpriteEffect)]
-        self.assertEqual(effects, [self.level.combat_clips['hit_spark']])
+        self.assertEqual(effects, [self.level.combat_clips['dash'], self.level.combat_clips['hurt']])
 
     def test_protected_player_at_wall_clips_the_charging_enemy(self):
         wall = GameObject()
@@ -473,6 +475,7 @@ class EnemyChargeTests(CombatFixture):
         self.assertAlmostEqual(self.enemy.animation.elapsed, .05)
 
     def test_player_protection_expires_and_dead_player_can_reset(self):
+        initial_count = len(self.level.objects)
         self.click()
         self.actor.take_hit()
         self.actor.take_hit()
@@ -485,6 +488,7 @@ class EnemyChargeTests(CombatFixture):
             self.actor.take_hit()
         self.assertEqual(self.actor.hp, 0)
         stopped = self.actor.x
+        encounter = self.level.enemies[1]
         self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
         self.level.update(3)
         self.assertEqual((self.enemy.state, self.actor.x, self.actor.pressed), ('idle', stopped, set()))
@@ -495,7 +499,10 @@ class EnemyChargeTests(CombatFixture):
         self.assertEqual((player.hp, player.x, enemy.hp, enemy.x), (5, 0, 3, 220))
         self.assertIsNone(self.actor.level)
         self.assertIsNone(self.enemy.level)
-        self.assertEqual(len(self.level.objects), 8)
+        self.assertIsNone(encounter.level)
+        respawned = self.level.enemies[1]
+        self.assertEqual((respawned.collision_position, respawned.x_limits), REJOIN_ENCOUNTER)
+        self.assertEqual(len(self.level.objects), initial_count)
         self.assertIs(enemy.clips, self.enemy.clips)
         self.assertIs(enemy.animation.clip, enemy.clips['idle'])
         self.assertEqual(enemy.animation.elapsed, 0)

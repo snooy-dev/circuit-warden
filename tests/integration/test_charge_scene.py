@@ -17,8 +17,8 @@ from tests.integration import test_character_scene as fixtures
 class ChargeSceneTests(unittest.TestCase):
     setUp = fixtures.CharacterSceneTests.setUp
 
-    def open_scene(self):
-        self.scene = CharacterScene()
+    def open_scene(self, scene=None):
+        self.scene = scene or CharacterScene()
         self.scene.enter(self.app)
         self.addCleanup(self.scene.exit)
         return self.scene
@@ -30,6 +30,36 @@ class ChargeSceneTests(unittest.TestCase):
 
     def key(self, key, kind=pico.SDL_KEYDOWN):
         self.scene.handle_event(SimpleNamespace(type=kind, key=key))
+
+    def test_capacitor_extends_cast_and_selection_and_travels_to_standby(self):
+        scene = self.open_scene(CharacterScene(power_supply=True))
+        level, actor = scene.level, scene.character
+        x, y = actor.center
+        aim = (x + 420, y)
+        level.mode.cursor_to_world = lambda: aim
+        self.key(pico.SDLK_e)
+        self.assertIsNone(level.skill_charge)
+        self.key(pico.SDLK_e, pico.SDL_KEYUP)
+        level.layout.buffer_cell = True
+        aim = (x + 421, y)
+        self.key(pico.SDLK_e)
+        self.assertIsNone(level.skill_charge)
+        self.key(pico.SDLK_e, pico.SDL_KEYUP)
+        aim = (x + 420, y)
+        self.key(pico.SDLK_e)
+        self.assertIsNotNone(level.skill_charge)
+        self.assertTrue(level.skill_charge.active)
+        self.click(aim)
+        self.assertEqual(actor.center, aim)
+        scene.update(0)
+        scene.update(DURATION)
+
+        scene._service_transfer('standby')
+        standby = self.open_scene(self.app.change_scene.call_args.args[0])
+        charge = standby.level.charges[0]
+        cx, cy = charge.position
+        self.assertTrue(charge.in_range((cx - 420, cy)))
+        self.assertFalse(charge.in_range((cx - 421, cy)))
 
     def test_skill_cast_preserves_air_action_and_is_spent_once(self):
         scene = self.open_scene()

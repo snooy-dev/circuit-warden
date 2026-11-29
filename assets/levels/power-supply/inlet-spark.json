@@ -1,0 +1,25 @@
+{
+  "file": "inlet-spark.png",
+  "frameSize": [
+    96,
+    96
+  ],
+  "columns": 9,
+  "count": 9,
+  "pivot": [
+    48,
+    48
+  ],
+  "durationsMs": [
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22
+  ],
+  "loop": false
+}

@@ -74,6 +74,8 @@ python scripts/comfy-media/media.py resume --job <생성폴더>/job.json
 
 `doctor`·`prepare`는 GPU 제출이 없다. `resume`은 기존 prompt_id의 결과만 회수한다. 스킬 실행은 로컬 job을 먼저 재개하고 오류 뒤 자동으로 새 take를 제출하지 않는다. 같은 job의 동시 재개는 피한다. `prepared` 상태에서 프로세스가 끝난 작업은 GPU 미제출이며 원본 준비 기록을 보존하고 새 폴더로 시작한다. `submitting`/`queued`/`timeout`은 새 생성 전에 기존 작업을 확인한다. 제출 응답이 유실돼도 미리 저장한 ID로 조회할 수 있다. 서버 재시작으로 history가 사라지고 로컬 history도 없으면 자동 재제출하지 않으므로 ComfyUI 큐·출력을 확인해야 한다. 전체 대기열 삭제나 다른 작업 중단은 수행하지 않는다.
 
+영상 검증을 마치면 작업 상태를 먼저 저장하고 마지막에 `result.json`을 공개한다. 저장이 중단돼도 `resume`은 로컬 실행 기록과 검증된 영상을 사용해 완료 상태를 복구한다.
+
 스킬 설치본은 Git 제외라 업데이트/복원 뒤 아래 명령을 재실행한다. 설치기는 세 SKILL.md의 안내와 sprite_set.py의 로컬 재개 부분만 바꾸며, 예상 코드가 달라졌으면 쓰기 전에 멈춘다.
 
 ```powershell

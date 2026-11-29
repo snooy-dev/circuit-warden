@@ -286,10 +286,10 @@ def collect(path, job, history, client):
               "durationRequested": job["durationRequested"], "durationUsed": float(media["format"]["duration"]),
               "fps": job["fps"], "frames": job["frames"], "width": job["width"], "height": job["height"],
               "sourceSize": job["sourceSize"], "job": str(path.resolve()), "prompt_id": job["prompt_id"]}
-    save_json(folder / "result.json", result)
     job.update(state="complete", output=record)
     save_json(path, job)
     raw.unlink(missing_ok=True)
+    save_json(folder / "result.json", result)
     return result
 
 
@@ -306,9 +306,12 @@ def resume(path, timeout, poll=2):
         clip = path.parent / "clip.mp4"
         if not clip.is_file() or sha(clip) != result["sha256"]:
             raise ValueError("completed artifact is missing or changed")
-        result["artifact"] = str(clip)
-        result["job"] = str(path)
-        return result
+        if job["state"] == "complete":
+            (path.parent / "download.mp4.part").unlink(missing_ok=True)
+            result["artifact"] = str(clip)
+            result["job"] = str(path)
+            return result
+        # Older runs could publish the result before marking the job complete.
     if not job.get("prompt_id"):
         raise ValueError(f"job is {job['state']} with no prompt_id; inspect ComfyUI queue before any new submission")
     if job["state"] == "error":

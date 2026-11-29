@@ -115,7 +115,7 @@ class Enemy(GameObject):
     def update(self, dt):
         self.motion.clear()
         target = self.level.player
-        if self.room is not None and self.level.layout.room_at(target.center) != self.room:
+        if self.room is not None and self.level.layout._visible_room() != self.room:
             if self.state in ('windup', 'charge'):
                 self._wait_for_target(0)
             return
@@ -163,7 +163,11 @@ class Enemy(GameObject):
             self.facing = 1 if gap > 0 else -1
         time_to_windup = max(0.0, (abs(gap) - WINDUP_RANGE) / APPROACH_SPEED)
         step = min(dt, time_to_windup)
-        return step, self.facing * APPROACH_SPEED * step, step == time_to_windup
+        distance = self.facing * APPROACH_SPEED * step
+        if step == time_to_windup and distance:
+            if abs(gap - self.horizontal_distance(distance)) > WINDUP_RANGE + 1e-9:
+                return dt, self.facing * APPROACH_SPEED * dt, False
+        return step, distance, step == time_to_windup
 
     def _wait_for_target(self, dt):
         self.state, self.state_remaining = 'idle', self.TIMINGS['idle']
@@ -196,6 +200,8 @@ class Enemy(GameObject):
                     (width * self.DRAW_SCALE, height * self.DRAW_SCALE), opacity, flip_x=self.facing < 0)
 
     def render_items(self):
+        if self.room is not None and self.level.layout._visible_room() != self.room:
+            return ()
         return (RenderItem(self._draw),)
 
 
@@ -271,7 +277,7 @@ class PowerAssembly(Enemy):
         self.motion.clear()
         self.extra_attacks.clear()
         target = self.level.player
-        if self.level.layout.room_at(target.center) != self.room:
+        if self.level.layout._visible_room() != self.room:
             if self.state != 'idle':
                 self.y = self.floor
                 self.bolt = None
@@ -339,8 +345,12 @@ class PowerAssembly(Enemy):
     def _advance_bolt(self, elapsed, step):
         x, y = self.bolt
         layout = self.level.layout
-        left = layout.rooms[self.room][0]
-        right = layout.boss_gate[0]
+        left, _, right, _ = layout.rooms[self.room]
+        gate_left, _, gate_right, _ = layout.boss_gate
+        if gate_left <= left < gate_right:
+            left = gate_right
+        elif gate_left < right <= gate_right:
+            right = gate_left
         speed = self.facing * 430
         distance = min(right - 12, max(left + 12, x + speed * step)) - x
         if distance and self._charge_id != self.last_contact_charge:
@@ -374,7 +384,8 @@ class PowerAssembly(Enemy):
             draw_rect(transform, (x, self.floor + 3, x + 4, self.floor + 15), color, opacity)
 
     def render_items(self):
-        return (RenderItem(self._draw_warning, -1), *super().render_items())
+        body = super().render_items()
+        return (RenderItem(self._draw_warning, -1), *body) if body else ()
 
 
 ENEMY_TYPES = {'metal_dust': Enemy, 'cooling_fan': CoolingFan, 'leaking_capacitor': LeakingCapacitor,

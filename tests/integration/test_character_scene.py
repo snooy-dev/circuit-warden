@@ -2,12 +2,15 @@ import ctypes
 import json
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pico2d.pico2d as pico
 
 from game.scene import CharacterScene, DEFAULT_SIZE
 from game.mode import GameplayMode
+from game.effects import SpriteEffect
+from game.environment_atmosphere import AtmosphereTarget, atmospheric_pass
+from game.service_passage import draw_passage_shade
 from game.character import GROUND_Y, SPEED, WARDEN_ART
 from game.training_map import LOW_WALL, PLATFORMS, WALLS, WORLD_BOUNDS
 from game_framework import GameObject
@@ -47,7 +50,7 @@ class CharacterSceneTests(unittest.TestCase):
                     idle, left, right = (actor.clips[name] for name in ('idle', 'run_left', 'run_right'))
                     self.assertEqual(tuple(len(clip.frames) for clip in (idle, left, right)), (16, 8, 8))
                     self.assertAlmostEqual(sum(idle.durations), 1.23)
-                    self.assertEqual(left.durations, (.062, .048, .060, .065) * 2)
+                    self.assertEqual(left.durations, (.060, .050, .060, .070, .060, .040, .060, .070))
                     self.assertEqual(right.durations, left.durations)
                     self.assertEqual(idle.frames[-1].rect, (1792, 224, 256, 224))
                     self.assertEqual(tuple(clip.frames[0].pivot for clip in (idle, left, right)),
@@ -84,6 +87,84 @@ class CharacterSceneTests(unittest.TestCase):
                 self.assertEqual(scene.level.objects, ())
                 self.assertIsNone(scene.engine)
                 previous = image
+
+    def test_software_atmosphere_preserves_mask_and_reuses_its_target(self):
+        buffer = AtmosphereTarget()
+        self.addCleanup(buffer.close)
+        def draw():
+            pico.SDL_SetRenderDrawColor(self.renderer, 140, 100, 60, 255)
+            pico.SDL_RenderDrawPoint(self.renderer, 2, 2)
+
+        pico.SDL_SetRenderDrawColor(self.renderer, 3, 5, 7, 255)
+        pico.SDL_RenderClear(self.renderer)
+        with patch.object(pico, 'SDL_CreateTexture', wraps=pico.SDL_CreateTexture) as create:
+            for _ in range(2):
+                atmospheric_pass(buffer, draw, .5, color=(60, 80, 100))
+            self.assertEqual(create.call_count, 1)
+        pixels = (ctypes.c_ubyte * 8)()
+        self.assertEqual(pico.SDL_RenderReadPixels(self.renderer, pico.SDL_Rect(2, 2, 2, 1),
+                                                 pico.SDL_PIXELFORMAT_RGBA32, pixels, 8), 0)
+        self.assertEqual(list(pixels), [100, 90, 80, 255, 3, 5, 7, 255])
+
+    def test_passage_shadow_fades_at_edges_and_restores_blending(self):
+        transform = SimpleNamespace(point=lambda x, y: (x, y))
+        for side in (-1, 0, 1):
+            with self.subTest(side=side):
+                pico.SDL_SetRenderDrawBlendMode(self.renderer, pico.SDL_BLENDMODE_NONE)
+                pico.SDL_SetRenderDrawColor(self.renderer, 100, 120, 140, 255)
+                pico.SDL_RenderClear(self.renderer)
+                draw_passage_shade(transform, (20, 20, 220, 220), .36, side)
+                rgba = (ctypes.c_ubyte*(240*240*4))()
+                self.assertEqual(pico.SDL_RenderReadPixels(self.renderer, pico.SDL_Rect(0,0,240,240),
+                                 pico.SDL_PIXELFORMAT_RGBA32, rgba, 240*4), 0)
+                red = lambda x,y: rgba[4*(y*240+x)]
+                self.assertEqual(red(10,120), 100)
+                self.assertGreaterEqual(red(120,20), 97)
+                self.assertGreaterEqual(red(120,219), 97)
+                self.assertTrue(65 <= red(120,120) <= 90)
+                blend = ctypes.c_int()
+                pico.SDL_GetRenderDrawBlendMode(self.renderer, ctypes.byref(blend))
+                self.assertEqual(blend.value, pico.SDL_BLENDMODE_NONE)
+
+    def test_movement_effects_start_at_release_and_stay_at_contact(self):
+        scene = CharacterScene()
+        scene.enter(self.app)
+        self.addCleanup(scene.exit)
+        scene.level.enemy.destroy()
+        scene.update(0)
+        actor = scene.character
+        clips = scene.level.combat_clips
+
+        def effects():
+            return [obj for obj in scene.level.objects if isinstance(obj, SpriteEffect)]
+
+        start = actor.collision_position
+        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+        scene.update(.02)
+        self.assertEqual(effects(), [])
+        scene.update(.04)
+        jump, = effects()
+        self.assertIs(jump.player.clip, clips['jump'])
+        self.assertEqual(jump.position, start)
+        self.assertGreater(actor.y, start[1])
+        actor.facing = -1
+        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_LSHIFT))
+        scene.update(.09)
+        self.assertEqual(effects(), [jump])
+        scene.update(.02)
+        dash = effects()[-1]
+        self.assertIs(dash.player.clip, clips['dash'])
+        self.assertEqual(dash.facing, -1)
+        self.assertLess(actor.x, dash.position[0])
+        for _ in range(120):
+            scene.update(.01)
+            if actor.grounded:
+                break
+        land, = effects()
+        self.assertIs(land.player.clip, clips['land'])
+        self.assertEqual(land.position, actor.collision_position)
+        scene.update(.26)
+        self.assertEqual(effects(), [])
 
     def test_invalid_asset_on_enter_releases_already_loaded_texture(self):
         scene = CharacterScene()
@@ -180,13 +261,13 @@ class CharacterSceneTests(unittest.TestCase):
         self.addCleanup(scene.exit)
         scene.level.enemy.destroy()
         actor = scene.character
-        left, _, right, top = next(platform for platform in PLATFORMS if platform[0] > 0)
+        left, _, _, top = next(platform for platform in PLATFORMS if platform[0] > 0)
         actor.x = left - 50
         scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
         for _ in range(150):
             scene.update(.01)
         scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_d))
-        self.assertGreater(actor.x, right - actor.body.bounds[0])
+        self.assertAlmostEqual(actor.hurt_box[2], left)
         self.assertAlmostEqual(actor.y, GROUND_Y)
         self.assertTrue(actor.grounded)
 
@@ -214,6 +295,9 @@ class CharacterSceneTests(unittest.TestCase):
         self.addCleanup(scene.exit)
         scene.level.enemy.destroy()
         actor = scene.character
+        actor.x = LOW_WALL[0] - actor.body.bounds[2] - 55
+        scene.camera_center = (actor.x - 112, 0)
+        self.assertTrue(actor.grounded)
         scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
         for _ in range(52):
             scene.update(.1)
@@ -336,8 +420,10 @@ class CharacterSceneTests(unittest.TestCase):
                 self.assertEqual(scene.level.objects, objects)
                 with patch('game.character.draw_sprite') as draw:
                     actor.render_items()[0].drawable(scene.transform, 1)
-                draw.assert_called_once_with(attack.frames[2], scene.transform, position,
-                                             attack.frames[2].rect[2:], 1, flip_x=facing < 0)
+                self.assertEqual(draw.call_args_list, [
+                    call(frame, scene.transform, position, frame.rect[2:], 1, flip_x=facing < 0)
+                    for frame in (attack.frames[2], actor.clips['ground_fx'].frames[2])
+                ])
                 scene.update(.244)
                 self.assertAlmostEqual(actor.x, -facing * SPEED * .424)
                 self.assertEqual(actor.state, 'attack')

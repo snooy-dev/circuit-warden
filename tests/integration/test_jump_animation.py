@@ -199,9 +199,17 @@ class JumpAnimationTests(unittest.TestCase):
         scene.update(.121)
         self.assertEqual(actor.jump_phase, 'fall')
         self.assertIsNone(actor.buffered_action)
-        scene.update(.05)
+        # 단차가 달라져도 지면에 닿기 직전의 실제 공중 입력을 검사한다.
+        for frame in range(30):
+            if actor.y - GROUND_Y <= 24:
+                break
+            scene.update(1 / 60)
+        self.assertGreater(actor.y, GROUND_Y)
+        self.assertLessEqual(actor.y - GROUND_Y, 24)
+        self.assertEqual(actor.jump_phase, 'fall')
         self.key(scene, pico.SDLK_SPACE, pico.SDL_KEYUP)
         self.key(scene, pico.SDLK_SPACE)
+        self.assertIsNotNone(actor.buffered_action)
         scene.update(.1)
         self.assertEqual(actor.jump_phase, 'rise')
         self.assertIsNone(actor.buffered_action)

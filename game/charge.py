@@ -59,7 +59,8 @@ class Charge(GameObject):
 
     def in_range(self, origin):
         x, y = origin
-        return not self.spent and hypot(self.position[0] - x, self.position[1] - y) <= ACTIVATION_DISTANCE
+        radius = getattr(self.level, 'charge_range', ACTIVATION_DISTANCE)
+        return not self.spent and hypot(self.position[0] - x, self.position[1] - y) <= radius
 
     def can_activate(self, origin):
         return (self.level is not None and self.in_range(origin)
@@ -93,6 +94,8 @@ class Charge(GameObject):
         if self.spent:
             return ()
         layout = getattr(self.level, 'layout', None)
-        if layout is not None and layout.room_at(self.position) != layout.room_at(self.level.player.center):
-            return ()
+        if layout is not None:
+            room = layout._visible_room()
+            if layout.room_at(self.position, room) != room:
+                return ()
         return (RenderItem(self._draw, draw_order=-1, opacity=self.spawn_opacity),)

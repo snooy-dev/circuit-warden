@@ -5,15 +5,21 @@ from functools import partial
 from math import hypot
 from pathlib import Path
 
-import pico2d.pico2d as pico
-
-from engine.rendering.drawing import _sdl
 from game_framework import Collider, GameObject, RenderItem, draw_image, draw_rect
 from game_framework.collision import blocking_contact, overlaps
 
+from .character import BODY_HEIGHT, Character
+from .environment_atmosphere import atmospheric_pass
+from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
+from .room_camera import EXIT_REVEAL, ExitView
+
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
-DRAW_ORDER = {'rear': -4, 'structure': -2, 'front': 4}
+
+
+def _clip(bounds, window):
+    return (max(bounds[0], window[0]), max(bounds[1], window[1]),
+            min(bounds[2], window[2]), min(bounds[3], window[3]))
 
 
 class PowerSupplyMap(GameObject):
@@ -24,6 +30,10 @@ class PowerSupplyMap(GameObject):
         self.half_width, self.half_height = world['width'] / 2, world['height'] / 2
         self.bounds = self._rect(0, 0, world['width'], world['height'])
         self.rooms = {room['id']: self._rect(*room['rect']) for room in data['camera']['rooms']}
+        self.footprints = {room['id']: [self._rect(*r) for r in room['footprint']]
+                           for room in data['camera']['rooms']}
+        self.rims = {room['id']: [self._rect(*r) for r in room['rim']]
+                     for room in data['camera']['rooms']}
         self.terrain = tuple(
             Collider(self._rect(*rect), 'terrain', blocks={'player', 'enemy'})
             for rect in data['collision']['rects'])
@@ -31,15 +41,11 @@ class PowerSupplyMap(GameObject):
                              for item in data['collision']['power_devices'])
         self.boss_gate = next(bounds for kind, bounds in self.devices if kind == 'boss-shutter')
         self.busbar = self._rect(*data['collision']['busbar'])
-        self.teleport_barriers = tuple(self._rect(*rect) for rect in data['collision'].get('teleport_barriers', ()))
-        relay = next(item for item in data['interactions'] if item['id'] == 'relay')
-        self.relay = self._point(relay['x'], relay['y'])
-        self.relay_reach = relay['reach']
-        self.fork_approach = self._rect(*data['navigation']['fork_approach'])
-        self.relay_return = self._rect(*data['navigation']['relay_return'])
-        hatch = next(item for item in data['interactions'] if item['id'] == 'hatch-release')
-        self.hatch_release = self._point(hatch['x'], hatch['y'])
-        self.hatch_reach = hatch['reach']
+        self.teleport_barriers = tuple(collider.bounds for collider in self.terrain)
+        self.stations = {item['id']: (item, self._point(item['x'], item['y']))
+                         for item in data['interactions']}
+        self.room_names = {room['id']: room['name'] for room in data['camera']['rooms']}
+        self.passages = data['passages']
         player_spawn = next(entry for entry in data['spawns'] if entry['id'] == 'start')
         self.player_start = self._point(player_spawn['x'], player_spawn['feet_y'])
         self.enemy_spawns = tuple(
@@ -58,63 +64,103 @@ class PowerSupplyMap(GameObject):
         self.output_lock = self._rect(*data['collision']['output_lock'])
         self.reset()
 
-        def load(prop):
-            image = images.load(MAP_FILE.parent / data['props'][prop]['image'])._borrow()
-            _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
-            return image
-
-        background = data['layers'][0]
-        self.fan_cavity = load('fan-cavity')
-        self.bridge_art = load('circuit-bridge')
-        self.hatch_art = load('circuit-hatch')
-        self.busbar_art = (load('hall-busbar-live'), load('hall-busbar-safe'))
-        self.shutter_art = (load('shutter-closed'), load('shutter-open'))
-        self.relay_art = (load('relay-off'), load('relay-on'))
-        rotor = background['rotor']
-        self.rotor = load(rotor['prop'])
+        original = {key: tuple(rect for rect in self.teleport_barriers if any(
+            intersects(rect, part) for part in footprint)) for key, footprint in self.footprints.items()}
+        terrain_by_room = {key: list(rects) for key, rects in original.items()}
+        self.scenery = LayeredEnvironment(images, 'power', self.rooms,
+                                         lambda: terrain_by_room[self._visible_room()], self._visible_room)
+        ceilings = {
+            key: {rect for rect in rims if rect[2]-rect[0] > rect[3]-rect[1]
+                  and any(l < (rect[0]+rect[2])/2 < r and b < rect[1]-1 < t
+                          for l, b, r, t in self.footprints[key])}
+            for key, rims in self.rims.items()}
+        self.scenery.platform_faces = {key: list(rims) for key, rims in self.rims.items()}
+        self.scenery.ceiling_faces = {key: set(rects) for key, rects in ceilings.items()}
+        self.scenery.openings = {key: list(parts) for key, parts in self.footprints.items()}
+        self.scenery.platform_footprints = self.scenery.openings
+        self.scenery.doors = {key: [] for key in self.rooms}
+        self.passage_bounds = {}
+        self.exit_views = {key: [] for key in self.rooms}
+        for first, second, _, map_x, map_y, axis in self.passages:
+            x, y = self._point(map_x, map_y)
+            doorway = self._passage_bounds(x, y, axis, first, second)
+            self.passage_bounds[first, second] = doorway
+            l, b, r, t = doorway
+            axis_index = 0 if axis == 'v' else 1
+            edge = x if axis == 'v' else y
+            first_side = 1 if axis == 'v' else -1
+            low, high = (b, t) if axis == 'v' else (l, r)
+            minimum, maximum = (l, r) if axis == 'v' else (b+1, t-1)
+            for source, destination, side in ((first, second, first_side), (second, first, -first_side)):
+                plane = min(max(edge+side*EXIT_REVEAL, minimum), maximum)
+                self.exit_views[source].append(ExitView(destination, axis_index, plane, side, low, high, edge))
+            # 절단면의 발판과 천장 두께까지 이웃 방에서 가져온다.
+            half = BODY_HEIGHT / 2
+            foot_l, _, foot_r, _ = Character.body.bounds
+            stock = ((l+foot_l, b-24, r+foot_r, t+24) if axis == 'v' else
+                     (l-16, b-half-24, r+16, t+half+16))
+            for key, neighbor in ((first, second), (second, first)):
+                self.scenery.doors[key].append(doorway)
+                self.scenery.openings[key].extend(_clip(part, stock) for part in self.footprints[neighbor]
+                                                  if intersects(part, stock))
+                for rect in original[neighbor]:
+                    if intersects(rect, stock) and rect not in original[key]:
+                        piece = _clip(rect, stock)
+                        terrain_by_room[key].append(piece)
+                        if rect in self.rims[neighbor]:
+                            self.scenery.platform_faces[key].append(piece)
+                        if rect in ceilings[neighbor]:
+                            self.scenery.ceiling_faces[key].add(piece)
+        rotor = data['layers'][0]['rotor']
         self.fan_bounds = self._rect(*rotor['rect'])
         self.rotor_diameter = rotor['diameter_px']
+        self.rotor = self.scenery.image('rotor')
+        self.fan_shroud = self.scenery.image('fan-shroud')
         self.rotor_speed = rotor['degrees_per_second']
         self.rotor_angle = 0.0
-        self.items = [RenderItem(self._draw_background, draw_order=-5)]
-        self.items.append(RenderItem(self._draw_busbar, -2, self.busbar))
-        ceilings = {tuple(point) for point in background['ceilings']}
-        for rect, collider in zip(data['collision']['rects'], self.terrain, strict=True):
-            bounds = collider.bounds_at((0, 0))
-            edge = (42, 57, 68) if tuple(rect[:2]) in ceilings else (91, 110, 117)
-            self.items.append(RenderItem(partial(self._draw_structure, bounds, edge=edge), -2, bounds))
+        self.items = list(self.scenery.items)
+        self.items.append(RenderItem(self._draw_intake_fan, -8))
+        self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet-terminals.png')._borrow()
+        self.items.append(RenderItem(self._draw_power_inlet, -3))
+        self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
-            left, bottom, right, top = bounds
-            if kind == 'shutter':
-                right = left + self.shutter_art[0].w * 2
-            artwork = (left, bottom, right, top)
-            self.items.append(RenderItem(partial(self._draw_device, kind, artwork), -2, artwork))
-        x, y = self.relay
-        feet = y - 41.5
-        bounds = (x - self.relay_art[0].w, feet, x + self.relay_art[0].w, feet + self.relay_art[0].h * 2)
-        self.items.append(RenderItem(partial(self._draw_powered, self.relay_art, bounds), -2, bounds))
-        x, y = self.hatch_release
-        feet = y - 41.5
-        bounds = (x - 26, feet, x + 26, feet + 61)
-        self.items.append(RenderItem(partial(self._draw_hatch_release, bounds), -2, bounds))
-        for obj in data['objects']:
-            image = load(obj['prop'])
-            scale = obj.get('scale', 1)
-            flip = obj.get('flip_x', False)
-            anchor_x, anchor_y = obj['anchor_px']
-            if flip:
-                anchor_x = image.w - anchor_x
-            bounds = self._rect(obj['x'] - anchor_x * scale, obj['y'] - anchor_y * scale,
-                                image.w * scale, image.h * scale)
-            if obj['id'] == 'output-socket':
-                lit = load('output-lit')
-                draw = partial(self._draw_socket, image, lit, bounds)
-            elif 'powered_prop' in obj:
-                lit = load(obj['powered_prop'])
-                draw = partial(self._draw_powered, (image, lit), bounds)
-            else:
-                draw = partial(self._draw, image, bounds, flip)
-            self.items.append(RenderItem(draw, DRAW_ORDER[obj['layer']], bounds, opacity=obj.get('opacity', 1)))
+            self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
+        sizes = {'relay': (116, 88), 'latch': (76, 64), 'output': (152, 96),
+                 'conduit': (92, 88), 'inductor': (80, 88), 'buffer': (48, 72)}
+        for station, (info, (x, y)) in self.stations.items():
+            prop = info['kind']
+            w, h = sizes[prop]
+            self.scenery.image('station-' + prop)
+            feet = y - 41.5
+            bounds = (x - w / 2, feet, x + w / 2, feet + h)
+            self.items.append(RenderItem(partial(self._draw_station, station, prop, bounds), -1, bounds))
+
+    def _visible_room(self):
+        self._last_room = self.room_at(self.level.player.center, self._last_room) or self._last_room
+        return self._last_room
+
+    def on_destroy(self):
+        self.scenery.atmosphere.close()
+
+    def _passage_bounds(self, x, y, axis, first, second):
+        solids = self.teleport_barriers
+        if axis == 'v':
+            shell = [(b, t) for l, b, r, t in solids if l <= x <= r]
+            floor = max(t for b, t in shell if t <= y)
+            roof = min(b for b, t in shell if b >= y)
+            return (x-184, floor, x+184, roof)
+        # 점프·낙하를 막는 실물 발판에 도착하면 캐릭터 중심도 전환선까지 갈 수 있어야 한다.
+        shell = [(l, r) for l, b, r, t in solids if b <= y <= t]
+        left = max(r for l, r in shell if r <= x)
+        right = min(l for l, r in shell if l >= x)
+        for room in (first, second):
+            part = next(p for p in self.footprints[room] if p[0] <= x <= p[2] and p[1] <= y <= p[3])
+            left, right = max(left, part[0]), min(right, part[2])
+        half = BODY_HEIGHT / 2
+        shaft = [(b, t) for l, b, r, t in solids if left < r and l < right]
+        floor = max((t for b, t in shaft if t < y), default=y-154-half)
+        roof = min((b for b, t in shaft if b > y), default=y+154+half)
+        return (left, max(y-154, min(y, floor+half)), right, min(y+154, max(y, roof-half)))
 
     def _point(self, x, y):
         return x - self.half_width, self.half_height - y
@@ -123,15 +169,31 @@ class PowerSupplyMap(GameObject):
         left, top = self._point(x, y)
         return left, top - h, left + w, top
 
-    def room_at(self, position):
+    def room_at(self, position, from_room=None):
         x, y = position
-        return next((room for room, (left, bottom, right, top) in self.rooms.items()
-                     if left <= x < right and bottom < y <= top), None)
+        room = next((room for room, parts in self.footprints.items()
+                     if any(left <= x < right and bottom < y <= top for left,bottom,right,top in parts)), None)
+        if from_room and room and room != from_room:
+            for gate in self.exit_views[from_room]:
+                if gate.destination != room or not gate.low <= position[1-gate.axis] <= gate.high:
+                    continue
+                back = next(g for g in self.exit_views[room] if g.destination == from_room)
+                low, high = sorted((gate.edge, back.edge))
+                if low <= position[gate.axis] <= high:
+                    return from_room
+        return room
 
     def update(self, dt):
+        self.scenery.update(dt)
+        self.notice_time = max(0, self.notice_time - dt)
         self.rotor_angle = (self.rotor_angle + self.rotor_speed * dt) % 360
 
     def reset(self):
+        self.induction = self.buffer_cell = False
+        self._last_room = self.start_room
+        self.visited = {self.start_room}
+        self.notice = ''
+        self.notice_time = 0
         self.reached_output = False
         self.power_restored = False
         self.hatch_released = False
@@ -144,49 +206,67 @@ class PowerSupplyMap(GameObject):
 
     def _place_devices(self):
         self.closed_shutters = tuple(bounds for kind, bounds in self.devices
-                                     if (kind in ('shutter', 'powered-hatch') and not self.power_restored)
+                                     if (kind == 'shutter' and not self.power_restored)
                                      or (kind == 'hatch' and not self.hatch_released)
                                      or (kind == 'boss-shutter' and not self.boss_defeated))
-        active_bridges = tuple(bounds for kind, bounds in self.devices
-                               if kind == 'bridge' and self.power_restored)
         self.colliders = self.terrain + tuple(
-            Collider(bounds, 'terrain', blocks={'player', 'enemy'})
-            for bounds in self.closed_shutters + active_bridges)
+            Collider(bounds, 'terrain', blocks={'player', 'enemy'}) for bounds in self.closed_shutters)
 
     def _interaction(self, player):
         if not player.hp or not player.grounded:
             return None
-        px, py = player.center
-        if not self.power_restored and hypot(self.relay[0] - px, self.relay[1] - py) <= self.relay_reach:
-            return 'relay'
-        if not self.hatch_released and hypot(self.hatch_release[0] - px, self.hatch_release[1] - py) <= self.hatch_reach:
-            return 'hatch'
+        for key, (info, pos) in self.stations.items():
+            if info['kind'] == 'output' or hypot(pos[0]-player.center[0], pos[1]-player.center[1]) > info['reach']:
+                continue
+            if (key == 'relay' and self.power_restored or key == 'hatch-release' and self.hatch_released
+                    or key == 'pickup' and self.induction or key == 'buffer' and self.buffer_cell):
+                continue
+            return key
         return None
 
     def interaction_hint(self, player):
-        return {'relay': 'W  RESTORE POWER', 'hatch': 'W  RELEASE HATCH'}.get(self._interaction(player))
+        key = self._interaction(player)
+        if key is None:
+            return None
+        if self.stations[key][0]['kind'] == 'conduit':
+            return 'W  RIDE WINDING' if self.induction else 'OPEN CIRCUIT  /  WINDING CORE MISSING'
+        return {'relay': 'W  RESTORE EARTH BOND', 'hatch-release': 'W  UNLATCH RETURN',
+                'pickup': 'W  TAKE WINDING CORE', 'buffer': 'W  TAKE FILTER CAPACITOR'}[key]
 
     def navigation_hint(self, player):
-        x, y = player.collision_position
-        if self.boss_defeated:
-            if not self.reached_output and self.room_at((x, y)) in ('load-test-chamber', 'output-terminal'):
-                return 'LEFT TO OUTPUT TERMINAL' if x > self.output[0] else 'RIGHT TO OUTPUT TERMINAL'
+        room = self._visible_room()
+        if self.reached_output or room is None:
             return None
-        left, bottom, right, top = self.relay_return if self.power_restored else self.fork_approach
-        if left <= x <= right and bottom <= y <= top:
-            if self.power_restored:
-                return 'LEFT AND UP TO LOAD TEST'
-            return 'DROP TO COOLING  /  JUMP RIGHT FROM THE EDGE'
-        return None
+        if room in ('load-test-chamber', 'output-terminal') and self.boss_defeated:
+            return 'LEFT TO OUTPUT TERMINAL' if player.x > self.output[0] else 'RIGHT TO OUTPUT TERMINAL'
+        if self.notice_time:
+            return self.notice
+        if room == 'breaker' and not self.power_restored:
+            return 'TEST INTERLOCK  /  RESTORE EARTH BOND'
+        return self.room_names[room] + '  /  TAB MAP'
 
     def interact(self, player):
-        action = self._interaction(player)
-        if action == 'relay':
-            self.power_restored = True
-        elif action == 'hatch':
-            self.hatch_released = True
-        else:
+        key = self._interaction(player)
+        if key is None:
             return
+        info = self.stations[key][0]
+        if info['kind'] == 'conduit':
+            if self.induction and player.can_place_center(self.stations[info['to']][1]):
+                player.arrive_at_charge(self.stations[info['to']][1])
+            return
+        if key == 'relay':
+            self.power_restored = True
+            self.notice = 'EARTH BONDED  /  TEST INTERLOCK OPEN'
+        elif key == 'hatch-release':
+            self.hatch_released = True
+            self.notice = 'RETURN SHUTTER OPEN'
+        elif key == 'pickup':
+            self.induction = player.induction_jump = True
+            self.notice = 'WINDING CORE  /  SPACE IN AIR  /  W AT CONTACTS'
+        elif key == 'buffer':
+            self.buffer_cell = True
+            self.notice = 'FILTER CAPACITOR  /  EXTENDED CHARGE REACH'
+        self.notice_time = 4
         self._place_devices()
 
     def damage_on_busbar(self, player):
@@ -200,7 +280,8 @@ class PowerSupplyMap(GameObject):
 
     def blocks_teleport(self, player, x, y):
         cx, cy = player.center
-        if self.room_at((x, y)) != self.room_at((cx, cy)):
+        room = self._visible_room()
+        if self.room_at((x, y), room) != room:
             return True
         left, bottom, right, top = self.output_lock
         if not self.power_restored and left <= x <= right and bottom <= y <= top:
@@ -216,64 +297,120 @@ class PowerSupplyMap(GameObject):
         self.reached_output = hypot(x - self.output[0], y - self.output[1]) <= self.output_reach
         return self.reached_output
 
-    def _draw_background(self, transform, opacity):
-        draw_rect(transform, transform.bounds, (9, 15, 22), opacity)
-        if overlaps(self.fan_bounds, transform.bounds):
-            left, bottom, right, top = self.fan_bounds
-            x, y = (left + right) / 2, (bottom + top) / 2
-            radius = self.rotor_diameter / 2
-            draw_image(self.fan_cavity, transform, self.fan_bounds, opacity * .82)
-            draw_image(self.rotor, transform, (x - radius, y - radius, x + radius, y + radius),
-                       opacity * .65, angle=self.rotor_angle)
-
-    @staticmethod
-    def _draw_structure(bounds, transform, opacity, edge=(91, 110, 117)):
+    def _draw_intake_fan(self, transform, opacity):
+        if self._visible_room() != self.start_room or 'mid' not in self.scenery.visible_layers:
+            return
+        l, b, r, t = self.rooms[self.start_room]
+        origin = ((l + r) / 2, (b + t) / 2)
+        bounds = parallax_bounds(self.fan_bounds, transform.center, origin, 'mid')
+        if not intersects(bounds, transform.bounds):
+            return
+        # 온전한 날개를 프레임 개구 안에 둔다. 캔버스 여백도 회전 지름에 포함한다.
         left, bottom, right, top = bounds
-        draw_rect(transform, bounds, (22, 32, 41), opacity)
-        if right - left >= 64:
-            draw_rect(transform, (left, top - 4, right, top), edge, opacity)
-            if top - bottom >= 22:
-                draw_rect(transform, (left + 4, top - 14, right - 4, top - 10), (39, 53, 63), opacity)
-        else:
-            draw_rect(transform, (left + 4, bottom, left + 7, top), (49, 66, 76), opacity)
+        width, height = right-left, top-bottom
+        # 새 하우징의 세로 비례와 원형 개구를 유지한다. 원화의 구멍 중심은 위에서 45.2%다.
+        frame_width = min(width, height*self.fan_shroud.w/self.fan_shroud.h)
+        frame_height = frame_width*self.fan_shroud.h/self.fan_shroud.w
+        x, y = (left+right)/2, bottom+frame_height*.548
+        radius = min(self.rotor_diameter/2, frame_width*.42)
+
+        def draw():
+            draw_image(self.rotor, transform, (x-radius,y-radius,x+radius,y+radius), opacity,
+                       angle=self.rotor_angle)
+            draw_image(self.fan_shroud, transform,
+                       (x-frame_width/2,bottom,x+frame_width/2,bottom+frame_height), opacity)
+
+        atmospheric_pass(self.scenery.atmosphere, draw, .38)
+
+    def _draw_power_inlet(self, transform, opacity):
+        if self._visible_room() != self.start_room:
+            return
+        x, y = self.power_entry
+        # 오른쪽 나사 단자의 중심을 스파크와 방전의 공통 원점에 맞춘다.
+        # 상단 실장판은 천장 단면 뒤로 들어가고 플레이 동선은 건드리지 않는다.
+        width = 1520
+        height = width * self.power_inlet.h / self.power_inlet.w
+        u, v = .753, .542
+        bounds = (x - width * u, y - height * (1-v),
+                  x + width * (1-u), y + height * v)
+        draw_image(self.power_inlet, transform, bounds, opacity)
+
+    def _visible_device(self, bounds):
+        return 'terrain' in self.scenery.visible_layers and any(
+            intersects(bounds, part) for part in self.footprints[self._visible_room()])
 
     def _draw_busbar(self, transform, opacity):
-        draw_image(self.busbar_art[self.power_restored], transform, self.busbar, opacity)
+        if not self._visible_device(self.busbar):
+            return
+        self.scenery.draw_terrain(self.busbar, transform, opacity)
+        if not self.power_restored:
+            x, y, r, t = self.busbar
+            draw_rect(transform, (x, t-4, r, t), (255, 172, 56), opacity)
 
     def _draw_device(self, kind, bounds, transform, opacity):
-        left, bottom, right, top = bounds
-        if kind == 'bridge':
-            if self.power_restored:
-                draw_image(self.bridge_art, transform, bounds, opacity)
-            else:
-                for x in (left, right - 12):
-                    draw_rect(transform, (x, top - 10, x + 12, top), (136, 92, 57), opacity)
+        x, y, r, t = bounds
+        if not self._visible_device(bounds):
             return
-        if kind in ('hatch', 'powered-hatch'):
-            opened = self.hatch_released if kind == 'hatch' else self.power_restored
-            if not opened:
-                draw_image(self.hatch_art, transform, bounds, opacity)
-            for edge in (left, right - 12):
-                draw_rect(transform, (edge, bottom, edge + 12, top),
-                          (81, 157, 144) if opened else (172, 120, 62), opacity)
+        closed = bounds in self.closed_shutters
+        shutter = self.scenery.image('shutter')
+        if closed:
+            draw_image(shutter, transform, bounds, opacity)
+        else:
+            # 열린 문은 윗틀에 수납된다. 같은 배율에서 드러난 상단 립만 보인다.
+            lip = min(14, t-y)
+            source_height = max(1, round(shutter.h * lip / (t-y)))
+            draw_image(shutter, transform, (x, t-lip, r, t), opacity,
+                       source=(0, 0, shutter.w, source_height))
+        draw_rect(transform, (x+3, t-9, r-3, t-4),
+                  (244, 162, 75) if closed else (108, 227, 202), opacity)
+
+    def _draw_station(self, key, prop, bounds, transform, opacity):
+        if not self._visible_device(bounds):
             return
-        opened = self.boss_defeated if kind == 'boss-shutter' else self.power_restored
-        image = self.shutter_art[opened]
-        lower = top - image.h * 2 if opened else bottom
-        draw_image(image, transform, (left, lower, right, top), opacity)
+        if key == 'pickup' and self.induction or key == 'buffer' and self.buffer_cell:
+            return
+        draw_image(self.scenery.image('station-' + prop), transform, bounds, opacity)
+        on = (prop == 'conduit' and self.induction or key == 'relay' and self.power_restored
+              or key == 'hatch-release' and self.hatch_released or key == 'output' and self.boss_defeated)
+        if on:
+            x, y, r, _ = bounds
+            center = (x + r) / 2
+            for dx in (-13, 0, 13):
+                draw_rect(transform, (center+dx-3, y+6, center+dx+3, y+10), (123, 252, 216), opacity)
 
-    def _draw_hatch_release(self, bounds, transform, opacity):
-        draw_image(self.relay_art[self.hatch_released], transform, bounds, opacity)
-
-    def _draw_powered(self, images, bounds, transform, opacity):
-        draw_image(images[self.power_restored], transform, bounds, opacity)
-
-    def _draw_socket(self, image, lit, bounds, transform, opacity):
-        draw_image(lit if self.reached_output else image, transform, bounds, opacity)
-
-    @staticmethod
-    def _draw(image, bounds, flip, transform, opacity):
-        draw_image(image, transform, bounds, opacity, flip_x=flip)
+    def draw_map(self, transform, current, player):
+        left, bottom, right, top = transform.bounds
+        w, h = right-left, top-bottom
+        draw_rect(transform, transform.bounds, (8, 18, 29), .94)
+        scale = min(.86*w/(2*self.half_width), .72*h/(2*self.half_height))
+        cx, cy = (left+right)/2, (top+bottom)/2
+        def rect(bounds, color, inset=0):
+            a,b,c,d = bounds
+            draw_rect(transform,(cx+a*scale+inset,cy+b*scale+inset,
+                                 cx+c*scale-inset,cy+d*scale-inset),color)
+        for key in self.visited:
+            for part in self.footprints[key]:
+                rect(part, (42, 121, 128) if key==current else (54, 75, 89))
+            for edge in self.rims[key]:
+                rect(edge, (111, 143, 145))
+        for a, b, kind, map_x, map_y, axis in self.passages:
+            if a not in self.visited and b not in self.visited:
+                continue
+            horizontal = axis == 'v'
+            x, y = self._point(map_x, map_y)
+            dx, dy = (45, 12) if horizontal else (12, 55)
+            locked = (kind == 'shutter' and not self.power_restored
+                      or kind == 'boss-shutter' and not self.boss_defeated
+                      or kind == 'hatch' and not self.hatch_released)
+            color = (246, 104, 73) if locked else (218, 175, 99)
+            rect((x-dx, y-dy, x+dx, y+dy), color)
+            if kind == 'drop':
+                rect((x-32, y-58, x+32, y-42), color)
+        for key,(info,(x,y)) in self.stations.items():
+            if self.room_at((x,y)) in self.visited:
+                rect((x-20,y-20,x+20,y+20),(118,211,200))
+        x,y=player.center
+        rect((x-30,y-30,x+30,y+30),(255,245,214))
 
     def render_items(self):
         return self.items

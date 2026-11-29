@@ -1,44 +1,52 @@
-"""전투 훈련장 지형과 표시."""
+"""+5VSB 대기전원 회로를 왕복하는 훈련장의 이동 경로."""
 
-from game_framework import Collider, GameObject, RenderItem, draw_rect
+import json
+from pathlib import Path
+
+from game_framework import Collider, GameObject
 
 from .character import GROUND_Y
+from .layered_environment import LayeredEnvironment
 
 
 WORLD_BOUNDS = (-1920, -360, 1920, 360)
 LEFT, BOTTOM, RIGHT, TOP = WORLD_BOUNDS
 GROUND = (LEFT, BOTTOM, RIGHT, GROUND_Y)
 WALLS = ((LEFT, GROUND_Y, LEFT + 32, TOP), (RIGHT - 32, GROUND_Y, RIGHT, TOP))
-LOW_WALL = (940, GROUND_Y, 972, -124)
-PLATFORMS = (
-    (-1480, -76, -1200, -60),
-    (-1120, 6, -880, 22),
-    (-760, -76, -500, -60),
-    (460, -76, 720, -60),
-    (800, 6, 1040, 22),
-    (1140, -76, 1430, -60),
-)
+TRAINING_ART = Path(__file__).resolve().parents[1] / 'assets/levels/calibration'
+_layout = json.loads((TRAINING_ART / 'layout.json').read_text(encoding='utf-8-sig'))
+LOW_WALL = tuple(_layout['low_wall'])
+PLATFORMS = tuple(map(tuple, _layout['platforms']))
+CASE_SOLIDS = tuple(map(tuple, _layout['case_solids']))
+REJOIN_ENCOUNTER = tuple(map(tuple, _layout['dust_lane']))
 
 
 class TrainingMap(GameObject):
     colliders = (Collider(GROUND, 'terrain', blocks={'player'}),
                  *(Collider(bounds, 'terrain', blocks={'player', 'enemy'})
                    for bounds in (*WALLS, LOW_WALL)),
-                 *(Collider(bounds, 'terrain', blocks={'player'}) for bounds in PLATFORMS))
+                 *(Collider(bounds, 'terrain', blocks={'player', 'enemy'}) for bounds in (*PLATFORMS, *CASE_SOLIDS)))
+
+    def __init__(self, images=None):
+        super().__init__()
+        self.art = ()
+        if images is not None:
+            rooms = {'left': (LEFT, BOTTOM, -640, TOP), 'center': (-640, BOTTOM, 640, TOP),
+                     'right': (640, BOTTOM, RIGHT, TOP)}
+            self.scenery = LayeredEnvironment(images, 'training', rooms, self.colliders, self._visible_room)
+            self.art = self.scenery.items
+
+    def _visible_room(self):
+        x = self.level.player.x
+        return 'left' if x < -640 else 'right' if x >= 640 else 'center'
 
     def render_items(self):
-        return (RenderItem(self._draw, draw_order=-2),)
+        return self.art
 
-    def _draw(self, transform, opacity):
-        draw_rect(transform, GROUND, (55, 62, 77), opacity)
-        draw_rect(transform, (LEFT, GROUND_Y - 6, RIGHT, GROUND_Y), (99, 110, 131), opacity)
-        for x in range(LEFT + 80, RIGHT, 160):
-            draw_rect(transform, (x, GROUND_Y - 35, x + 3, GROUND_Y - 6),
-                      (75, 84, 103), opacity)
-        for bounds in (*WALLS, LOW_WALL):
-            draw_rect(transform, bounds, (75, 84, 103), opacity)
-        left, _, right, top = LOW_WALL
-        draw_rect(transform, (left, top - 4, right, top), (126, 109, 85), opacity)
-        for left, bottom, right, top in PLATFORMS:
-            draw_rect(transform, (left, bottom, right, top), (75, 84, 103), opacity)
-            draw_rect(transform, (left, top - 4, right, top), (118, 133, 155), opacity)
+    def on_destroy(self):
+        if self.art:
+            self.scenery.atmosphere.close()
+
+    def update(self, dt):
+        if self.art:
+            self.scenery.update(dt)
