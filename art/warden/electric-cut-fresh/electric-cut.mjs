@@ -21,6 +21,13 @@ export function draw(p, t, o) {
   };
   const fade = Math.max(0,1-(t-.08)/.22);
   const head = Math.min(1,.14+t/.045);
+  // 궤적과 분기 모두 같은 2px 청록 몸통·백색 심·좁은 광륜을 쓴다.
+  const current = (a, b) => {
+    const [x,y]=a, [xx,yy]=b;
+    p.glowLine(x,y,xx,yy,8,C[2],.75*fade);
+    p.beam(x,y,xx,yy,2*Math.min(1,fade*2),C[t>.24?0:t>.2?2:3],1);
+    p.line(x,y,xx,yy,C[t>.24?1:t>.18?3:5],1);
+  };
   // 넓은 날은 2프레임만 유지하고 전류 가닥을 남긴다.
   if (t < .125) {
     const strength = t < .05 ? 1 : Math.max(0,1-(t-.05)/.075);
@@ -30,13 +37,20 @@ export function draw(p, t, o) {
       const width= Math.pow(Math.sin(Math.PI*u),.9)*(down?43:44)*strength;
       const a=point(u,0), b=point(Math.min(1,u+.013),0);
       const c=point(u,width), d=point(Math.min(1,u+.013),width);
-      p.poly([a,b,d,c],C[strength>.6?2:1],1);
+      p.poly([a,b,d,c],C[strength>.6?3:2],1);
+      const mid=point(u,width*.7), mid2=point(Math.min(1,u+.013),width*.7);
+      p.poly([a,b,mid2,mid],C[strength>.6?4:3],1);
       const inner=point(u,width*.32), inner2=point(Math.min(1,u+.013),width*.32);
-      p.poly([a,b,inner2,inner],C[t<.05?5:3],1);
+      p.poly([a,b,inner2,inner],C[t<=.05?5:4],1);
+      if(i%4===0) {
+        const end=point(Math.min(head,u+.04),width*.12);
+        const start=point(u,width*.12);
+        p.glowLine(...start,...end,13,C[2],.6*strength);
+      }
     }
   }
   const R=new Rng(o.seed+Math.floor(t/.05)*47);
-  for(let strand=0;strand<3;strand++) {
+  for(let strand=0;strand<2;strand++) {
     const pts=[];
     for(let i=0;i<=28;i++) {
       const u=i/28;
@@ -46,9 +60,7 @@ export function draw(p, t, o) {
     for(let i=1;i<pts.length;i++) {
       const u=i/28;
       if(u>head || (t>.1 && ((i+strand*3)%9 < (t-.1)*48))) continue;
-      const [x,y]=pts[i-1], [xx,yy]=pts[i];
-      p.glowLine(x,y,xx,yy,4,C[2],.18*fade);
-      p.line(x,y,xx,yy,C[t>.24?0:t>.18?1:t>.15?2:strand===0?5:3],1);
+      current(pts[i-1],pts[i]);
     }
   }
   // 방사상의 균일한 별 대신 곡선에 붙은 비대칭 분기 방전.
@@ -63,7 +75,6 @@ export function draw(p, t, o) {
       const f=k/4, jag=k===4?0:R.range(-5,5);
       pts.push([x+Math.cos(normal)*len*f-Math.sin(normal)*jag,y+Math.sin(normal)*len*f+Math.cos(normal)*jag]);
     }
-    p.polyline(pts,C[t<.13?5:2],1);
-    if(j%2===0) p.line(pts[2][0],pts[2][1],pts[2][0]-5,pts[2][1]+4,C[3],fade*.7);
+    for(let k=1;k<pts.length;k++) current(pts[k-1],pts[k]);
   }
 }
