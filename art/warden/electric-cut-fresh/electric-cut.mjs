@@ -2,7 +2,7 @@
 import { fit, mix, Rng } from '../../../.local-tools/pixelfx/src/core/index.js';
 
 export const meta = {
-  name: 'Warden electric cut', desc: '청백색 검날이 갈라진 전류로 풀리는 전기 베기',
+  name: 'Warden electric cut', desc: '고정 폭의 넓은 검광을 빛이 훑고 지나가는 전기 베기',
   tags: ['electric', 'slash'], size: [256, 224], origin: [96, 112],
   duration: 0.3, fps: 40, loop: false, bg: 'dark',
   options: { seed: 19, kind: 'ground', palette: ['#153875','#1c6bb9','#228fe1','#40cdec','#9efaff','#f0ffff'] },
@@ -22,33 +22,37 @@ export function draw(p, t, o) {
   };
   const width = u => Math.pow(Math.sin(Math.PI*u),.9)*(down?43:44);
   const at = (u,v) => point(u,width(u)*v);
-  // 고정 실루엣의 어두운 에너지층. 밝기는 전류와 광륜이 만든다.
-  for(let i=0;i<96;i++) {
-    const u=i/96, v=(i+1)/96;
-    p.poly([at(u,0),at(v,0),at(v,1),at(u,1)],C[0],1);
-  }
-  const R=new Rng(o.seed+Math.floor(t/.025)*173);
-  // 검날을 길게 가로지르는 전류가 갈라졌다 합쳐진다.
-  // 바깥 장식 가지나 검광 종료 후 남는 별도 가닥은 그리지 않는다.
-  for(let strand=0;strand<3;strand++) {
-    const pts=[];
-    for(let i=0;i<=28;i++) {
-      const u=i/28;
-      const f=Math.max(.04,Math.min(.94,.08+strand*.37+R.range(-.085,.085)));
-      pts.push(at(u,f));
+  // 넓고 연속된 검광 면. 곡률·폭은 고정하며 빛만 베는 방향으로 이동한다.
+  const sweep=Math.min(1,t/.075);
+  for(let i=0;i<88;i++) {
+    const u=i/88, end=(i+1)/88;
+    const pulse=Math.exp(-Math.pow((u-sweep)/.22,2));
+    for(let j=0;j<24;j++) {
+      const v=j/24, next=(j+1)/24;
+      const hot=Math.exp(-Math.pow((v-.18)/.27,2));
+      const light=Math.min(1,.15+.65*hot+.16*pulse);
+      const color=light<.5?mix(C[1],C[3],light*2):mix(C[3],C[5],(light-.5)*2);
+      p.poly([at(u,v),at(end,v),at(end,next),at(u,next)],color,1);
     }
-    for(let i=1;i<pts.length;i++) {
-      const a=pts[i-1], b=pts[i];
-      p.glowLine(...a,...b,5,C[2],.4*brightness);
-      p.glowLine(...a,...b,11,C[2],.22*brightness);
-      p.beam(...a,...b,2.2,C[3],1);
-      p.line(...a,...b,C[strand===0 || (i+strand)%4!==0?5:4],1);
-      if(strand>0 && i%11===strand*2) {
-        const c=at(Math.min(1,(i+2)/28),.08+(strand-1)*.37);
-        p.glowLine(...b,...c,3,C[2],.2*brightness);
-        p.beam(...b,...c,2,C[3],1);
-        p.line(...b,...c,C[4],1);
-      }
+    if(i%4===0) {
+      const a=at(u,.12),b=at(Math.min(1,u+4/88),.12);
+      p.glowLine(...a,...b,8,C[2],(.24+.12*pulse)*brightness);
+    }
+  }
+  // 검광의 일부 구간에서만 뛰는 짧고 굵은 전류. 전체를 전선으로 둘러싸지 않는다.
+  const R=new Rng(o.seed+Math.floor(t/.025)*173);
+  for(let j=0;j<2;j++) {
+    const start=.13+j*.4+Math.floor(t/.025)*.025;
+    const pts=[];
+    for(let k=0;k<=6;k++) {
+      const u=Math.min(.96,start+k*.025);
+      const depth=.55+R.range(-.14,.14);
+      pts.push(at(u,depth));
+    }
+    for(let k=1;k<pts.length;k++) {
+      p.glowLine(...pts[k-1],...pts[k],4,C[2],.25*brightness);
+      p.beam(...pts[k-1],...pts[k],2.2,C[3],1);
+      p.line(...pts[k-1],...pts[k],C[5],1);
     }
   }
 }
