@@ -159,15 +159,16 @@ class CombatSmoke(CharacterScene):
         push_key(pico.SDLK_d)
         wall_contact = LOW_WALL[0] - actor.body.bounds[2]
         yield from self.wait_until(lambda: isclose(actor.x, wall_contact))
-        camera_x = self.camera_center[0]
         self.screenshot = 'wall-blocked'
-        yield .32
-        assert isclose(actor.x, wall_contact) and self.camera_center[0] == camera_x < actor.x
+        yield from self.wait_until(lambda: self.camera_center == self.camera_rig.target)
+        assert self.camera_rig.velocity == (0, 0)
+        assert isclose(actor.x, wall_contact) and self.transform.bounds[0] < actor.x < self.transform.bounds[2]
+        camera_x = self.camera_center[0]
         push_key(pico.SDLK_d, pico.SDL_KEYUP)
         push_key(pico.SDLK_r)
         yield .05
         assert self.character is not actor and self.camera_center == (0, 0)
-        print(f'벽 접촉 x={wall_contact}, 고정 카메라 x={camera_x:.1f}', flush=True)
+        print(f'벽 접촉 x={wall_contact}, 추적 정지 x={camera_x:.1f}', flush=True)
         yield from self.downstrike_exercise()
         yield from self.training_routes()
 

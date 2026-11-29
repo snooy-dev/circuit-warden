@@ -1,6 +1,6 @@
 """서로 다른 깊이의 환경 부품과 충돌면을 실제 월드 좌표에 그린다."""
 
-from ctypes import byref, c_int
+from ctypes import byref, c_float, c_int
 from functools import lru_cache, partial
 from math import ceil, exp, floor, hypot
 from pathlib import Path
@@ -97,6 +97,8 @@ class LayeredEnvironment:
     def __init__(self, images, region, rooms, terrain, current_room):
         self.region, self.rooms, self.current_room = region, rooms, current_room
         self.terrain = terrain
+        self.room_panels = None
+        self.terrain_by_room = {}
         self.openings = {}
         self.doors = {}
         self.platform_faces = {}
@@ -130,10 +132,60 @@ class LayeredEnvironment:
             self.textures[name] = image
         return self.textures[name]
 
+    def _terrain_for(self, key):
+        if key in self.terrain_by_room:
+            return self.terrain_by_room[key]
+        return self.terrain() if callable(self.terrain) else self.terrain
+
+    def draw_in_room(self, room, draw, transform, opacity):
+        self.draw_panels(lambda _, tr, alpha: draw(tr, alpha), transform, opacity, only=room)
+
+    def draw_panels(self, draw, transform, opacity, *, only=None):
+        """연속 월드의 각 방은 화면에 남아 있는 자기 쪽 통로 단면만 그린다."""
+        panels = self.room_panels(transform.bounds) if self.room_panels else ((self.current_room(), transform.bounds),)
+        if len(panels) == 1:
+            key = panels[0][0]
+            if only is None or key == only:
+                draw(key, transform, opacity)
+            return
+        if only is not None and all(key != only for key, _ in panels):
+            return
+        sx, sy = c_float(), c_float()
+        pico.SDL_RenderGetScale(pico.renderer, byref(sx), byref(sy))
+        previous = pico.SDL_Rect()
+        clipped = pico.SDL_RenderIsClipEnabled(pico.renderer)
+        _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+        pico.SDL_RenderGetClipRect(pico.renderer, byref(previous))
+        try:
+            for key, (left, bottom, right, top) in panels:
+                if only is not None and key != only:
+                    continue
+                x, y = transform.point(left, top)
+                r, b = transform.point(right, bottom)
+                x, r = round(x*sx.value), round(r*sx.value)
+                y, b = round(y*sy.value), round(b*sy.value)
+                if clipped:
+                    x, y = max(x, previous.x), max(y, previous.y)
+                    r, b = min(r, previous.x+previous.w), min(b, previous.y+previous.h)
+                if x < r and y < b:
+                    clip = pico.SDL_Rect(x, y, r-x, b-y)
+                    _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+                    _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip)))
+                    _sdl(pico.SDL_RenderSetScale(pico.renderer, sx.value, sy.value))
+                    draw(key, transform, opacity)
+        finally:
+            _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
+            _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(previous) if clipped else None))
+            _sdl(pico.SDL_RenderSetScale(pico.renderer, sx.value, sy.value))
+
     def _draw(self, layer, transform, opacity):
         if layer not in self.visible_layers:
             return
-        key = self.current_room()
+        self.draw_panels(partial(self._draw_room, layer), transform, opacity)
+        if layer in ('mid', 'backing'):
+            soften_backdrop(self.atmosphere, 1.6 if layer == 'mid' else 1.1)
+
+    def _draw_room(self, layer, key, transform, opacity):
         room = self.rooms[key]
         l, b, r, t = room
         origin = ((l+r)/2, (b+t)/2)
@@ -169,8 +221,6 @@ class LayeredEnvironment:
                 self._draw_distant_parts(room_key, transform, opacity)
         elif layer == 'backing':
             atmospheric_pass(self.atmosphere, lambda: self._draw_backing(key, transform, opacity), .35)
-            # 근경도 초점면 뒤에 있다. 콘덴서·지지판까지 약하게 흐리고 이동면은 뒤에 그린다.
-            soften_backdrop(self.atmosphere, 1.1)
         elif layer == 'terrain' and (self.region, key) == ('cooling', 'C03'):
             solids = self.terrain()
             base = grounded_solids(solids, b)
@@ -186,7 +236,7 @@ class LayeredEnvironment:
         elif layer == 'terrain':
             if key in self.openings:
                 self._draw_case(key, transform, opacity)
-            colliders = self.terrain() if callable(self.terrain) else self.terrain
+            colliders = self._terrain_for(key)
             solids = tuple(getattr(collider, 'bounds', collider) for collider in colliders)
             ceilings = self.ceiling_faces.get(key, ())
             casing = self.platform_faces.get(key)
@@ -242,7 +292,6 @@ class LayeredEnvironment:
                     self._draw_front(room_key, transform, opacity)
             if layer == 'mid':
                 self._draw_shade(key, transform, opacity)
-                soften_backdrop(self.atmosphere, 1.6)
             elif layer == 'near':
                 airborne(self.region, key, room, transform, self.elapsed, opacity)
 
@@ -362,7 +411,7 @@ class LayeredEnvironment:
     def _installation_floor(self, key, x=None):
         """공중 발판이나 방 높이 대신 케이스 바닥의 연속된 몸체를 기준으로 삼는다."""
         l, b, r, t = self.rooms[key]
-        colliders = self.terrain() if callable(self.terrain) else self.terrain
+        colliders = self._terrain_for(key)
         solids = tuple(getattr(collider, 'bounds', collider) for collider in colliders)
         local = tuple((max(a,l), max(d,b), min(c,r), min(e,t)) for a,d,c,e in solids
                       if a < r and l < c and d < t and b < e)

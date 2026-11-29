@@ -1,6 +1,7 @@
 """사전 생성 PNG 전하와 거리 활성화. 픽셀 생성은 제작 도구에서만 수행한다."""
 
 import json
+from functools import partial
 from math import exp, floor, hypot, isfinite
 from pathlib import Path
 
@@ -93,9 +94,11 @@ class Charge(GameObject):
     def render_items(self):
         if self.spent:
             return ()
+        draw = self._draw
         layout = getattr(self.level, 'layout', None)
         if layout is not None:
-            room = layout._visible_room()
-            if layout.room_at(self.position, room) != room:
+            room = layout.room_at(self.position)
+            if room is None:
                 return ()
-        return (RenderItem(self._draw, draw_order=-1, opacity=self.spawn_opacity),)
+            draw = partial(layout.scenery.draw_in_room, room, draw)
+        return (RenderItem(draw, draw_order=-1, opacity=self.spawn_opacity),)

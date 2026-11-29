@@ -1,6 +1,7 @@
 """금속 먼지와 전원 구역 설비 몬스터."""
 
 import json
+from functools import partial
 from math import inf
 from pathlib import Path
 
@@ -199,10 +200,13 @@ class Enemy(GameObject):
         draw_sprite(self.frame, transform, (self.x, self.y),
                     (width * self.DRAW_SCALE, height * self.DRAW_SCALE), opacity, flip_x=self.facing < 0)
 
+    def _room_item(self, draw, order=0):
+        if self.room is not None:
+            draw = partial(self.level.layout.scenery.draw_in_room, self.room, draw)
+        return RenderItem(draw, order)
+
     def render_items(self):
-        if self.room is not None and self.level.layout._visible_room() != self.room:
-            return ()
-        return (RenderItem(self._draw),)
+        return (self._room_item(self._draw),)
 
 
 class CoolingFan(Enemy):
@@ -384,8 +388,7 @@ class PowerAssembly(Enemy):
             draw_rect(transform, (x, self.floor + 3, x + 4, self.floor + 15), color, opacity)
 
     def render_items(self):
-        body = super().render_items()
-        return (RenderItem(self._draw_warning, -1), *body) if body else ()
+        return (self._room_item(self._draw_warning, -1), *super().render_items())
 
 
 ENEMY_TYPES = {'metal_dust': Enemy, 'cooling_fan': CoolingFan, 'leaking_capacitor': LeakingCapacitor,
