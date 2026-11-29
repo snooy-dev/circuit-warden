@@ -3,6 +3,25 @@
 **확인일**: 2026-11-29
 **대상**: `feature/power-inlet-opening`의 분리된 워크트리. 게임 의존성은 원본 프로젝트의 게임 가상 환경을 사용한다.
 
+## 오프닝 효과 가시성 보정
+
+초기 단자 스파크의 크기와 표시 시간, 전체 화면 플래시, 바닥 방전의 주선을 보정했다. 컷 순서, 카메라, 입력 및 5초 조작 인계는 이전 구현의 값을 사용한다.
+
+```powershell
+$env:PIXELFX_DIR = 'D:/GitHub/circuit-warden/.local-tools/pixelfx'
+node scripts/bake-effects/power-entry.mjs
+$env:SDL_VIDEODRIVER = 'dummy'
+$env:SDL_AUDIODRIVER = 'dummy'
+$env:SDL_RENDER_DRIVER = 'software'
+& D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_cutscene_skip_accepts_following_movement_before_update tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_cutscene_hands_off_naturally_and_restart_only_plays_short_entry
+```
+
+시트 생성에 포함된 접점 연결·경계·빈 마지막 프레임 검사를 통과했다. 연결 두 펄스는 합계 100ms다. 시트 메타데이터의 17프레임·340ms와 접점 80ms를 유지했다. Skip·Escape, 같은 입력 묶음의 후속 이동, 자동 인계 및 R의 관련 검사 2개가 통과했다(0.816초).
+
+PowerShell에서 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -`에 캡처용 Python을 전달했다. `scripts/preview-power-opening.py`를 `importlib`으로 로드하고 `CAPTURE_FPS = 60`을 적용한 뒤 `--width 1280` 또는 `--width 1024`와 각 `--output-dir`을 전달해 `main()`을 실행했다. SDL dummy/software에서 두 출력 모두 360프레임을 저장하고 종료 코드 0을 반환했다.
+
+원본과 GIF에서 1.600초·2.000초의 단자 스파크, 2.883초·2.917초의 첫 바닥 방전, 2.950초의 펄스 사이 간격, 2.983초의 두 번째 방전, 3.200초의 착지를 확인했다. 양쪽 출력의 단자와 바닥 접점이 보인다. 사용자가 GIF 확인을 요청해 보이는 게임 창은 실행하지 않았다. 전체 회귀는 범위 밖이다. 최종 미술 평가는 사용자가 확인할 사항이다. [전체 GIF](../../docs/figures/power-inlet-opening/preview-v5.gif) · [효과 전후 비교](../../docs/figures/power-inlet-opening/before-after-entry-v5.gif) · [대표 시점](../../docs/figures/power-inlet-opening/contact-entry-v5.jpg)
+
 ## 승인된 네 컷의 재구현
 
 [네 컷 구도](../../docs/figures/power-inlet-opening/storyboard-v2.png)를 기준으로 기판 점등 전후와 인렛 아트를 제작해 기존 오프닝에 연결했다. 사용자 요청에 따라 보이는 게임 창을 띄우지 않고 SDL dummy/software 캡처로 GIF를 제작한다.

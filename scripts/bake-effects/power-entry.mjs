@@ -47,20 +47,24 @@ for (let i = 0; i < count; i++) {
     const tip = zigzag(r, sourceX, 0, sourceX + r.range(-4, 4), 4 + i * 3, .16, 0);
     trace(p, tip.paths[0].pts, i < 2 ? pale : white);
     if (i >= 2) trace(p, arcs[0], pale, 1, 0, Math.round(arcs[0].length * (i === 2 ? .25 : .65)));
-  } else if (after === 0 || after === 2) {
-    const points = arcs[after === 0 ? 0 : 1];
-    // 한 픽셀 중심선 양옆에 좁은 청색 테두리를 붙여 축소 화면에서도 폭을 유지한다.
-    for (const offset of [-1, 1]) {
-      trace(p, points.map(([x, y]) => [x + offset, y]), pale, .75);
+  } else if (after <= 2 || after === 4 || after === 5) {
+    const points = arcs[after <= 2 ? 0 : 1];
+    // 축소 화면에서도 밝은 몸통이 읽히도록 중심 세 픽셀과 좁은 테두리를 그린다.
+    for (const offset of [-2, 2]) {
+      trace(p, points.map(([x, y]) => [x + offset, y]), pale, .85);
     }
-    trace(p, points, after === 0 ? white : pale);
+    for (const offset of [-1, 0, 1]) {
+      trace(p, points.map(([x, y]) => [x + offset, y]), white);
+    }
     if (after === 0) {
       for (const [at,side] of [[8,-1],[16,1]]) {
         const [x,y]=points[at];
         trace(p,zigzag(new Rng(200+at),x,y,x+side*9,y+13,.12,0).paths[0].pts,pale);
       }
     }
-    p.line(landingX-6,landingY,landingX+7,landingY,white);
+    for (const offset of [-1, 0, 1]) {
+      p.line(landingX-8,landingY+offset,landingX+9,landingY+offset,white);
+    }
     connectedFrames++;
   }
   // 긴 줄기는 곧 끊기고, 나타나는 몸 가까이의 짧은 전류만 식는다.
@@ -94,6 +98,6 @@ for (let i = 0; i < count; i++) {
     sheet.set(rgba.subarray(start,start+width*4),(row*sheetWidth+(i%columns)*width)*4);
   }
 }
-assert.equal(connectedFrames,2,'전 구간 방전은 짧은 두 펄스만 재생한다.');
+assert.equal(connectedFrames,5,'전 구간 방전은 60ms와 40ms 두 펄스로 재생한다.');
 writeFileSync(new URL(data.file,out),encodePNG(sheetWidth,sheetHeight,sheet));
 console.log(`Baked ${count} frames; full connection ${connectedFrames*20}ms; metadata unchanged.`);

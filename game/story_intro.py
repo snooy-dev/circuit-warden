@@ -49,7 +49,7 @@ class PowerOpening:
         # 접속부의 국소 방전 뒤에도 컴퓨터와 팬은 계속 켜져 있다.
         level.layout.update((t - last) * _ease(t, .12, .65))
         for spark, start in zip(self.sparks, (SPARK_AT, SECOND_SPARK_AT)):
-            spark.update(max(0, t - start) - max(0, last - start))
+            spark.update((max(0, t - start) - max(0, last - start)) * .6)
         strike_dt = max(0, t - STRIKE_AT) - max(0, last - STRIKE_AT)
         if strike_dt and level.power_entry_effect is not None:
             level.power_entry_effect.update(strike_dt)
@@ -99,10 +99,10 @@ class PowerOpening:
                 if t >= start and not spark.finished:
                     frame = spark.frame
                     draw_sprite(frame, world, self.level.layout.power_entry,
-                                (frame.rect[2] * .9, frame.rect[3] * .9))
+                                (frame.rect[2] * 2.0, frame.rect[3] * 2.0))
             flash = max(0, 1 - abs(t - (STRIKE_AT + .08)) / .065)
             if flash:
-                draw_rect(ui, ui.bounds, (185, 224, 239), flash * .22)
+                draw_rect(ui, ui.bounds, (185, 224, 239), flash * .08)
         bar = height * .06 * (1 - _ease(t, 1.9, STRIKE_AT - .1))
         if bar:
             draw_rect(ui, (0, 0, width, bar), (0, 0, 0))

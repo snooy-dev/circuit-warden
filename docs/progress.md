@@ -4,7 +4,7 @@
 
 ## 현재 단계
 
-- **워든 등장 방전 굵기 재보정안:** 가는 주선이 실처럼 보인다는 사용자 피드백에 따라 중심선 양옆에 1픽셀씩 옅은 청색 가장자리를 붙였다. 두 번 짧게 닿는 펄스, 등장 시트의 17프레임·340ms·접점과 기존 착지 타이밍을 유지한다. 창 없이 60fps 실제 실행 프레임으로 굵기와 단자·바닥 연결을 비교했다. 새 효과의 최종 미술 평가는 사용자 확인 대기다. [굵기 전후 비교](figures/power-inlet-opening/before-after-entry-v4.gif) · [전체 GIF](figures/power-inlet-opening/preview-v4.gif) · [승인된 네 컷](figures/power-inlet-opening/storyboard-v2.png) · [기존 장면·입력 검증](../specs/036-power-inlet-opening/verification.md)
+- **오프닝 효과 가시성 보정:** 초기 단자 스파크를 더 크게 오래 표시하고 바닥 방전의 주선을 굵게 조정했다. 전체 화면 플래시를 낮춰 두 번의 방전과 단자·바닥 접점이 읽히게 했다. 승인된 네 컷과 기존 조작 인계를 유지한다. 두 크기의 캡처와 관련 검사 2개를 확인했으며 최종 미술 평가는 사용자 확인 대기다. [전후 비교](figures/power-inlet-opening/before-after-entry-v5.gif) · [전체 GIF](figures/power-inlet-opening/preview-v5.gif) · [검증](../specs/036-power-inlet-opening/verification.md)
 
 - **다른 구역의 근경 레이어 접지 보정:** 사용자가 설명한 문제는 원경·중경 위에 근경 물체가 떠 보이는 배치다. 주 변환부·출력부·냉각부 36실을 확인해 높은 플레이 턱을 따라 올라가던 근경 부품을 낮추고, 기존 판재를 같은 근경 깊이의 연속 설치면으로 배치했다. 일반 화면 101시점과 좁은 화면 대표 36시점을 직접 관찰했으며 네 구역 시차·배우 초점 검사를 통과했다. [전후 비교](figures/level-environments/depth-grounding-v7.jpg) · [36실 비교](../art/levels/mount-audit-v7/comparison.html)
 
