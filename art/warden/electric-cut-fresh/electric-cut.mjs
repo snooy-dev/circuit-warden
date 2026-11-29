@@ -1,5 +1,5 @@
 // 새로 그린 비대칭 검광. 원본은 곡선 방향만 참조하며 픽셀/마스크를 사용하지 않는다.
-import { fit, mix } from '../../../.local-tools/pixelfx/src/core/index.js';
+import { fit, mix, Rng } from '../../../.local-tools/pixelfx/src/core/index.js';
 
 export const meta = {
   name: 'Warden electric cut', desc: '청백색 검날이 갈라진 전류로 풀리는 전기 베기',
@@ -20,46 +20,35 @@ export function draw(p, t, o) {
     else { x = -8+(92-depth)*Math.cos(a); y = -14+(43-depth*.48)*Math.sin(a); }
     return [x*Math.cos(rot)-y*Math.sin(rot),x*Math.sin(rot)+y*Math.cos(rot)];
   };
-  const fade = Math.min(1,Math.max(0,1-(t-.05)/.075));
-  const head = 1;
-  // 궤적과 분기 모두 같은 2px 청록 몸통·백색 심·좁은 광륜을 쓴다.
-  const current = (a, b) => {
-    const [x,y]=a, [xx,yy]=b;
-    p.glowLine(x,y,xx,yy,5,C[2],.25*fade);
-    p.beam(x,y,xx,yy,2,C[t>.075?2:3],1);
-    p.line(x,y,xx,yy,C[t>.075?3:5],1);
-  };
-  // 검광의 폭·곡률·방전 두께는 고정하고 밝기만 낮춘다. 별도 잔상은 없다.
-  if (t < .125) {
-    const strength = t < .05 ? 1 : Math.max(0,1-(t-.05)/.075);
-    for (let i=0;i<100;i++) {
-      const u=i/99;
-      if(u>head) continue;
-      const width= Math.pow(Math.sin(Math.PI*u),.9)*(down?43:44);
-      const a=point(u,0), b=point(Math.min(1,u+.013),0);
-      const c=point(u,width), d=point(Math.min(1,u+.013),width);
-      p.poly([a,b,d,c],C[strength>.6?2:1],1);
-      const mid=point(u,width*.55), mid2=point(Math.min(1,u+.013),width*.55);
-      p.poly([a,b,mid2,mid],C[strength>.6?3:2],1);
-      const inner=point(u,width*.2), inner2=point(Math.min(1,u+.013),width*.2);
-      p.poly([a,b,inner2,inner],C[t<=.05?4:3],1);
-      if(i%4===0) {
-        const end=point(Math.min(head,u+.04),width*.12);
-        const start=point(u,width*.12);
-        p.glowLine(...start,...end,7,C[2],.2*strength);
+  const width = u => Math.pow(Math.sin(Math.PI*u),.9)*(down?43:44);
+  const at = (u,v) => point(u,width(u)*v);
+  // 고정 실루엣의 어두운 에너지층. 밝기는 전류와 광륜이 만든다.
+  for(let i=0;i<96;i++) {
+    const u=i/96, v=(i+1)/96;
+    p.poly([at(u,0),at(v,0),at(v,1),at(u,1)],C[0],1);
+  }
+  const R=new Rng(o.seed+Math.floor(t/.025)*173);
+  // 검날을 길게 가로지르는 전류가 갈라졌다 합쳐진다.
+  // 바깥 장식 가지나 검광 종료 후 남는 별도 가닥은 그리지 않는다.
+  for(let strand=0;strand<3;strand++) {
+    const pts=[];
+    for(let i=0;i<=28;i++) {
+      const u=i/28;
+      const f=Math.max(.04,Math.min(.94,.08+strand*.37+R.range(-.085,.085)));
+      pts.push(at(u,f));
+    }
+    for(let i=1;i<pts.length;i++) {
+      const a=pts[i-1], b=pts[i];
+      p.glowLine(...a,...b,5,C[2],.4*brightness);
+      p.glowLine(...a,...b,11,C[2],.22*brightness);
+      p.beam(...a,...b,2.2,C[3],1);
+      p.line(...a,...b,C[strand===0 || (i+strand)%4!==0?5:4],1);
+      if(strand>0 && i%11===strand*2) {
+        const c=at(Math.min(1,(i+2)/28),.08+(strand-1)*.37);
+        p.glowLine(...b,...c,3,C[2],.2*brightness);
+        p.beam(...b,...c,2,C[3],1);
+        p.line(...b,...c,C[4],1);
       }
     }
-  }
-  // 바깥으로 뻗는 가지 대신 검광의 두 경계 사이를 뛰는 짧은 아크.
-  // 각 아크는 공간을 유지하며 25ms마다 다음 접점으로 이동한다.
-  const phase=Math.floor(t/.025);
-  for(let j=0;j<3;j++) {
-    const u=.22+j*.23+(phase%3-1)*.035;
-    const width=Math.pow(Math.sin(Math.PI*u),.9)*(down?43:44);
-    const pts=[point(u,.1*width),point(u+.025,.36*width),
-      point(u-.018,.53*width),point(u+.035,.72*width),point(u+.018,.88*width)];
-    for(let k=1;k<pts.length;k++) current(pts[k-1],pts[k]);
-    const [x,y]=pts[0];
-    p.glow(x,y,4,C[3],.25*fade);
   }
 }
