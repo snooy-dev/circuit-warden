@@ -457,12 +457,15 @@ class Character(GameObject):
             self._show_jump()
         return True
 
+    def clear_input(self):
+        self.pressed.clear()
+        self.buffered_action = None
+        self._release_jump()
+
     def control(self, event):
         if event.type == pico.SDL_WINDOWEVENT and event.event in (
                 pico.SDL_WINDOWEVENT_FOCUS_LOST, pico.SDL_WINDOWEVENT_MINIMIZED):
-            self.pressed.clear()
-            self.buffered_action = None
-            self._release_jump()
+            self.clear_input()
         elif event.type == pico.SDL_KEYDOWN and event.key in MOVE_KEYS | DASH_KEYS | {
                 pico.SDLK_SPACE, pico.SDLK_j, pico.SDLK_s}:
             if event.key == pico.SDLK_SPACE and event.key not in self.pressed:

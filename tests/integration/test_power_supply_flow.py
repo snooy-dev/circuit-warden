@@ -77,7 +77,7 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         self.assertTrue(charge.in_range(actor.center))
         self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_TAB))
         self.assertTrue(self.scene.map_open)
-        self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+        self.scene.restart_from_pause()
         self.assertFalse(self.scene.map_open)
         self.assertFalse(layout.buffer_cell or layout.induction or self.scene.character.induction_jump)
 
@@ -115,27 +115,23 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         scene = self.scene
         camera = scene.camera_center, scene.view_height
         for elapsed in (.4, COMPUTER_END + .3, STRIKE_AT + .15, HANDOFF_AT - .05):
-            for shortcut in ('escape', 'click'):
-                with self.subTest(elapsed=elapsed, shortcut=shortcut):
-                    opening = self.start_opening()
-                    scene.update(elapsed)
-                    self.assertIs(scene.opening, opening)
-                    if shortcut == 'escape':
-                        self.assertTrue(scene.handle_escape())
-                    else:
-                        transform = opening.canvas.transform(scene.engine.viewport)
-                        scene.engine.event_to_output.return_value = transform.point(
-                            transform.bounds[2] - 80, transform.bounds[3] - 26)
-                        for kind in (pico.SDL_MOUSEBUTTONDOWN, pico.SDL_MOUSEBUTTONUP):
-                            scene.handle_event(SimpleNamespace(type=kind, button=pico.SDL_BUTTON_LEFT))
-                    self.assert_opening_handoff(camera)
-                    start = scene.character.x
-                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
-                    scene.update(.1)
-                    self.assertGreater(scene.character.x, start)
-                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_d))
-                    scene.character.x, scene.character.y = self.level.layout.player_start
-                    scene.camera_center, scene.view_height = camera
+            with self.subTest(elapsed=elapsed):
+                opening = self.start_opening()
+                scene.update(elapsed)
+                self.assertIs(scene.opening, opening)
+                transform = opening.canvas.transform(scene.engine.viewport)
+                scene.engine.event_to_output.return_value = transform.point(
+                    transform.bounds[2] - 80, transform.bounds[3] - 26)
+                for kind in (pico.SDL_MOUSEBUTTONDOWN, pico.SDL_MOUSEBUTTONUP):
+                    scene.handle_event(SimpleNamespace(type=kind, button=pico.SDL_BUTTON_LEFT))
+                self.assert_opening_handoff(camera)
+                start = scene.character.x
+                scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
+                scene.update(.1)
+                self.assertGreater(scene.character.x, start)
+                scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_d))
+                scene.character.x, scene.character.y = self.level.layout.player_start
+                scene.camera_center, scene.view_height = camera
 
     def test_cutscene_hands_off_naturally_and_restart_only_plays_short_entry(self):
         scene, level = self.scene, self.level
@@ -151,7 +147,7 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         scene.update(.02)
         self.assert_opening_handoff(camera)
 
-        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+        scene.restart_from_pause()
         self.assertIsNone(scene.opening)
         self.assertIsNotNone(level.power_entry_effect)
         self.assertEqual(scene.character.spawn_opacity, 0.0)
@@ -186,3 +182,19 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         actor.view_bounds = left, y - 60, right, top
         charge.update(0)
         self.assertTrue(charge.active)
+
+    def test_charge_above_intake_platform_activates_from_floor(self):
+        actor, layout = self.scene.character, self.level.layout
+        charge = self.level.charges[0]
+        charge.position = layout._point(814, 1638.5)
+        actor.view_bounds = layout.rooms['intake']
+        for x in (540, 620, 814):
+            with self.subTest(x=x):
+                actor.x, actor.y = layout._point(x, 1800)
+                self.assertTrue(charge.in_range(actor.center))
+                self.assertTrue(actor.can_place_center(charge.position))
+                charge.update(0)
+                self.assertTrue(charge.active)
+        self.level.mode._teleport(charge, actor.center)
+        self.assertEqual(actor.center, charge.position)
+        self.assertTrue(charge.spent)

@@ -294,7 +294,7 @@ class PowerSupplyMap(GameObject):
         if not self.power_restored and left <= x <= right and bottom <= y <= top:
             return True
         return any(blocking_contact(player.hurt_box, bounds, (x - cx, y - cy)) is not None
-                   for bounds in self.closed_shutters + self.teleport_barriers)
+                   for bounds in (*self.closed_shutters, *self.rims[room]))
 
     def check_output(self, player):
         if (self.reached_output or not self.power_restored or not self.boss_defeated

@@ -182,7 +182,7 @@ class BasicEnemyTests(CombatFixture):
         self.assertEqual(self.enemy.hp, 2)
         self.level.update(.05)
         self.assertLess(self.enemy.x, -70)
-        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+        self.level.reset_combat()
         self.level.update(.02)
         self.assertAlmostEqual(self.level.player.player.elapsed, .02)
         self.assertEqual(self.level.enemy.x, enemy_rules.SPAWN_X)
@@ -493,8 +493,7 @@ class EnemyChargeTests(CombatFixture):
         self.level.update(3)
         self.assertEqual((self.enemy.state, self.actor.x, self.actor.pressed), ('idle', stopped, set()))
 
-        reset = SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r)
-        self.level.handle_event(reset)
+        self.level.reset_combat()
         player, enemy = self.level.player, self.level.enemy
         self.assertEqual((player.hp, player.x, enemy.hp, enemy.x), (5, 0, 3, 220))
         self.assertIsNone(self.actor.level)
@@ -506,9 +505,6 @@ class EnemyChargeTests(CombatFixture):
         self.assertIs(enemy.clips, self.enemy.clips)
         self.assertIs(enemy.animation.clip, enemy.clips['idle'])
         self.assertEqual(enemy.animation.elapsed, 0)
-        self.level.handle_event(reset)
-        self.assertIs(self.level.player, player)
-        self.assertIs(self.level.enemy, enemy)
 
     def test_sword_hits_enemy_leaving_during_active_window(self):
         self.start_mid_swing()

@@ -108,7 +108,7 @@ class RegionSceneTests(unittest.TestCase):
         use('C01')
         use('C08')
         self.assertEqual(scene.character.hp, 3)
-        self.key(scene, pico.SDLK_r)
+        scene.restart_from_pause()
         self.assertEqual(layout.room_id, 'S01')
         self.assertFalse(layout.completed or layout.opened)
 
@@ -461,7 +461,7 @@ class RegionSceneTests(unittest.TestCase):
         for _ in range(30):
             scene.update(1/60)
         self.assertEqual(level.layout.room_id, 'S06')
-        self.key(scene, pico.SDLK_r)
+        scene.restart_from_pause()
         self.assertEqual(level.layout.room_id, 'S01')
         self.assertFalse(level.layout.opened)
 

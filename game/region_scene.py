@@ -225,6 +225,7 @@ class RegionScene(CharacterScene):
         self.level.mode.event_to_world = self.event_to_world
         self.level.mode.cursor_to_world = self.cursor_to_world
         self.opening = self._pixel_target = self._pixel_size = None
+        self.pause_menu = None
         self.active_room = None
         self.camera_rig = CameraRig()
         self._entry_height = None
@@ -239,7 +240,7 @@ class RegionScene(CharacterScene):
 
     def _set_title(self):
         area = b'Secondary Output Filter' if region_of(self.level.layout.room_id) == 'storage' else b'Heatsink and Exhaust'
-        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | R: restart')
+        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | Esc: pause')
 
     def _restore_service_entry(self):
         self.level.enter_room('S01', self.service_entry)
@@ -249,7 +250,7 @@ class RegionScene(CharacterScene):
         self.service_run.restore_player(self.character)
 
     def handle_event(self, event):
-        if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
+        if not self.pause_menu.visible and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
             if not getattr(event, 'repeat', False):
                 self._use_passage()
                 self._follow_camera(0, self.character.x)
@@ -302,11 +303,11 @@ class RegionScene(CharacterScene):
         self._track_camera(dt, previous_x, layout.room_id, (CameraZone(self.level.world_bounds),),
                            (mouth.view(player) for mouth in layout.mouths), focus_y)
 
-    def draw(self):
-        super().draw()
-        if self.engine.output_valid:
-            layout = self.level.layout
-            self.room_label.text = f'{layout.room_id}  {layout.room.name}'
-            dest = layout.nearby_exit(self.character)
-            self.exit_label.text = layout.hint(dest) if dest else ''
-            self.renderer.draw_ui(self.power_canvas, self.power_canvas.transform(self.engine.viewport))
+    def _draw_hud(self):
+        layout = self.level.layout
+        self.room_label.text = f'{layout.room_id}  {layout.room.name}'
+        dest = layout.nearby_exit(self.character)
+        self.exit_label.text = layout.hint(dest) if dest else ''
+        if self.character.hp == 0:
+            self.exit_label.text = 'WARDEN DOWN  /  ESC: PAUSE MENU'
+        self.renderer.draw_ui(self.power_canvas, self.power_canvas.transform(self.engine.viewport))

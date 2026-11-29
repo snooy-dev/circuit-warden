@@ -12,7 +12,7 @@ from game.downstrike import REACH, WINDUP
 from game.effects import SpriteEffect
 from game.scene import CharacterScene, DEFAULT_SIZE
 from game.training_map import LOW_WALL, PLATFORMS, REJOIN_ENCOUNTER
-from tests.smoke.character_smoke import CharacterSmoke, push_key
+from tests.smoke.character_smoke import push_restart, CharacterSmoke, push_key
 
 
 class CombatSmoke(CharacterScene):
@@ -165,7 +165,7 @@ class CombatSmoke(CharacterScene):
         assert isclose(actor.x, wall_contact) and self.transform.bounds[0] < actor.x < self.transform.bounds[2]
         camera_x = self.camera_center[0]
         push_key(pico.SDLK_d, pico.SDL_KEYUP)
-        push_key(pico.SDLK_r)
+        push_restart()
         yield .05
         assert self.character is not actor and self.camera_center == (0, 0)
         print(f'벽 접촉 x={wall_contact}, 추적 정지 x={camera_x:.1f}', flush=True)

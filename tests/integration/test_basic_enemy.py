@@ -136,7 +136,7 @@ class BasicEnemySceneTests(unittest.TestCase):
                     actor.take_hit()
                     enemy.take_hit()
                     charges = tuple(scene.level.charges)
-                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r, repeat=0))
+                    scene.restart_from_pause()
                     scene.update(0)
                     self.assertTrue(all(obj.level is None for obj in (actor, enemy)))
                     self.assertTrue(all(charge.level is None for charge in charges))
@@ -233,7 +233,7 @@ class BasicEnemySceneTests(unittest.TestCase):
             self.assertIsNotNone(link)
             self.assertTrue(charges[2].spent)
             mode.pending_charge = charges[1]
-            scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+            scene.restart_from_pause()
             self.assertIsNone(link.level)
             self.assertFalse(any(isinstance(obj, TeleportLink) for obj in scene.level.objects))
             self.assertEqual((mode.pending_charge, mode.teleport_link), (None, None))

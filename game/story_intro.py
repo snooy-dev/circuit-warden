@@ -37,7 +37,7 @@ class PowerOpening:
         self.sparks = [SpritePlayer(spark_clip) for _ in range(2)]
         self.canvas = Canvas(reference_size)
         self.input = ButtonInput(self.canvas)
-        self.canvas.add(Button('Skip  [Esc]', self.skip, anchor=(1, 1), x=-122, y=-49,
+        self.canvas.add(Button('Skip', self.skip, anchor=(1, 1), x=-122, y=-49,
                                width=113, height=44, size=24, color=(151, 212, 207),
                                font_path=MENU_FONT))
         for charge in level.charges:

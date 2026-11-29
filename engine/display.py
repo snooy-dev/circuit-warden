@@ -9,6 +9,11 @@ WIDTH, HEIGHT = 800, 600
 class Display:
     """Engine이 초기화한 표시 상태를 사용하는 내부 기반 클래스."""
 
+    @property
+    def windowed_size(self):
+        """전체화면을 해제할 때 사용할 창 크기."""
+        return self._windowed_size
+
     @staticmethod
     def _validate_size(width, height):
         if any(type(value) is not int or value <= 0 for value in (width, height)):
