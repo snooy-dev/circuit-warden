@@ -53,6 +53,27 @@ class CameraZoneTests(PowerSupplyFixture):
         self.assertLessEqual(b - 1e-6, actor.y)
         self.assertLessEqual(actor.center[1], t + 1e-6)
 
+    def test_every_power_passage_has_a_continuous_approach_target(self):
+        scene, layout, actor = self.scene, self.level.layout, self.scene.character
+        for width in (1280, 1024):
+            scene.engine.viewport = (0, 0, width, 720)
+            for room, gates in layout.exit_views.items():
+                for gate in gates:
+                    with self.subTest(width=width, room=room, destination=gate.destination):
+                        point = [0., 0.]
+                        point[1-gate.axis] = (gate.low + BODY_HEIGHT/2 if gate.axis == 0
+                                              else (gate.low+gate.high)/2)
+                        targets = []
+                        scene.active_room = None
+                        layout._last_room = room
+                        for distance in (321, 319):
+                            point[gate.axis] = gate.edge - distance*gate.side
+                            actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
+                            scene._follow_camera(0, actor.x)
+                            self.assertEqual(scene.active_room, room)
+                            targets.append(scene.camera_rig.target)
+                        self.assertLessEqual(dist(*targets), 2.000001)
+
     def test_jump_across_a_footprint_height_keeps_the_horizontal_camera(self):
         scene = self.scene
         actor = scene.character

@@ -357,6 +357,10 @@ class RegionSceneTests(unittest.TestCase):
                         point[gate.axis] = gate.edge-gate.side*10
                         point[1-gate.axis] = (gate.low+BODY_HEIGHT/2 if gate.axis == 0
                                              else (gate.low+gate.high)/2)
+                        if (source, gate.destination) == ('rift', 'archive'):
+                            point[1] = -644+BODY_HEIGHT/2  # 도착측 턱 위의 통과 높이
+                        if {source, gate.destination} == {'earth', 'kiln'}:
+                            point[0] = 3370  # 축 중앙을 덮는 판재 왼쪽의 열린 경로
                         actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
                         layout._last_room, scene.active_room = source, None
                         scene._follow_camera(0, actor.x)
@@ -365,6 +369,11 @@ class RegionSceneTests(unittest.TestCase):
                         scene._follow_camera(1/60, actor.x)
                         self.assertEqual(scene.active_room, source)
                         self.assert_player_in_view(scene)
+                        if gate.axis == 1:
+                            _, bottom, _, top = scene.transform.bounds
+                            self.assertLessEqual(actor.y+BODY_HEIGHT, top)
+                            boundary = top if gate.side > 0 else bottom
+                            self.assertAlmostEqual((boundary-gate.edge)*gate.side, 64)
                         assert_drawn_room(source, gate.destination)
                         old_center = scene.camera_center
                         point[gate.axis] += gate.side*2

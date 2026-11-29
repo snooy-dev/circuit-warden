@@ -1,0 +1,394 @@
+[
+  {
+    "case": "power-horizontal",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 169,
+    "rooms": [
+      "intake",
+      "rift",
+      "intake"
+    ],
+    "minimum_player_margin_px": 2.360760000301525,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 1152.0,
+    "cut_steps": [
+      1158.1299581653175,
+      1158.1299581653175
+    ],
+    "final_player": [
+      -4624.722463999293,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "region-horizontal",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 57,
+    "rooms": [
+      "S01",
+      "S02",
+      "S01"
+    ],
+    "minimum_player_margin_px": 1.0,
+    "largest_in_room_step": 2.2546873857978085,
+    "camera_x_span": 102.0,
+    "cut_steps": [
+      113.59577456930342,
+      105.44909058176557
+    ],
+    "final_player": [
+      1447.0,
+      155.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "rift-door-jump",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 56,
+    "rooms": [
+      "rift"
+    ],
+    "minimum_player_margin_px": 155.0,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 0.0,
+    "cut_steps": [],
+    "final_player": [
+      -4350.0,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "intake-jump",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 56,
+    "rooms": [
+      "intake"
+    ],
+    "minimum_player_margin_px": 36.0,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 0.0,
+    "cut_steps": [],
+    "final_player": [
+      -5188.0,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "power-horizontal",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 169,
+    "rooms": [
+      "intake",
+      "rift",
+      "intake"
+    ],
+    "minimum_player_margin_px": 2.428152000065893,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 896.0,
+    "cut_steps": [
+      903.8678000681294,
+      903.8678000681294
+    ],
+    "final_player": [
+      -4624.408448000555,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "region-horizontal",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 57,
+    "rooms": [
+      "S01",
+      "S02",
+      "S01"
+    ],
+    "minimum_player_margin_px": 1.0,
+    "largest_in_room_step": 2.2645361201963965,
+    "camera_x_span": 358.0,
+    "cut_steps": [
+      361.4747570716384,
+      358.98471025788604
+    ],
+    "final_player": [
+      1447.0,
+      155.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "rift-door-jump",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 56,
+    "rooms": [
+      "rift"
+    ],
+    "minimum_player_margin_px": 155.0,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 0.0,
+    "cut_steps": [],
+    "final_player": [
+      -4350.0,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "intake-jump",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 56,
+    "rooms": [
+      "intake"
+    ],
+    "minimum_player_margin_px": 36.0,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 0.0,
+    "cut_steps": [],
+    "final_player": [
+      -5188.0,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "power-vertical",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 41,
+    "rooms": [
+      "rift",
+      "catch"
+    ],
+    "minimum_player_margin_px": 30.27034888822959,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 31.0,
+    "cut_steps": [
+      465.0344073291782
+    ],
+    "final_player": [
+      -4215.0,
+      -1260.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "power-up",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 10,
+    "rooms": [
+      "earth",
+      "kiln"
+    ],
+    "minimum_player_margin_px": 40.3050621358301,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 166.0,
+    "cut_steps": [
+      601.8457028175909
+    ],
+    "final_player": [
+      3370.0,
+      -759.4634424196037
+    ],
+    "landed": false
+  },
+  {
+    "case": "power-vertical",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 41,
+    "rooms": [
+      "rift",
+      "catch"
+    ],
+    "minimum_player_margin_px": 36.24944585236358,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 0.0,
+    "cut_steps": [
+      464.0
+    ],
+    "final_player": [
+      -4215.0,
+      -1260.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "power-up",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 10,
+    "rooms": [
+      "earth",
+      "kiln"
+    ],
+    "minimum_player_margin_px": 38.056704605597474,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 38.0,
+    "cut_steps": [
+      579.7467119354797
+    ],
+    "final_player": [
+      3370.0,
+      -762.2276206027326
+    ],
+    "landed": false
+  },
+  {
+    "case": "gauge-horizontal",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 169,
+    "rooms": [
+      "gauge",
+      "core",
+      "gauge"
+    ],
+    "minimum_player_margin_px": 2.347296000807546,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 1152.0,
+    "cut_steps": [
+      1174.5403356207057,
+      1174.5403356207057
+    ],
+    "final_player": [
+      -154.06786400207784,
+      160.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "gauge-horizontal",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 171,
+    "rooms": [
+      "gauge",
+      "core",
+      "gauge"
+    ],
+    "minimum_player_margin_px": 0.038472001324407756,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 896.0,
+    "cut_steps": [
+      924.8010596879742,
+      924.8010596879742
+    ],
+    "final_player": [
+      -156.6398960010847,
+      160.0
+    ],
+    "landed": true
+  }
+]
