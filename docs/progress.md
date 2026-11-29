@@ -4,7 +4,7 @@
 
 ## 현재 단계
 
-- **PC 점등과 전원 인렛 오프닝 미리보기:** PC 내부 점등·팬 회전에서 PSU 안쪽 인렛 단자의 스파크와 아래 바닥 워든 등장으로 이어진다. 별도 워크트리에서 두 창 크기의 자연 인계, Skip·Escape, R, 훈련장 경로를 확인했다. 기존 기동 실패 연출의 후속 미리보기이며 사용자 직접 플레이와 최종 아트 평가는 남아 있다. [실제 화면](figures/power-inlet-opening/preview.gif) · [검증](../specs/036-power-inlet-opening/verification.md) · [이전 연출 기록](../specs/023-story-intro/verification.md)
+- **오프닝 구도 재검토·구현 보류:** 사용자가 컴퓨터 전체를 보여주는 기존 미리보기를 게임 컨셉과 맞지 않는 것으로 판단했다. 부품 일부의 점등으로 전원 인가를 알리고 인렛 스파크·워든 등장으로 이어지는 주요 컷 예상 화면을 먼저 검토한다. 게임 창은 종료했으며 이후 확인은 GIF로 충분하다. 새 구도는 아직 미채택이고 게임 코드 변경은 보류한다. [네 컷 예상 화면](figures/power-inlet-opening/storyboard-v2.png) · [기존 미리보기](figures/power-inlet-opening/preview.gif) · [기존 구현 검증](../specs/036-power-inlet-opening/verification.md)
 
 - **다른 구역의 근경 레이어 접지 보정:** 사용자가 설명한 문제는 원경·중경 위에 근경 물체가 떠 보이는 배치다. 주 변환부·출력부·냉각부 36실을 확인해 높은 플레이 턱을 따라 올라가던 근경 부품을 낮추고, 기존 판재를 같은 근경 깊이의 연속 설치면으로 배치했다. 일반 화면 101시점과 좁은 화면 대표 36시점을 직접 관찰했으며 네 구역 시차·배우 초점 검사를 통과했다. [전후 비교](figures/level-environments/depth-grounding-v7.jpg) · [36실 비교](../art/levels/mount-audit-v7/comparison.html)
 
