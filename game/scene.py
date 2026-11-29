@@ -815,11 +815,11 @@ class CharacterScene(LevelScene):
 
     def _track_camera(self, dt, previous_x, room, zones, exits, focus_y):
         player = self.character
-        reset = self.active_room is None
+        reset = self.active_room != room
         self.active_room = room
         frame = self.camera_rig.frame(room, zones, player.center, exits, reset=reset, grounded=player.grounded)
         dx = player.x-previous_x
-        lead_x = max(-54., min(54., dx/dt*.085)) if dt else 0.
+        lead_x = max(-54., min(54., dx/dt*.085)) if dt and not reset else 0.
         falling = player.velocity_y < -300 and room != 'standby'
         if falling:
             focus_y += max(-80., player.velocity_y*.08)

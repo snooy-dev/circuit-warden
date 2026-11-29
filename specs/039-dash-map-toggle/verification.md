@@ -22,3 +22,11 @@
 ## 문서 영향·남은 범위
 
 basic-gameplay의 조작·거리, game-design의 지도·대시 의도, architecture의 입력·적분 설명, progress를 동기화했다. 기존 긴 power_supply_smoke 경로는 지도 닫기 입력을 수정했으며 전체 탐험 시나리오는 범위 밖으로 실행하지 않았다. 전체 회귀 검사는 요청 범위 밖이다. 사용자 직접 플레이에 따른 속도·거리 선호는 미확인이다. 필수 검사 실패와 문서 불일치는 남아 있지 않다.
+
+## PR 병합 전 main 통합
+
+최신 origin/main `c67d2dd`의 방 경계 카메라 수정을 merge했다. progress의 내용 충돌은 대시·지도 항목과 main의 최신 카메라 항목을 모두 보존해 해결했다. 코드 충돌은 없었다.
+
+`PY -B -m unittest tests.integration.test_dash_animation tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_map_toggles_on_tab_press_and_closes_on_focus_loss tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_winding_contacts_and_optional_capacitor_reset tests.integration.test_camera_zones.CameraZoneTests.test_continuous_horizontal_passage_round_trip_has_no_world_coordinate_jump tests.integration.test_region_scene.RegionSceneTests.test_power_exits_cut_to_only_the_destination_without_moving_player -q`
+
+통합 검사 10개 통과, `git diff --check` 통과. 대시·지도와 방 경계 전환에 직접 영향을 받는 범위를 확인했다. 실제 SDL 화면은 앞선 결과를 재사용했다.

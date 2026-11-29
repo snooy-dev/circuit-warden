@@ -46,6 +46,15 @@ class CameraCapture:
         self.started = monotonic()
         if self.level.power_supply:
             self.level.finish_power_entry()
+        self.drawn_rooms = set()
+        scenery = self.level.layout.scenery
+        draw_room = scenery._draw_room
+
+        def record_room(layer, key, transform, opacity):
+            self.drawn_rooms.add(key)
+            draw_room(layer, key, transform, opacity)
+
+        scenery._draw_room = record_room
         scenarios = {
             'power-horizontal': self.power_horizontal,
             'power-vertical': self.power_vertical,
@@ -68,6 +77,7 @@ class CameraCapture:
         self.dt = dt
 
     def draw(self):
+        self.drawn_rooms.clear()
         super().draw()
         if self.segment is not None:
             self.capture()
@@ -91,8 +101,10 @@ class CameraCapture:
         feet = transform.point(actor.x, actor.y)
         vx, vy, vw, vh = transform.viewport
         view_margin = min(center[0]-vx, vx+vw-center[0], center[1]-vy, vy+vh-feet[1])
+        assert self.drawn_rooms == {self.active_room}, (self.active_room, self.drawn_rooms)
         self.frames.append(dict(frame=len(self.frames), segment=self.segment, dt=self.dt,
                                 room=self.active_room, camera=self.camera_center, target=self.camera_rig.target,
+                                drawn_rooms=sorted(self.drawn_rooms),
                                 camera_velocity=self.camera_rig.velocity, actor=(actor.x, actor.y),
                                 actor_center_px=center, actor_feet_px=feet, view_margin=view_margin,
                                 grounded=actor.grounded))
@@ -203,8 +215,14 @@ class CameraCapture:
         assert self.finished and len(self.frames) > 2
         margin = min(frame['view_margin'] for frame in self.frames)
         assert margin >= -1, (self.case, min(self.frames, key=lambda frame: frame['view_margin']))
-        comparable = [(a, b) for a, b in adjacent_frames(self.frames)
-                      if self.case != 'region-horizontal' or a['room'] == b['room']]
+        cuts = [(a, b) for a, b in adjacent_frames(self.frames) if a['room'] != b['room']]
+        expected_cuts = {'power-horizontal': 2, 'region-horizontal': 2, 'power-vertical': 1}
+        assert len(cuts) == expected_cuts.get(self.case, 0), (self.case, cuts)
+        for before, after in cuts:
+            assert after['camera'] == after['target'] and after['camera_velocity'] == (0, 0), after
+            if self.level.power_supply:
+                assert dist(before['camera'], after['camera']) > 40, (before, after)
+        comparable = [(a, b) for a, b in adjacent_frames(self.frames) if a['room'] == b['room']]
         steps = [(dist(a['camera'], b['camera']), b['dt']) for a, b in comparable]
         max_step = max(step for step, _ in steps)
         assert all(step <= 40 * max(1, 60*dt) for step, dt in steps), (self.case, max_step)
@@ -215,7 +233,8 @@ class CameraCapture:
         xs = [frame['camera'][0] for frame in self.frames]
         return dict(case=self.case, window=self.size, output=self.output_size, driver=self.driver,
                     frames=len(self.frames), rooms=rooms, minimum_player_margin_px=margin,
-                    largest_camera_step=max_step, camera_x_span=max(xs)-min(xs),
+                    largest_in_room_step=max_step, camera_x_span=max(xs)-min(xs),
+                    cut_steps=[dist(a['camera'], b['camera']) for a, b in cuts],
                     final_player=self.frames[-1]['actor'], landed=self.frames[-1]['grounded'])
 
 
