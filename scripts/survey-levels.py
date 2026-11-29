@@ -9,7 +9,7 @@ from pathlib import Path
 import random
 import sys
 
-if '--native' not in sys.argv:
+if __name__ == '__main__' and '--native' not in sys.argv:
     os.environ.update(SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

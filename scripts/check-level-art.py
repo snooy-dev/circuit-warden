@@ -8,8 +8,6 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-if '--native' not in sys.argv:
-    sys.argv.append('--native')
 spec = importlib.util.spec_from_file_location('level_survey', ROOT/'scripts/survey-levels.py')
 survey = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(survey)

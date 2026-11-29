@@ -4,7 +4,6 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
-import sys
 
 import pico2d.pico2d as pico
 
@@ -15,13 +14,7 @@ from game.layered_environment import outside_rects
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('room_survey', ROOT/'scripts/survey-levels.py')
 survey = importlib.util.module_from_spec(spec)
-# 순회 도구의 직접 실행 기본값인 dummy 드라이버를 이 실제 창 검사에는 적용하지 않는다.
-arguments = sys.argv[:]
-try:
-    sys.argv.append('--native')
-    spec.loader.exec_module(survey)
-finally:
-    sys.argv[:] = arguments
+spec.loader.exec_module(survey)
 
 
 class OpacitySurvey(survey.RoomSurvey):

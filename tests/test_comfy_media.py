@@ -155,17 +155,33 @@ class ComfyMediaTests(unittest.TestCase):
         job = media.read_json(path)
         job["frames"] = 9
         media.save_json(path, job)
-        result = media.collect(path, job, history, client)
-        self.assertEqual(result["frames"], 9)
-        self.assertFalse(result["lastFrameUsed"])
-        # Simulate interruption after clip publication but before completion metadata.
-        (self.folder / "result.json").unlink()
         media.save_json(self.folder / "history.json", history)
+        # A failed job-state write must leave completion retryable from the local clip.
+        save = media.save_json
+        def interrupt_job_write(target, data):
+            if target == path:
+                raise OSError("disk full")
+            save(target, data)
+        with patch.object(media, "save_json", side_effect=interrupt_job_write), self.assertRaises(OSError):
+            media.collect(path, job, history, client)
+        self.assertTrue((self.folder / "clip.mp4").is_file())
+        self.assertFalse((self.folder / "result.json").exists())
         with patch.object(media, "Client") as factory:
             recovered = media.resume(path, 1)
             factory.return_value.json.assert_not_called()
             factory.return_value.open.assert_not_called()
-        self.assertEqual(recovered["sha256"], result["sha256"])
+        self.assertEqual(recovered["frames"], 9)
+        self.assertFalse(recovered["lastFrameUsed"])
+        self.assertEqual(recovered["sha256"], media.sha(self.folder / "clip.mp4"))
+        self.assertEqual(media.read_json(path)["state"], "complete")
+        self.assertFalse((self.folder / "download.mp4.part").exists())
+        # Interrupted jobs from the earlier write order already have a result file.
+        media.save_json(path, {**media.read_json(path), "state": "queued"})
+        with patch.object(media, "Client") as factory:
+            self.assertEqual(media.resume(path, 1), recovered)
+            factory.return_value.json.assert_not_called()
+            factory.return_value.open.assert_not_called()
+        self.assertEqual(media.read_json(path)["state"], "complete")
 
     def test_timeout_then_resume_uses_only_existing_prompt_id(self):
         path = self.job()
