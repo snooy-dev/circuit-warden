@@ -335,6 +335,8 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.wait_until(lambda: self.map_open, expected='방 윤곽 지도 열림')
         yield from self.shot('discovered-map')
         push_key(pico.SDLK_TAB,pico.SDL_KEYUP)
+        yield from self.tap(pico.SDLK_TAB)
+        assert not self.map_open
         yield from self.walk((2630,632))
         yield from self.fight_boss()
         yield from self.walk((570,632))

@@ -11,10 +11,10 @@ import pico2d.pico2d as pico
 
 from engine import Engine, HEIGHT
 from engine.rendering.drawing import _sdl
-from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene
+from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
-from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
+from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
 from .effects import DashEffect, SpriteEffect
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
@@ -61,6 +61,11 @@ def load_combat_clips(images):
         clips.update({name: _load_clip(images, animations[name], WARDEN_FX)
                       for name in ('hit_spark', 'hurt', 'dash', 'dash_front', 'dash_air',
                                    'dash_air_front', 'jump', 'land')})
+        for name in ('dash', 'dash_front', 'dash_air', 'dash_air_front'):
+            clip = clips[name]
+            # 원본 FX의 첫 12프레임이 200ms 이동이며 이후는 제자리 잔광이다.
+            durations = tuple(dt * DASH_SECONDS / .2 for dt in clip.durations[:12]) + clip.durations[12:]
+            clips[name] = SpriteClip(clip.frames, durations, loop=clip.loop)
         if any(clip.loop for clip in clips.values()):
             raise ValueError('전투 효과는 단발 클립이어야 합니다.')
         if abs(sum(clips['charge_spent'].durations) - DURATION) > 1e-9:
@@ -726,7 +731,8 @@ class CharacterScene(LevelScene):
             return
         if self.level.power_supply:
             if event.type in (pico.SDL_KEYDOWN, pico.SDL_KEYUP) and event.key == pico.SDLK_TAB:
-                self.map_open = event.type == pico.SDL_KEYDOWN
+                if event.type == pico.SDL_KEYDOWN:
+                    self.map_open = not self.map_open
                 return
             if event.type == pico.SDL_WINDOWEVENT and event.event in (pico.SDL_WINDOWEVENT_FOCUS_LOST,
                                                                        pico.SDL_WINDOWEVENT_MINIMIZED):

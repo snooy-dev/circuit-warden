@@ -12,6 +12,23 @@ from .test_power_supply_enemies import PowerSupplyFixture
 
 
 class PowerSupplyFlowTests(PowerSupplyFixture):
+    def test_map_toggles_on_tab_press_and_closes_on_focus_loss(self):
+        def tab(kind):
+            self.scene.handle_event(SimpleNamespace(type=kind, key=pico.SDLK_TAB))
+
+        self.assertFalse(self.scene.map_open)
+        tab(pico.SDL_KEYDOWN)
+        tab(pico.SDL_KEYUP)
+        self.scene.update(.1)
+        self.assertTrue(self.scene.map_open)
+        tab(pico.SDL_KEYDOWN)
+        tab(pico.SDL_KEYUP)
+        self.assertFalse(self.scene.map_open)
+        tab(pico.SDL_KEYDOWN)
+        self.scene.handle_event(SimpleNamespace(type=pico.SDL_WINDOWEVENT,
+                                               event=pico.SDL_WINDOWEVENT_FOCUS_LOST))
+        self.assertFalse(self.scene.map_open)
+
     def test_passage_ownership_waits_for_the_visible_exit_edge(self):
         layout = self.level.layout
         for source, gates in layout.exit_views.items():

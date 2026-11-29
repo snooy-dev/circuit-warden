@@ -47,3 +47,13 @@ D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m tests.smoke.charge_contr
 명세 5개 요구사항 모두 구현·검사 tasks에 대응하며 분석에서 미해결 모순/미정은 없다. 사용자 직접 플레이와 최종 조작감은 미확인이다. 전체 회귀와 기존 모든 smoke는 요청 범위가 아니므로 실행하지 않았다.
 
 문서/정적 검사: `git diff --check` 통과. 변경 Python의 AST 구문 분석과 변경·추가 Markdown 15개의 새 링크를 확인했다. 기존 본문에 이미 있던 누락 아트 링크 16건은 HEAD와 대조해 이번 작업과 무관함을 확인했고 수정하지 않았다.
+
+## PR 병합 전 main 통합
+
+origin/main `e8cca18`의 대시 가속·지도 토글을 반영했다. 코드 충돌 없이 병합됐고 progress와 기본 조작 문서의 충돌은 양쪽 기능을 보존했다. R 생성과 Esc 재시작 안내를 유지했다.
+
+```powershell
+D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m unittest tests.integration.test_pause_menu tests.integration.test_dash_animation tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_map_toggles_on_tab_press_and_closes_on_focus_loss tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_winding_contacts_and_optional_capacitor_reset tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_above_intake_platform_activates_from_floor tests.integration.test_charge_scene.ChargeSceneTests.test_skill_cast_preserves_air_action_and_is_spent_once -q
+```
+
+14개 통과. 일시정지·대시·지도 토글·재시작·발판 전하·R 생성의 직접 영향 범위를 검사했다. 실제 창 화면 결과는 기존 유효 결과를 재사용했으며 전체 회귀는 실행하지 않았다. `git diff --check` 통과.

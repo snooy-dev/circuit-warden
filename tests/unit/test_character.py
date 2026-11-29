@@ -33,8 +33,8 @@ class CharacterTests(unittest.TestCase):
                 frames = self.clips[f'run_{direction}'].frames
                 self.clips[f'run_{direction}'] = SpriteClip(frames * 8, (.03,) * 16)
                 for phase, times in (('prepare_idle', (.05, .05)), ('prepare_run', (.05, .05)),
-                                     ('air_prepare', (.05, .05)), ('air_dash', (.1, .1)),
-                                     ('dash', (.1, .1)), ('recover_idle', (.08, .087)),
+                                     ('air_prepare', (.05, .05)), ('air_dash', (DASH_SECONDS / 2,) * 2),
+                                     ('dash', (DASH_SECONDS / 2,) * 2), ('recover_idle', (.08, .087)),
                                      ('recover_run', (.08, .087))):
                     self.clips[f'{phase}_{direction}'] = SpriteClip(frames, times, loop=False)
                 for phase, duration in (('start', .03), ('rise', .3), ('fall', .6), ('land', .18)):
@@ -92,6 +92,7 @@ class CharacterTests(unittest.TestCase):
 
     def test_dash_world_distance_and_partition(self):
         self.assertEqual(DASH_DISTANCE, BODY_HEIGHT * 2)
+        self.assertAlmostEqual(DASH_DISTANCE / DASH_SECONDS, 1245)
         for facing in (-1, 1):
             for viewport in ((0, 0, 1280, 720), (0, 0, 1920, 1080)):
                 for steps in ((.467,), (.07, .07, .1, .1, .1, .027)):
@@ -134,7 +135,7 @@ class CharacterTests(unittest.TestCase):
         actor.update(.05)
         self.assertEqual(actor.state, 'dash')
 
-    def test_air_dash_holds_height_and_velocity_for_two_tenths(self):
+    def test_air_dash_holds_height_and_velocity_during_movement(self):
         for jump_age in (.1, .5):
             actor = self.make_character()
             actor.control(key(pico.SDLK_SPACE))
@@ -143,7 +144,7 @@ class CharacterTests(unittest.TestCase):
             actor.control(key(pico.SDLK_LSHIFT))
             actor.update(.1)
             height, velocity = actor.y, actor.velocity_y
-            for dt in (.07, .13):
+            for dt in (DASH_SECONDS / 2,) * 2:
                 actor.update(dt)
                 self.assertAlmostEqual(actor.y, height)
                 self.assertAlmostEqual(actor.velocity_y, velocity)
@@ -165,7 +166,7 @@ class CharacterTests(unittest.TestCase):
         self.assertGreater(velocity, 0)
 
         actor.control(key(pico.SDLK_SPACE, pico.SDL_KEYUP))
-        actor.update(.15)
+        actor.update(DASH_SECONDS - .02)
         self.assertEqual((actor.y, actor.velocity_y), (height, velocity))
         actor.update(.07)
         self.assertGreater(actor.y, height)
@@ -185,7 +186,7 @@ class CharacterTests(unittest.TestCase):
         actor.control(key(pico.SDLK_d))
         actor.update(.05)
         self.assertIs(actor.player.clip, self.clips['dash_left'])
-        actor.update(.2)
+        actor.update(DASH_SECONDS)
         self.assertAlmostEqual(actor.x, -DASH_DISTANCE)
         self.assertEqual(actor.facing, -1)
         self.assertIs(actor.player.clip, self.clips['recover_idle_left'])
@@ -208,7 +209,7 @@ class CharacterTests(unittest.TestCase):
             actor.control(key(pico.SDLK_LSHIFT))
             actor.update(.05)
             self.assertIs(actor.player.clip, self.clips[f'prepare_run_{direction}'])
-            actor.update(.25)
+            actor.update(.05 + DASH_SECONDS)
             self.assertIs(actor.player.clip, self.clips[f'recover_run_{direction}'])
             actor.update(.167)
             self.assertAlmostEqual(actor.x, start + facing * DASH_DISTANCE)
@@ -225,7 +226,7 @@ class CharacterTests(unittest.TestCase):
             else:
                 actor.control(key(pico.SDLK_a))
             actor.control(key(pico.SDLK_LSHIFT))
-            actor.update(.3)
+            actor.update(.1 + DASH_SECONDS)
             self.assertIs(actor.player.clip, self.clips['recover_idle_right'])
             actor.update(.167)
             self.assertEqual(actor.state, 'idle')
@@ -236,7 +237,7 @@ class CharacterTests(unittest.TestCase):
         actor.control(key(pico.SDLK_d))
         actor.update(.01)
         actor.control(key(pico.SDLK_LSHIFT))
-        actor.update(.3)
+        actor.update(.1 + DASH_SECONDS)
         self.assertIs(actor.player.clip, self.clips['recover_run_right'])
         actor.control(key(pico.SDLK_d, pico.SDL_KEYUP))
         actor.update(.167)
