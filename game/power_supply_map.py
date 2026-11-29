@@ -120,6 +120,8 @@ class PowerSupplyMap(GameObject):
         self.rotor_angle = 0.0
         self.items = list(self.scenery.items)
         self.items.append(RenderItem(self._draw_intake_fan, -8))
+        self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet-v2.png')._borrow()
+        self.items.append(RenderItem(self._draw_power_inlet, -3))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
@@ -319,6 +321,19 @@ class PowerSupplyMap(GameObject):
                        (x-frame_width/2,bottom,x+frame_width/2,bottom+frame_height), opacity)
 
         atmospheric_pass(self.scenery.atmosphere, draw, .38)
+
+    def _draw_power_inlet(self, transform, opacity):
+        if self._visible_room() != self.start_room:
+            return
+        x, y = self.power_entry
+        # 오른쪽 나사 단자의 중심을 스파크와 방전의 공통 원점에 맞춘다.
+        # 상단 실장판은 천장 단면 뒤로 들어가고 플레이 동선은 건드리지 않는다.
+        width = 1520
+        height = width * self.power_inlet.h / self.power_inlet.w
+        u, v = .753, .542
+        bounds = (x - width * u, y - height * (1-v),
+                  x + width * (1-u), y + height * v)
+        draw_image(self.power_inlet, transform, bounds, opacity)
 
     def _visible_device(self, bounds):
         return 'terrain' in self.scenery.visible_layers and any(
