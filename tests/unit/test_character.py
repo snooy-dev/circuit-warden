@@ -8,7 +8,6 @@ import pico2d.pico2d as pico
 from game.character import Character, BODY_HEIGHT, GROUND_Y, JUMP_HEIGHT, JUMP_APEX_SECONDS, JUMP_RELEASE_FACTOR
 from game.character import DASH_DISTANCE, DASH_SECONDS, SPEED
 from game.training_map import TrainingMap
-from game.terrain_contours import Bevel, carve
 from game_framework import Collider, GameObject, ImageRef, Level, SpriteClip, SpriteFrame, WorldTransform
 
 
@@ -49,31 +48,31 @@ class CharacterTests(unittest.TestCase):
         character.view_bounds = (-400, -300, 400, 300)
         return character
 
-    def rounded_shoulder_actor(self, direction):
+    def contoured_platform_actor(self, direction):
         level = Level()
         level.open()
         self.addCleanup(level.close)
         terrain = GameObject()
-        terrain.contours = (Bevel(0, 100, 1, -1, 24, 18), Bevel(200, 100, -1, -1, 24, 18))
-        terrain.colliders = tuple(Collider(rect, 'terrain', blocks={'player'})
-                                  for rect in carve(((0, 0, 200, 100),), terrain.contours))
+        terrain.contours = (SimpleNamespace(x=0, y=100, sx=1, sy=-1, width=24, height=18),
+                            SimpleNamespace(x=200, y=100, sx=-1, sy=-1, width=24, height=18))
+        terrain.colliders = (Collider((0, 0, 200, 100), 'terrain', blocks={'player'}),)
         level.spawn(terrain)
         actor = level.spawn(self.make_character())
         actor.x = -19 if direction > 0 else 219
         actor.y = 120
         actor._advance_vertical(.3)
         self.assertTrue(actor.grounded)
-        self.assertTrue(82 < actor.y < 100)
+        self.assertEqual(actor.y, 100)
         return level, actor
 
-    def test_round_shoulders_allow_grounded_inward_approach_and_outward_departure(self):
+    def test_visual_contours_preserve_flat_platform_landing_and_departure(self):
         for direction in (-1, 1):
-            _, actor = self.rounded_shoulder_actor(direction)
+            _, actor = self.contoured_platform_actor(direction)
             destination = actor.x + direction * 8
             actor._move_horizontal(destination)
             self.assertEqual((actor.x, actor.y), (destination, 100))
             self.assertTrue(actor.can_place_center(actor.center))
-            # 올라온 어깨를 다시 바깥쪽으로 걸어 내려가도 벽에 걸리지 않는다.
+            # 시각 윤곽과 무관하게 논리 상면을 걷고 끝에서 자연스럽게 떨어진다.
             for _ in range(12):
                 before = actor.x
                 actor._move_horizontal(before - direction * 4)
@@ -82,23 +81,28 @@ class CharacterTests(unittest.TestCase):
                 self.assertTrue(actor.can_place_center(actor.center))
             self.assertLess(actor.y, 82)
 
-    def test_round_shoulder_step_rejects_ceiling_and_raised_horizontal_obstruction(self):
-        for obstruction in ('ceiling', 'wall'):
-            level, actor = self.rounded_shoulder_actor(1)
-            old = actor.x, actor.y
-            obstacle = GameObject()
-            bounds = ((-100, actor.y+BODY_HEIGHT+1, 100, 250) if obstruction == 'ceiling'
-                      else (8, 90, 20, 250))
-            obstacle.colliders = (Collider(bounds, 'terrain', blocks={'player'}),)
-            level.spawn(obstacle)
-            actor._move_horizontal(actor.x+8)
-            self.assertLess(actor.x, old[0]+8)
-            self.assertEqual(actor.y, old[1])
-            self.assertTrue(actor.can_place_center(actor.center))
-
-    def test_round_corner_airborne_wall_contact_slides_down_without_step_up(self):
+    def test_visual_contours_do_not_step_over_logical_obstruction(self):
         for direction in (-1, 1):
-            _, actor = self.rounded_shoulder_actor(direction)
+            with self.subTest(direction=direction):
+                level = Level()
+                level.open()
+                self.addCleanup(level.close)
+                terrain = GameObject()
+                terrain.contours = (SimpleNamespace(x=0, y=100, sx=direction, sy=-1, width=24, height=18),)
+                rects = ((-100, 0, 8, 90), (8, 0, 200, 100)) if direction > 0 else (
+                    (-8, 0, 100, 90), (-200, 0, -8, 100))
+                terrain.colliders = tuple(Collider(rect, 'terrain', blocks={'player'}) for rect in rects)
+                level.spawn(terrain)
+                actor = level.spawn(self.make_character())
+                actor.x, actor.y = -19 * direction, 90
+                self.assertTrue(actor.grounded)
+                actor._move_horizontal(actor.x + direction * 8)
+                self.assertEqual((actor.x, actor.y), (-16 * direction, 90))
+                self.assertTrue(actor.can_place_center(actor.center))
+
+    def test_visual_contours_preserve_airborne_wall_contact(self):
+        for direction in (-1, 1):
+            _, actor = self.contoured_platform_actor(direction)
             actor.x = -24 if direction > 0 else 224
             actor.y = 50
             before = actor.x
@@ -109,9 +113,9 @@ class CharacterTests(unittest.TestCase):
             self.assertFalse(actor.grounded)
             self.assertTrue(actor.can_place_center(actor.center))
 
-    def test_ground_attack_walk_uses_round_shoulder_and_preserves_world_clamp(self):
+    def test_ground_attack_walk_preserves_logical_platform_and_world_clamp(self):
         for direction in (-1, 1):
-            _, actor = self.rounded_shoulder_actor(direction)
+            _, actor = self.contoured_platform_actor(direction)
             destination = actor.x + direction*8
             actor.world_bounds = ((-200, -100, destination+24, 400) if direction > 0
                                   else (destination-24, -100, 400, 400))
@@ -119,7 +123,7 @@ class CharacterTests(unittest.TestCase):
             self.assertEqual((actor.x, actor.y), (destination, 100))
             self.assertTrue(actor.can_place_center(actor.center))
 
-    def test_ordinary_low_step_is_not_promoted_to_rounded_shoulder(self):
+    def test_ordinary_low_step_blocks_grounded_movement(self):
         level = Level()
         level.open()
         self.addCleanup(level.close)
@@ -133,7 +137,7 @@ class CharacterTests(unittest.TestCase):
         actor._move_horizontal(-16)
         self.assertEqual((actor.x, actor.y), (-24, 90))
 
-    def test_round_step_requires_support_from_the_contoured_object(self):
+    def test_decoration_contours_do_not_change_collision(self):
         level = Level()
         level.open()
         self.addCleanup(level.close)
@@ -142,7 +146,7 @@ class CharacterTests(unittest.TestCase):
                                   for rect in ((-100, 0, 8, 90), (8, 0, 200, 100)))
         level.spawn(terrain)
         decoration = GameObject()
-        decoration.contours = (Bevel(0, 100, 1, -1, 24, 18),)
+        decoration.contours = (SimpleNamespace(x=0, y=100, sx=1, sy=-1, width=24, height=18),)
         level.spawn(decoration)
         actor = level.spawn(self.make_character())
         actor.x, actor.y = -19, 90

@@ -158,3 +158,34 @@
 - 같은 RoomSurvey를 상속해 main 시점의 intake/ring/S02/C02/left만 저장하고 `Engine(1024,720)`에서 실행한 좁은 화면 5곳을 직접 관찰했다. 원본 HEAD를 별도 로컬 폴더에 추출해 같은 네이티브 SDL로 수정 전도 촬영했다. [수정 전후](../../docs/figures/level-environments/boundary-rounded.jpg)는 두 네이티브 실행 결과다. 초기 소프트웨어 캡처는 색 비교 근거에서 제외했다.
 - 아트·기술 구조·기본 이동·레벨 환경·progress와 spec/plan/tasks를 동기화했다. `git diff --check` 통과. 복원 PNG는 원 커밋과 바이트가 일치하며 현행 출처 manifest의 해시·UV도 확인했다. README는 변경하지 않았다.
 - **미확인·범위 밖:** 사용자 직접 조작감·미술 선호, 시작부터 끝까지의 전투 탐험, 전체 회귀는 수행하지 않았다. 방 배치를 동굴 형태로 재설계하거나 모든 오목 접합부를 곡면으로 바꾸지는 않았다. PSU의 평평한 이동면과 보호된 출입구는 유지한다. 2026-11-30 사용자가 PR 게시·main 병합을 승인했다. 최신 origin/main은 이미 포함돼 추가 코드 변경 없이 기존 검증 결과를 재사용한다.
+
+
+## 방 단위 연속 암부
+
+2026-11-30, FR-009 후속 보정. 블록별 절삭 대신 방 단위 연속 거리장·공통 금속 바탕을 사용한다. 사용자 후속 요청에 따라 암부 전이를 72월드 단위로 넓히고 단면 조각 끝을 48단위로 섞었다. 실제 충돌 합집합의 작은 직각 홈과 착지선은 보존하며 장식용 미세 충돌·자동 단차 상승은 제거했다. 이전 라운딩의 검사 기록은 당시 커밋에 대한 근거이며 현행 이동·화면 기준은 본 절을 따른다.
+
+### 자동 검사와 실제 입력
+
+`GAMEPY`는 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe`이다. 현재 워크트리에 게임 가상환경이 없어 같은 프로젝트의 기존 게임 환경을 사용했다.
+
+- `GAMEPY -m unittest tests.unit.test_environment_silhouette -v`: 6개 통과. 통로를 침범하지 않는 메시, 겹친 지형의 개구부, 분할 접합 불변성, 표면 보존·깊은 암부, 캐시와 최적화 일치를 확인했다.
+- `GAMEPY -B -m unittest tests.unit.test_character.CharacterTests.test_visual_contours_preserve_flat_platform_landing_and_departure tests.unit.test_character.CharacterTests.test_visual_contours_do_not_step_over_logical_obstruction tests.unit.test_character.CharacterTests.test_visual_contours_preserve_airborne_wall_contact tests.unit.test_character.CharacterTests.test_ground_attack_walk_preserves_logical_platform_and_world_clamp tests.unit.test_character.CharacterTests.test_ordinary_low_step_blocks_grounded_movement tests.unit.test_character.CharacterTests.test_decoration_contours_do_not_change_collision tests.unit.test_character.CharacterTests.test_terrain_stops_running_and_dash_and_rejects_teleport_destination tests.unit.test_character.CharacterTests.test_lands_on_platform_and_stops_rise_at_ceiling tests.unit.test_character.CharacterTests.test_attack_starts_at_first_frame_and_resumes_held_key tests.unit.test_character.CharacterTests.test_air_attack_preserves_jump_arc_and_resumes_fall tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_above_intake_platform_activates_from_floor tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_activation_requires_open_path_and_visible_destination tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_room_outlines_doors_and_charge_clearance tests.integration.test_region_scene.RegionSceneTests.test_each_region_port_uses_the_screen_edge_and_grounds_the_return tests.unit.test_region_traversal.RegionTraversalTests.test_all_exits_allow_walking_return -v`: 15개 통과.
+- `GAMEPY -B -m tests.smoke.room_silhouette_play_smoke --output-dir art/levels/room-silhouettes/play`: 실제 SDL 키 입력 10시나리오·938프레임, 침투 없음. 최초 훈련장 복귀 검사는 착지 뒤 적에게 밀려 실패했다. 같은 입력으로 frame40에 정상 착지를 확인하고 frame46 도착으로 판정 시점을 한정했다. 전투 수치·적·지형은 바꾸지 않았다. 이후 재질 보정은 충돌·입력 코드가 동일해 이 결과를 재사용했다.
+- `GAMEPY -m tests.smoke.environment_opacity_smoke --output-dir art/levels/room-silhouettes/opacity-verified`: 최종 39실·213시점·596,230개 지형 표본, 배경 비침 0. 검사에서 이전의 잘라낸 모서리 제외를 제거해 원래 논리 지형 전체를 대상으로 했다.
+- `GAMEPY -m tests.smoke.platform_surface_smoke`: 실제 SDL 금속 60표본·먼지 12범위 통과.
+
+### 화면 관찰·성능·범위
+
+- `GAMEPY scripts/survey-levels.py art/levels/room-silhouettes/verified --native`: 최종 39실·213시점 캡처. 39실 대표 화면을 비교 시트에서 관찰했고 주요 천장·단차를 개별 화면으로 확인했다. 213개 모두를 확대 관찰했다는 의미는 아니다. 같은 방식의 변경 전 39실·212시점과 [전후 비교](../../docs/figures/level-environments/room-silhouettes.jpg)를 만들었다. 시점 수 차이는 장식 절삭 충돌 제거 후 접지 후보 변화다.
+- `GAMEPY art/levels/room-silhouettes/capture_selected.py art/levels/room-silhouettes/narrow 1024`: RoomSurvey의 캡처를 intake/kiln/needle/ring/S02/S08/C02/left의 main 시점으로 제한한 로컬 검사. 실제 저장·관찰은 1024×720 8장이다. 상위 survey가 출력하는 전체 후보 수를 저장한 프레임 수로 해석하지 않았다.
+- 대표 4실의 1280×720 범위에서 청크 메시 최초 생성은 79–311ms, 캐시 이후 정점 변환은 30회 중앙값 3.18–4.89ms였다. 전체 SDL 프레임 성능 측정은 아니며 첫 진입 계산 비용은 남는다.
+- 아트·구조·환경·기본 이동·progress와 spec/plan/tasks를 동기화했다. 사용하지 않는 절삭 합성·충돌 모듈과 전용 검사는 제거하고 실제 이동 smoke를 현행 이름으로 유지했다. `git diff --check` 통과. 기존 PNG를 재사용했으며 새 에셋 생성은 필요하지 않았다.
+- 사용자 최종 미술 선호·직접 조작감, 처음부터 끝까지 전투 탐험, 전체 회귀는 확인하지 않았다. 이번 작업은 내부 명암과 재질 연결 보정이며 실제 레벨의 계단·직각 충돌 구조 자체를 동굴 곡선으로 바꾸지는 않았다.
+
+
+### 암부 전이 길이 확대
+
+2026-11-30 후속 요청으로 전이 길이를 72→144월드 단위로 늘렸다. 확대된 전이를 중간에 잘라 완전 검정으로 만들지 않도록 생략 깊이는 240→360, 거리장 탐색 범위는 408→528로 함께 조정했다. 단면 접합·충돌·이동 코드는 동일하다.
+
+- `GAMEPY -m unittest tests.unit.test_environment_silhouette.EnvironmentSilhouetteTests.test_flat_contact_stays_visible_and_deep_body_is_opaque tests.unit.test_environment_silhouette.EnvironmentSilhouetteTests.test_chunk_optimization_preserves_field_and_drops_unused_vertices -v`: 표면 보존·깊은 암부·최적화 일치 2개 통과.
+- `GAMEPY art/levels/room-silhouettes/capture_selected.py art/levels/room-silhouettes/long-fade`: 실제 SDL 대표 8장 저장. 훈련장 단차와 kiln 천장을 개별 관찰해 더 긴 명암 전이를 확인했다. [72/144 비교](../../docs/figures/level-environments/long-fade.jpg). 나머지 이동·비침 검사는 관련 형상·코드가 같아 앞선 결과를 재사용했다. 사용자 미술 판단은 미확인이다.

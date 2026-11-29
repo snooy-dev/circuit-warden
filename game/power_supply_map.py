@@ -13,7 +13,6 @@ from .encounters import room_encounters
 from .environment_atmosphere import atmospheric_pass
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 from .room_camera import EXIT_REVEAL, CameraZone, ExitView
-from .terrain_contours import bevels, carve
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -135,27 +134,14 @@ class PowerSupplyMap(GameObject):
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
         sizes = {'relay': (116, 88), 'latch': (76, 64), 'output': (152, 96),
                  'conduit': (92, 88), 'inductor': (80, 88), 'buffer': (48, 72)}
-        l, b, r, t = self.bounds
-        protected = [(l-4, b-4, l+4, t+4), (r-4, b-4, r+4, t+4),
-                     (l-4, b-4, r+4, b+4), (l-4, t-4, r+4, t+4)]
-        protected.extend((a-24, d-24, c+24, e+24) for a, d, c, e in self.passage_bounds.values())
-        x, y = self.player_start
-        protected.append((x-60, y-24, x+60, y+24))
-        protected.extend((x-40, y-16, x+40, y+16)
-                         for _, (home, y), ends in self.enemy_spawns for x in (home, *ends))
-        protected.extend(bounds for _, bounds in self.devices)
-        protected.append(self.busbar)
         for station, (info, (x, y)) in self.stations.items():
             prop = info['kind']
             w, h = sizes[prop]
             self.scenery.image('station-' + prop)
             feet = y - 41.5
             bounds = (x - w / 2, feet, x + w / 2, feet + h)
-            protected.append((bounds[0]-20, feet-24, bounds[2]+20, feet+24))
             self.items.append(RenderItem(partial(self._draw_station, station, prop, bounds), -1, bounds))
-        self.scenery.contours = bevels(self.raw_terrain, protected)
-        self.contours = self.scenery.contours
-        self.teleport_barriers = carve(self.raw_terrain, self.scenery.contours)
+        self.teleport_barriers = self.raw_terrain
         self.terrain = tuple(Collider(rect, 'terrain', blocks={'player', 'enemy'})
                              for rect in self.teleport_barriers)
         self.reset()
