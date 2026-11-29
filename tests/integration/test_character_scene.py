@@ -356,7 +356,7 @@ class CharacterSceneTests(unittest.TestCase):
         clips = scene.character.clips
         for direction in ('left', 'right'):
             for phase, count, duration in (('prepare_idle', 2, .1), ('prepare_run', 2, .1),
-                                            ('dash', 5, .2), ('recover_idle', 5, .167),
+                                            ('dash', 5, .2 / 1.5), ('recover_idle', 5, .167),
                                             ('recover_run', 5, .167)):
                 clip = clips[f'{phase}_{direction}']
                 self.assertFalse(clip.loop)
@@ -385,7 +385,7 @@ class CharacterSceneTests(unittest.TestCase):
         scene.level.enemy.destroy()
         actor = scene.character
         scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_LSHIFT))
-        for dt in (.1, .1, .1, .0672):
+        for dt in (.1, .2 / 1.5, .0672):
             scene.update(dt)  # 대시 종료까지 99.8ms 남긴다.
         scene.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
                                             button=pico.SDL_BUTTON_LEFT, x=0, y=0))

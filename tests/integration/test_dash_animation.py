@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pico2d.pico2d as pico
 
-from game.character import GRAVITY, SPEED
+from game.character import DASH_SECONDS, GRAVITY, SPEED
 from game.effects import DashEffect, SpriteEffect
 from game.scene import CharacterScene
 from game.training_map import LOW_WALL, PLATFORMS, WALLS
@@ -46,7 +46,7 @@ class DashAnimationTests(unittest.TestCase):
                 self.assertIs(actor.player.clip, actor.clips['air_dash_right'])
                 self.assertIn(actor.player.frame, actor.clips['air-dash'].frames[2:])
                 self.assertAlmostEqual(actor.player.elapsed, .05)
-                self.assertAlmostEqual(actor.x, 41.5)
+                self.assertAlmostEqual(actor.x, 62.25)
                 self.assertAlmostEqual(actor.y, boundary_y)
                 self.assertTrue(any(isinstance(obj, SpriteEffect) and obj.player.clip is scene.level.combat_clips['dash_air']
                                     for obj in scene.level.objects))
@@ -54,7 +54,7 @@ class DashAnimationTests(unittest.TestCase):
                 self.assertAlmostEqual(effect.player.elapsed, .05)
                 self.assertAlmostEqual(effect.front.elapsed, .05)
 
-                scene.update(.15)
+                scene.update(DASH_SECONDS - .05)
                 self.assertIs(actor.player.clip, actor.clips['recover_idle_right'])
                 self.assertAlmostEqual(actor.x, 166)
                 recovery_y = actor.y
@@ -103,7 +103,7 @@ class DashAnimationTests(unittest.TestCase):
         with patch('game.character.draw_sprite') as draw:
             actor._draw(scene.transform, 1)
             self.assertTrue(draw.call_args.kwargs['flip_x'])
-        scene.update(.2)
+        scene.update(DASH_SECONDS)
         self.assertIs(actor.player.clip, actor.clips['recover_run_left'])
         self.key(scene, pico.SDLK_a, pico.SDL_KEYUP)
         self.key(scene, pico.SDLK_d)
@@ -135,7 +135,7 @@ class DashAnimationTests(unittest.TestCase):
                 start = actor.x
                 self.key(scene, pico.SDLK_LSHIFT)
                 scene.update(.1)
-                scene.update(.2)
+                scene.update(DASH_SECONDS)
                 if inward:
                     self.assertAlmostEqual(actor.x, start - edge_direction * 166)
                 else:
@@ -167,7 +167,7 @@ class DashAnimationTests(unittest.TestCase):
         actor.x = edge - 1
         self.key(scene, pico.SDLK_d)
         self.key(scene, pico.SDLK_LSHIFT)
-        scene.update(.3)
+        scene.update(.1 + DASH_SECONDS)
         self.assertIs(actor.player.clip, actor.clips['recover_idle_right'])
         self.assertEqual(actor.x, edge)
         image = actor.clips['ground-dash'].frames[0].image
