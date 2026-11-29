@@ -264,6 +264,8 @@ idle은 비무장이다. 각 동작의 채택본·연결 프레임·제작 규�
 
 ## 현재 제작 상태
 
+2026-11-18의 과거 검토 정정: 지상 기본 공격 FX의 3번 시작 지시는 철회됐고, v11 외형은 보관한 채 [v12 후보](../art/warden/basic-attack-fx-v12/final/review.html)의 7번(120ms) 시작을 검토했다. 이 후보의 시작 시점 재승인·게임 적용은 확인되지 않았다. 이는 당시 후보의 기록이며 현재 게임용 모션·효과는 [현행 자산 규격](#게임에서-사용하는-캐릭터-자산)을 따른다.
+
 2026-11-18 사용자 지시로 [지상 기본 공격 FX v11](../art/warden/provisional-approved/basic-attack-fx-v11/review.html)을 승인했다. 짧고 완만한 윗선→앞쪽의 둥근 전환→뒤로 길게 내려가는 아래 사선이 기준이다.3번(40ms)부터 시작하며 폭 22, 이중 잔광·짧은 내부 전류·갈라진 방전을 사용한다. 승인 HK v6·팔 보정 v3의17프레임·340ms에 맞춰 뒤/앞 효과 원본을 보관했다. 이번 게임 통합의 합성 순서와 적용 자산은 [아래 규격](#게임에서-사용하는-캐릭터-자산)을 따른다.
 
 2026-11-17 사용자는 [지상 기본 공격 HK v6 색상 보정 v1](../art/warden/basic-attack-hk-v6/color-fix-v1/preview-spaced.gif)의 동작과 색상, 후속 [측면 Idle 연결](../art/warden/basic-attack-hk-v6/idle-connect-v1/final/review.html)의 자연스러움을 수용했다. 캐릭터 왼쪽/먼 쪽→전방→오른쪽/가까운 쪽 전신 베기260ms 앞에 Idle 연결80ms를 추가한 총11자세·17표시프레임·340ms·192×192·기준점 (96,120)이다. 전류는 채택 Idle의2초 주기·굵기·청록 잔상을 재사용하며 임의 게임 시점의 위상 전달은 아직 통합하지 않았다. [눈/팔 보정 v2](../art/warden/basic-attack-hk-v6/eye-fix-v2/final/review.html)는 눈을 #020816으로 정리하고 먼 눈과 윤곽 사이 파란 틈을 제거했으나,120ms 팔을 지나치게 얇게 만든 점을 후속 사용자 지적과 전체 자세 비교로 확인했다. [팔 두께 재보정 후보](../art/warden/basic-attack-hk-v6/arm-consistency-v3/final/review.html)는 해당 전완의 비윤곽 색면을4→5px로 복원하고 다른16프레임·눈·검·전류·시간을 유지한다.11개 고유 자세를 같은 배율에서 검토했으며 천·검에 가려진 팔이나 겹친 손의 외곽을 실제 팔 직경으로 판정하지 않았다. 독립 확대 검토·GIF 색 일치·내보내기15검사를 확인했다. 기존 원본 영상 경계 경고는 [검사 자료](../art/warden/basic-attack-hk-v6/arm-consistency-v3/final/qa.json)에 남겼다. 2026-11-17 사용자 지시로 이 최종 보정본을 [승인본](../art/warden/provisional-approved/basic-attack-hk-v6-arm-v3/review.html)으로 승격하고 별도 보관했다. [승인·복사 해시 기록](../art/warden/provisional-approved/basic-attack-hk-v6-arm-v3/approval.json)을 남겼다. 직접 실시간 재생·숨은 관절 미확인과 기존 경고는 유지한다. 2026-11-18 사용자 요청으로 이 승인본의 게임 자산 교체를 진행하며 구현·검증 상태는 [진행 상태](progress.md)를 따른다.
@@ -346,3 +348,7 @@ idle은 비무장이다. 각 동작의 채택본·연결 프레임·제작 규�
 ## 배포 에셋 정리 기준
 
 현재 환경 PNG는 `assets/levels/environment/components`, `structure`, `backgrounds`에 역할별로 둔다. `art-vN`·`-fix` 같은 수정 이력은 현재 배포 이름에 붙이지 않는다. 제작 출처는 `environment/provenance`에 보존한다. 과거 제작 결과·검증 목록의 경로와 해시는 당시 기록이며 현재 배포 목록이 아니다. 게임·제작 입력이 없는 출력만 삭제하고 승인 원화·비교 화면·제작 입력·라이선스는 보존한다.
+
+## 미채택 공격 FX 보관
+
+[공격 시안 묶음](../art/warden/attack-studies/provenance.json)은 남아 있던 미커밋 실험의 보관본이다. `ribbon-cut`은 지상·공중·아래 베기 시트, `reference-discharge`는 승인 전류를 원본 검광에 대응한 비교, `polar-reshape`는 전체 RGBA 형태 변환이다. 생성기·최소 입력·출처·라이선스를 함께 보관한다. 게임 적용·외형 채택으로 간주하지 않으며 `assets/warden-fx`와 기존 제작 생성기는 main의 검증본을 유지한다.

@@ -1,0 +1,30 @@
+{
+  "status": "보관 시안 · 게임 미적용",
+  "reason": "미커밋 공격 FX와 실험 코드를 현재 배포 자산에서 분리. 외형 채택 여부는 확정하지 않음.",
+  "runtime": "assets/warden-fx의 main 검증본 유지",
+  "original_scripts": {
+    "warden-attack.mjs": "bake-ribbon-cut.mjs",
+    "warden-cut.mjs": "ribbon-cut.mjs",
+    "warden-v4-reference.mjs": "bake-reference-discharge.mjs",
+    "warden-v4-discharge.mjs": "reference-discharge.mjs",
+    "build-v4-reshaped.py": "build-polar-reshape.py"
+  },
+  "inputs": "보존한 원본 검광 표본과 승인 전기 검광의 변환 입력. inputs/reference-template.html은 비교 플레이어 템플릿이며 현재 출력 아님.",
+  "sheets": {
+    "ground": "abdd1d71992b1f2b992899bf899bad924b108f3630787ebb36fb62e09c681efe",
+    "air": "f5816db24ff5b2cec66f2186be1b6524b703335a25342e7e5f68a2b88c755391",
+    "down": "f0afcaf8254f933fb4c705881379473403178d525eb32364188f39470c9cbb25"
+  },
+  "verification": {
+    "ribbon-cut": "3장 재생성 SHA-256이 미커밋 원본과 모두 일치",
+    "reference-discharge": "6시트 생성 성공, review.html의 3개 비교 대상 PNG가 새 출력과 일치",
+    "polar-reshape": "3시트·비교 페이지 생성 성공",
+    "runtime": "게임 PNG 3개와 기존 생성기 2개가 main과 바이트 동일",
+    "not_checked": "시안의 미술 품질·게임 적용 승인·새 실제 창 관찰·전체 회귀는 확인하지 않음"
+  },
+  "commands": [
+    "node art/warden/attack-studies/bake-ribbon-cut.mjs",
+    "node art/warden/attack-studies/bake-reference-discharge.mjs",
+    ".local-tools/python/Scripts/python.exe -B art/warden/attack-studies/build-polar-reshape.py"
+  ]
+}
