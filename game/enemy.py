@@ -9,6 +9,7 @@ import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
 from game_framework import Collider, GameObject, RenderItem, SpritePlayer, draw_rect, draw_sprite
+from game_framework.collision import CollisionResponse
 
 from .character import GROUND_Y, _load_clip
 
@@ -248,6 +249,208 @@ class LeakingCapacitor(Enemy):
         return 0.0, 0.0, True
 
 
+class DiodeHopper(Enemy):
+    MAX_HP = 2
+    DRAW_SCALE = 2
+    CHARGE_SPEED = 220
+    TIMINGS = Enemy.TIMINGS | {'windup': .52, 'charge': .64, 'recover': .72}
+    body = Collider((-26, 0, 26, 44), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
+    attack_body = body
+    colliders = (body,)
+    JUMP_HEIGHT = 72
+
+    def __init__(self, clips, **kwargs):
+        super().__init__(clips, **kwargs)
+        self.floor = self.y
+        self._jump_time = 0.0
+        self._velocity_y = 0.0
+        self._jump_blocked = False
+        self._landed = True
+
+    def on_spawn(self):
+        # 같은 높이로 이어진 원래 발판 안에서만 도약·귀환한다.
+        spans = []
+        for obj in self.level.objects:
+            for collider in obj.colliders:
+                if self.body.response_to(collider) != CollisionResponse.BLOCK:
+                    continue
+                left, _, right, top = collider.bounds_at(obj.collision_position)
+                if abs(top - self.floor) < 1e-7:
+                    spans.append((left, right))
+        joined = []
+        for left, right in sorted(spans):
+            if joined and left <= joined[-1][1]:
+                joined[-1] = joined[-1][0], max(right, joined[-1][1])
+            else:
+                joined.append((left, right))
+        for left, right in joined:
+            if left <= self.home_x <= right:
+                low = max(self.x_limits[0], left - self.body.bounds[0])
+                high = min(self.x_limits[1], right - self.body.bounds[2])
+                self.x_limits = (low, high) if low <= high else (self.home_x, self.home_x)
+                break
+
+    def update(self, dt):
+        if self.room is not None and self.level.layout._visible_room() != self.room:
+            self.x, self.y = self.home_x, self.floor
+            self._landed = True
+            self._recoil_remaining = 0.0
+            self._wait_for_target(0)
+        super().update(dt)
+
+    def _approach(self, target, dt):
+        gap = target.x - self.x
+        if abs(gap) > 240 or abs(target.y - self.floor) > 90:
+            home_gap = self.home_x - self.x
+            if abs(home_gap) <= 1e-7:
+                return self._wait_for_target(dt)
+            self.facing = 1 if home_gap > 0 else -1
+            step = min(dt, abs(home_gap) / RETURN_SPEED)
+            return step, self.facing * RETURN_SPEED * step, False
+        if gap:
+            self.facing = 1 if gap > 0 else -1
+        self._jump_time = 0.0
+        self._velocity_y = 4 * self.JUMP_HEIGHT / self.TIMINGS['charge']
+        self._jump_blocked = False
+        self._landed = False
+        return 0.0, 0.0, True
+
+    def _record_motion(self, elapsed, step, distance, charge_id):
+        gravity = 8 * self.JUMP_HEIGHT / self.TIMINGS['charge'] ** 2
+        if charge_id is None:
+            if not self._landed or self.y <= self.floor:
+                super()._record_motion(elapsed, step, distance, None)
+                return
+            # 높은 면에서 귀환할 때 지지면을 벗어나면 원래 바닥까지 낙하한다.
+            remaining = step
+            while remaining > 1e-9:
+                span = min(remaining, 1 / 120)
+                position = self.collision_position
+                dx = self.horizontal_distance(distance * span / step)
+                self.x += dx
+                dy = max(self.floor - self.y, self._velocity_y * span - gravity * span * span / 2)
+                contact = self.level.blocking_contact(self, self.body, (0, dy)) if dy else None
+                dy *= 1 if contact is None else contact
+                self.y += dy
+                self._velocity_y = 0 if contact is not None or self.y <= self.floor else self._velocity_y - gravity * span
+                self.motion.append(((elapsed, elapsed + span), position, (dx, dy), None))
+                elapsed += span
+                remaining -= span
+            return
+        remaining = step
+        while remaining > 1e-9:
+            span = min(remaining, 1 / 120)
+            position = self.collision_position
+            if self._landed:
+                self.motion.append(((elapsed, elapsed + span), position, (0, 0), None))
+            else:
+                dx = 0 if self._jump_blocked else self.facing * self.CHARGE_SPEED * span
+                left, right = self.x_limits
+                bounded = min(right, max(left, self.x + dx)) - self.x
+                if abs(bounded - dx) > 1e-9:
+                    self._jump_blocked = True
+                dy = self._velocity_y * span - gravity * span * span / 2
+                if self._jump_time + span >= self.TIMINGS['charge'] - 1e-9:
+                    dy = self.floor - self.y
+                self._velocity_y -= gravity * span
+                contact = self.level.blocking_contact(self, self.body, (bounded, dy))
+                fraction = 1 if contact is None else contact
+                moved = bounded * fraction, dy * fraction
+                self.x += moved[0]
+                self.y += moved[1]
+                travel_end = elapsed + span * fraction
+                if travel_end > elapsed:
+                    self.motion.append(((elapsed, travel_end), position, moved, charge_id))
+                if contact is not None:
+                    if bounded and self.level.blocking_contact(self, self.body, (bounded, 0)) is not None:
+                        self._jump_blocked = True
+                    if dy and self.level.blocking_contact(self, self.body, (0, dy)) is not None:
+                        self._velocity_y = min(0, self._velocity_y) if dy > 0 else 0
+                        self._landed = dy < 0
+                    if travel_end < elapsed + span:
+                        self.motion.append(((travel_end, elapsed + span), self.collision_position,
+                                            (0, 0), None if self._landed else charge_id))
+                self._jump_time += span
+                if self._jump_time >= self.TIMINGS['charge'] - 1e-9:
+                    self._landed = True
+            elapsed += span
+            remaining -= span
+
+
+class CoilSentry(Enemy):
+    MAX_HP = 3
+    DRAW_SCALE = 2
+    CHARGE_SPEED = 0
+    TIMINGS = Enemy.TIMINGS | {'windup': .80, 'charge': 1.00, 'recover': .90}
+    CLIP_NAMES = (*TIMINGS, 'bolt')
+    LOOP_CLIPS = (*Enemy.LOOP_CLIPS, 'bolt')
+    body = Collider((-23, 0, 23, 72), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
+    attack_body = body
+    colliders = (body,)
+    bolt_box = Collider((-10, -8, 10, 8), 'enemy-bolt')
+    BOLT_SPEED = 330
+
+    def __init__(self, clips, **kwargs):
+        super().__init__(clips, **kwargs)
+        self.extra_attacks = []
+        self.bolt = None
+        self._bolt_charge = None
+        self.bolt_animation = SpritePlayer(clips['bolt'])
+
+    def take_hit(self, direction=0):
+        super().take_hit()
+
+    def update(self, dt):
+        self.extra_attacks.clear()
+        super().update(dt)
+        if self.state != 'charge' or self.last_contact_charge == self._charge_id:
+            self.bolt = None
+
+    def _approach(self, target, dt):
+        gap = target.x - self.x
+        if abs(gap) > 360 or abs(target.y - self.y) > 80:
+            return self._wait_for_target(dt)
+        if gap:
+            self.facing = 1 if gap > 0 else -1
+        return 0.0, 0.0, True
+
+    def _record_motion(self, elapsed, step, distance, charge_id):
+        self.motion.append(((elapsed, elapsed + step), self.collision_position, (0, 0), None))
+        if charge_id is None:
+            self.bolt = None
+            return
+        if self._bolt_charge != charge_id:
+            self._bolt_charge = charge_id
+            self.bolt = self.x, self.y + 36
+            self.bolt_animation.play(self.clips['bolt'], restart=True)
+        if self.bolt is None or self.last_contact_charge == charge_id:
+            return
+        x, y = self.bolt
+        distance = self.facing * self.BOLT_SPEED * step
+        if self.room is not None:
+            left, _, right, _ = self.level.layout.rooms[self.room]
+            distance = min(right - 10, max(left + 10, x + distance)) - x
+        # 지형은 enemy 레이어를 막는다. 탄의 현재 위치만큼 로컬 판정을 옮겨 조회한다.
+        offset_x, offset_y = x - self.x, y - self.y
+        probe = Collider((offset_x - 10, offset_y - 8, offset_x + 10, offset_y + 8),
+                         'enemy', blocks={'terrain'})
+        contact = self.level.blocking_contact(self, probe, (distance, 0))
+        moved = distance if contact is None else distance * contact
+        if moved:
+            self.extra_attacks.append((self.bolt_box, ((elapsed, elapsed + abs(moved) / self.BOLT_SPEED),
+                                                      (x, y), (moved, 0), charge_id)))
+        self.bolt = (x + moved, y) if contact is None and abs(moved) >= self.BOLT_SPEED * step - 1e-9 else None
+        self.bolt_animation.update(step)
+
+    def _draw(self, transform, opacity):
+        super()._draw(transform, opacity)
+        if self.bolt is not None and self.last_contact_charge != self._charge_id:
+            frame = self.bolt_animation.frame
+            width, height = frame.rect[2:]
+            draw_sprite(frame, transform, self.bolt, (width * 2, height * 2), opacity,
+                        flip_x=self.facing < 0)
+
+
 class PowerAssembly(Enemy):
     MAX_HP = 8
     DRAW_SCALE = 2
@@ -392,4 +595,5 @@ class PowerAssembly(Enemy):
 
 
 ENEMY_TYPES = {'metal_dust': Enemy, 'cooling_fan': CoolingFan, 'leaking_capacitor': LeakingCapacitor,
+               'diode_hopper': DiodeHopper, 'coil_sentry': CoilSentry,
                'power_assembly': PowerAssembly}

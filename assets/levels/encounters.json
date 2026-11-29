@@ -1,0 +1,931 @@
+{
+  "intake": [],
+  "rift": [
+    {
+      "kind": "cooling_fan",
+      "position": [
+        -4121.6,
+        104.0
+      ],
+      "x_limits": [
+        -4216.6,
+        -4026.6
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        -3756.8,
+        -760.0
+      ],
+      "x_limits": [
+        -3836.8,
+        -3676.8
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        -4273.6,
+        -656.0
+      ],
+      "x_limits": [
+        -4273.6,
+        -4273.6
+      ]
+    }
+  ],
+  "gauge": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        -2046.0,
+        260.0
+      ],
+      "x_limits": [
+        -2136.0,
+        -1956.0
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        -1003.5,
+        160.0
+      ],
+      "x_limits": [
+        -1003.5,
+        -1003.5
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        -1616.0,
+        336.0
+      ],
+      "x_limits": [
+        -1696.0,
+        -1536.0
+      ]
+    }
+  ],
+  "core": [
+    {
+      "kind": "coil_sentry",
+      "position": [
+        561.0,
+        -508.0
+      ],
+      "x_limits": [
+        561.0,
+        561.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        1342.2,
+        -740.0
+      ],
+      "x_limits": [
+        1262.2,
+        1422.2
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        951.6,
+        204.0
+      ],
+      "x_limits": [
+        856.6,
+        1046.6
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        1515.8,
+        380.0
+      ],
+      "x_limits": [
+        1515.8,
+        1515.8
+      ]
+    }
+  ],
+  "archive": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        -5618.0,
+        -634.0
+      ],
+      "x_limits": [
+        -5698.0,
+        -5538.0
+      ]
+    }
+  ],
+  "spindle": [
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        -5585.6,
+        -1580.0
+      ],
+      "x_limits": [
+        -5585.6,
+        -5585.6
+      ]
+    }
+  ],
+  "catch": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        -4714.0,
+        -1260.0
+      ],
+      "x_limits": [
+        -4804.0,
+        -4624.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        -3604.8,
+        -1460.0
+      ],
+      "x_limits": [
+        -3684.8,
+        -3524.8
+      ]
+    }
+  ],
+  "ring": [
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        -1306.0,
+        -740.0
+      ],
+      "x_limits": [
+        -1306.0,
+        -1306.0
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        -2330.0,
+        -760.0
+      ],
+      "x_limits": [
+        -2330.0,
+        -2330.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        -826.0,
+        -360.0
+      ],
+      "x_limits": [
+        -906.0,
+        -746.0
+      ]
+    }
+  ],
+  "braid": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        -1985.0,
+        -1260.0
+      ],
+      "x_limits": [
+        -2075.0,
+        -1895.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        -848.2,
+        -1330.0
+      ],
+      "x_limits": [
+        -928.2,
+        -768.2
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        207.4,
+        -1700.0
+      ],
+      "x_limits": [
+        207.4,
+        207.4
+      ]
+    }
+  ],
+  "sump": [
+    {
+      "kind": "cooling_fan",
+      "position": [
+        1820.0,
+        -1206
+      ],
+      "x_limits": [
+        1725.0,
+        1915.0
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        2409.0,
+        -1400.0
+      ],
+      "x_limits": [
+        2409.0,
+        2409.0
+      ]
+    }
+  ],
+  "earth": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        4814.6,
+        -1320.0
+      ],
+      "x_limits": [
+        4734.6,
+        4894.6
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        4168.3,
+        -1400.0
+      ],
+      "x_limits": [
+        4168.3,
+        4168.3
+      ]
+    }
+  ],
+  "kiln": [
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        2549.2,
+        -740.0
+      ],
+      "x_limits": [
+        2549.2,
+        2549.2
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        3813.4,
+        -610.0
+      ],
+      "x_limits": [
+        3813.4,
+        3813.4
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        3301.0,
+        -124
+      ],
+      "x_limits": [
+        3206.0,
+        3396.0
+      ]
+    }
+  ],
+  "balcony": [
+    {
+      "kind": "cooling_fan",
+      "position": [
+        3250.0,
+        496
+      ],
+      "x_limits": [
+        3155.0,
+        3345.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        3952.0,
+        310.0
+      ],
+      "x_limits": [
+        3872.0,
+        4032.0
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        2907.0,
+        496.0
+      ],
+      "x_limits": [
+        2907.0,
+        2907.0
+      ]
+    }
+  ],
+  "needle": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        5366.4,
+        310.0
+      ],
+      "x_limits": [
+        5286.4,
+        5446.4
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        6005.0,
+        170
+      ],
+      "x_limits": [
+        5910.0,
+        6100.0
+      ]
+    }
+  ],
+  "pocket": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        5140.0,
+        -610.0
+      ],
+      "x_limits": [
+        5050.0,
+        5230.0
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        6228.0,
+        -1040.0
+      ],
+      "x_limits": [
+        6228.0,
+        6228.0
+      ]
+    }
+  ],
+  "crown": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        222.6,
+        892.0
+      ],
+      "x_limits": [
+        142.6,
+        302.6
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        779.0,
+        892.0
+      ],
+      "x_limits": [
+        779.0,
+        779.0
+      ]
+    }
+  ],
+  "porcelain": [],
+  "breaker": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        -988.0,
+        764.0
+      ],
+      "x_limits": [
+        -1078.0,
+        -898.0
+      ]
+    }
+  ],
+  "load-test-chamber": [
+    {
+      "kind": "power_assembly",
+      "position": [
+        -4180.0,
+        764.0
+      ],
+      "x_limits": [
+        -4710.0,
+        -3020.0
+      ]
+    }
+  ],
+  "output-terminal": [],
+  "S01": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        484.0,
+        110
+      ],
+      "x_limits": [
+        394.0,
+        574.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        976.8,
+        155
+      ],
+      "x_limits": [
+        896.8,
+        1056.8
+      ]
+    }
+  ],
+  "S02": [
+    {
+      "kind": "coil_sentry",
+      "position": [
+        510.4,
+        205
+      ],
+      "x_limits": [
+        510.4,
+        510.4
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        862.4,
+        182
+      ],
+      "x_limits": [
+        862.4,
+        862.4
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        1185.0,
+        312
+      ],
+      "x_limits": [
+        1105.0,
+        1265.0
+      ]
+    }
+  ],
+  "S03": [
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        734.4,
+        85
+      ],
+      "x_limits": [
+        734.4,
+        734.4
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        1116.0,
+        192
+      ],
+      "x_limits": [
+        1044.0,
+        1188.0
+      ]
+    }
+  ],
+  "S04": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        625.8,
+        146
+      ],
+      "x_limits": [
+        545.8,
+        705.8
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        1043.0,
+        172
+      ],
+      "x_limits": [
+        1043.0,
+        1043.0
+      ]
+    }
+  ],
+  "S05": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        935.0,
+        80
+      ],
+      "x_limits": [
+        845.0,
+        1025.0
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        996.0,
+        336
+      ],
+      "x_limits": [
+        996.0,
+        996.0
+      ]
+    }
+  ],
+  "S06": [
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        668.0,
+        175
+      ],
+      "x_limits": [
+        668.0,
+        668.0
+      ]
+    },
+    {
+      "kind": "metal_dust",
+      "position": [
+        1228.3,
+        90
+      ],
+      "x_limits": [
+        1178.3,
+        1278.3
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        1280.2,
+        344
+      ],
+      "x_limits": [
+        1280.2,
+        1280.2
+      ]
+    }
+  ],
+  "S07": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        754.0,
+        148
+      ],
+      "x_limits": [
+        674.0,
+        834.0
+      ]
+    }
+  ],
+  "S08": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        974.0,
+        199
+      ],
+      "x_limits": [
+        884.0,
+        1064.0
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        720.0,
+        395
+      ],
+      "x_limits": [
+        720.0,
+        720.0
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        537.0,
+        265
+      ],
+      "x_limits": [
+        537.0,
+        537.0
+      ]
+    }
+  ],
+  "C01": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        609.0,
+        102
+      ],
+      "x_limits": [
+        529.0,
+        689.0
+      ]
+    },
+    {
+      "kind": "coil_sentry",
+      "position": [
+        1029.5,
+        330
+      ],
+      "x_limits": [
+        1029.5,
+        1029.5
+      ]
+    }
+  ],
+  "C02": [
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        583.2,
+        187
+      ],
+      "x_limits": [
+        583.2,
+        583.2
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        972.0,
+        362
+      ],
+      "x_limits": [
+        877.0,
+        1067.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        1158.0,
+        105
+      ],
+      "x_limits": [
+        1078.0,
+        1238.0
+      ]
+    }
+  ],
+  "C03": [
+    {
+      "kind": "coil_sentry",
+      "position": [
+        415.0,
+        715
+      ],
+      "x_limits": [
+        415.0,
+        415.0
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        813.4,
+        575
+      ],
+      "x_limits": [
+        813.4,
+        813.4
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        1211.8,
+        440
+      ],
+      "x_limits": [
+        1116.8,
+        1306.8
+      ]
+    }
+  ],
+  "C04": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        676.2,
+        165
+      ],
+      "x_limits": [
+        596.2,
+        756.2
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        1175.3,
+        238
+      ],
+      "x_limits": [
+        1080.3,
+        1270.3
+      ]
+    }
+  ],
+  "C05": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        558.0,
+        89
+      ],
+      "x_limits": [
+        478.0,
+        638.0
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        1146.658,
+        251
+      ],
+      "x_limits": [
+        1146.658,
+        1146.658
+      ]
+    }
+  ],
+  "C06": [
+    {
+      "kind": "cooling_fan",
+      "position": [
+        535.0,
+        300
+      ],
+      "x_limits": [
+        440.0,
+        630.0
+      ]
+    },
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        831.0,
+        310
+      ],
+      "x_limits": [
+        831.0,
+        831.0
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        485.0,
+        92
+      ],
+      "x_limits": [
+        405.0,
+        565.0
+      ]
+    }
+  ],
+  "C07": [
+    {
+      "kind": "diode_hopper",
+      "position": [
+        765.0,
+        167
+      ],
+      "x_limits": [
+        685.0,
+        845.0
+      ]
+    }
+  ],
+  "C08": [
+    {
+      "kind": "leaking_capacitor",
+      "position": [
+        710.4,
+        351
+      ],
+      "x_limits": [
+        710.4,
+        710.4
+      ]
+    },
+    {
+      "kind": "cooling_fan",
+      "position": [
+        1069.674,
+        400
+      ],
+      "x_limits": [
+        974.674,
+        1164.674
+      ]
+    }
+  ],
+  "training": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        220,
+        -180
+      ],
+      "x_limits": [
+        110,
+        330
+      ]
+    },
+    {
+      "kind": "metal_dust",
+      "position": [
+        1550,
+        -180
+      ],
+      "x_limits": [
+        1430,
+        1584
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        -1382.4,
+        147
+      ],
+      "x_limits": [
+        -1462.4,
+        -1302.4
+      ]
+    },
+    {
+      "kind": "diode_hopper",
+      "position": [
+        646.0,
+        -52
+      ],
+      "x_limits": [
+        566.0,
+        726.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+[
+  {
+    "area": "power",
+    "kind": "metal_dust",
+    "states": [
+      "approach",
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "power",
+    "kind": "cooling_fan",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "power",
+    "kind": "leaking_capacitor",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "power",
+    "kind": "diode_hopper",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "power",
+    "kind": "coil_sentry",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "storage",
+    "kind": "coil_sentry",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "cooling",
+    "kind": "diode_hopper",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "training",
+    "kind": "diode_hopper",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  }
+]

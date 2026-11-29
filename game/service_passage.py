@@ -11,7 +11,7 @@ from .character import BODY_HEIGHT, MOVE_KEYS
 from .room_camera import EXIT_REVEAL, ExitView
 
 
-def draw_passage_shade(transform, bounds, opacity, side=0):
+def draw_passage_shade(transform, bounds, opacity, side=0, color=(8, 11, 15)):
     """통로의 내부만 어둡게 하고 개구부의 위·아래에 직사각형 경계를 남기지 않는다."""
     l, b, r, t = bounds
     columns = ((0, 0), (.5, 1), (1, 0)) if not side else ((0, side < 0), (1, side > 0))
@@ -23,7 +23,7 @@ def draw_passage_shade(transform, bounds, opacity, side=0):
             x, y = transform.point(l+(r-l)*u, b+(t-b)*v)
             i = row*len(columns)+col
             vertices[i] = pico.SDL_Vertex(pico.SDL_FPoint(x,y),
-                pico.SDL_Color(8,11,15,round(255*opacity*ax*ay)), pico.SDL_FPoint(0,0))
+                pico.SDL_Color(*color,round(255*opacity*ax*ay)), pico.SDL_FPoint(0,0))
             if row < len(rows)-1 and col < len(columns)-1:
                 j = i+len(columns)
                 indices.extend((i,i+1,j+1,i,j+1,j))
@@ -78,6 +78,8 @@ class ServiceRun:
     power: dict = field(default_factory=dict)
     visited: set = field(default_factory=set)
     enemy_hp: tuple = ()
+    region_enemy_hp: dict = field(default_factory=dict)
+    standby_enemy_hp: tuple = ()
     opened: set = field(default_factory=set)
     completed: bool = False
     hp: int = 0
@@ -215,6 +217,36 @@ class PassageArt(GameObject):
             # 통로 자체의 그림자는 유지하되 화면 전체가 꺼져 착지면을 잃지 않게 한다.
             draw_rect(transform, transform.bounds, (6,9,14), opacity*dark*.28)
 
+    def draw_light(self, transform, opacity):
+        """개구부의 안쪽 빛과 바닥 반사로 실제 이동할 방향을 표시한다."""
+        layout = getattr(self.level, 'layout', None)
+        for m in self.mouths():
+            locked = bool(layout and hasattr(layout, 'gate') and layout.locked(layout.gate(m.destination)))
+            color = (194, 112, 61) if locked else (166, 212, 218)
+            l, r = sorted((m.x-120*m.side, m.edge))
+            top = min(m.feet+132, m.ceiling-8)
+            draw_passage_shade(transform, (l,m.feet,r,top), opacity*(.16 if locked else .40), m.side, color)
+            draw_passage_shade(transform, (l,m.feet,r,m.feet+16), opacity*.55, m.side, color)
+        if not self.seams:
+            return
+        room = layout._visible_room()
+        for first, second, kind, map_x, map_y, axis in layout.passages:
+            if room not in (first, second):
+                continue
+            l,b,r,t = layout.passage_bounds[first, second]
+            locked = (kind == 'shutter' and not layout.power_restored
+                      or kind == 'boss-shutter' and not layout.boss_defeated
+                      or kind == 'hatch' and not layout.hatch_released)
+            color = (194,112,61) if locked else (166,212,218)
+            strength = opacity*(.16 if locked else .38)
+            def light(view, alpha, bounds=(l,b,r,t), axis=axis, color=color, strength=strength):
+                left,bottom,right,top = bounds
+                draw_passage_shade(view, bounds, strength*alpha, color=color)
+                if axis == 'v':
+                    draw_passage_shade(view, (left,bottom,right,bottom+16), .55*alpha, color=color)
+            layout.scenery.draw_in_room(room, light, transform, 1.)
+
     def render_items(self):
         return (RenderItem(self.draw_shell, draw_order=-4), RenderItem(self.draw, draw_order=-4),
+                RenderItem(self.draw_light, draw_order=-3),
                 RenderItem(self.draw_shadow, draw_order=2))

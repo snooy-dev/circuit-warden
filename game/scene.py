@@ -16,6 +16,7 @@ from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_con
 
 from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
 from .effects import DashEffect, SpriteEffect
+from .encounters import room_encounters
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
@@ -25,7 +26,7 @@ from .room_camera import CameraRig, CameraZone, clamp_camera
 from .story_intro import PowerOpening
 from .teleport_link import DURATION, LinkArt, TeleportLink
 from .title import MENU_FONT, TitleScene
-from .training_map import REJOIN_ENCOUNTER, WORLD_BOUNDS, TrainingMap
+from .training_map import WORLD_BOUNDS, TrainingMap
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -114,7 +115,8 @@ class GameplayLevel(Level):
             self._enemy_clips = {kind: load_enemy_clips(self.images, kind) for kind in kinds}
         else:
             self.spawn(TrainingMap(self.images))
-            self._enemy_clips = {'metal_dust': load_enemy_clips(self.images)}
+            kinds = {entry['kind'] for entry in room_encounters('training')}
+            self._enemy_clips = {kind: load_enemy_clips(self.images, kind) for kind in kinds}
         seams = power_seams(self.layout) if self.power_supply else ()
         shell = self.images.load('levels/layered/power/section-roof.png')._borrow()
         self.passage = self.spawn(PassageArt(self.service_mouths, self.images, material=lambda: shell, seams=seams))
@@ -178,10 +180,10 @@ class GameplayLevel(Level):
                 if isinstance(enemy, PowerAssembly):
                     self.boss = enemy
         else:
-            clips = self._enemy_clips['metal_dust']
-            position, x_limits = REJOIN_ENCOUNTER
-            self.enemies.extend((self.spawn(Enemy(clips)),
-                                 self.spawn(Enemy(clips, position=position, x_limits=x_limits))))
+            for entry in room_encounters('training'):
+                self.enemies.append(self.spawn(ENEMY_TYPES[entry['kind']](
+                    self._enemy_clips[entry['kind']], position=tuple(entry['position']),
+                    x_limits=tuple(entry['x_limits']))))
 
     def _show_motion_fx(self, name, position, facing):
         if name == 'dash':
@@ -678,6 +680,10 @@ class CharacterScene(LevelScene):
         else:
             mouth = standby_mouth()
             self.level.standby_buffer_cell = self.service_run.buffer
+            for enemy, hp in zip(self.level.enemies, self.service_run.standby_enemy_hp):
+                enemy.hp = hp
+                if hp == 0:
+                    enemy.destroy()
         mouth.land(self.character)
         self.level.passage.arrival = 1.
         self.arrival_guard = mouth
@@ -738,6 +744,8 @@ class CharacterScene(LevelScene):
                 self.service_run = ServiceRun()
             elif self.service_run.induction:
                 self.character.induction_jump = True
+            if not self.level.power_supply and not hasattr(self.level, 'enemy_health'):
+                self.service_run.standby_enemy_hp = ()
             self.arrival_guard = None
             self.leaving = False
             self.map_open = False
@@ -797,6 +805,8 @@ class CharacterScene(LevelScene):
             run.visited = set(layout.visited)
             run.enemy_hp = tuple(enemy.hp for enemy in self.level.enemies)
             run.buffer = layout.buffer_cell
+        else:
+            run.standby_enemy_hp = tuple(enemy.hp for enemy in self.level.enemies)
         run.leave(self.character)
         self._remember_passage_camera()
         if destination == 'S01':

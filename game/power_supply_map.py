@@ -9,6 +9,7 @@ from game_framework import Collider, GameObject, RenderItem, draw_image, draw_re
 from game_framework.collision import blocking_contact, overlaps
 
 from .character import BODY_HEIGHT, Character
+from .encounters import room_encounters
 from .environment_atmosphere import atmospheric_pass
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 from .room_camera import EXIT_REVEAL, CameraZone, ExitView
@@ -53,9 +54,8 @@ class PowerSupplyMap(GameObject):
         player_spawn = next(entry for entry in data['spawns'] if entry['id'] == 'start')
         self.player_start = self._point(player_spawn['x'], player_spawn['feet_y'])
         self.enemy_spawns = tuple(
-            (entry['kind'], self._point(*entry['position']),
-             tuple(x - self.half_width for x in entry['x_limits']))
-            for entry in data['enemies'])
+            (entry['kind'], tuple(entry['position']), tuple(entry['x_limits']))
+            for room in self.rooms for entry in room_encounters(room))
         self.start_room = self.room_at(self.player_start)
         _, intake_bottom, _, intake_top = self.rooms[self.start_room]
         self.start_camera_y = (intake_bottom + intake_top) / 2
