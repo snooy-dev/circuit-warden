@@ -1,0 +1,24 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "reference": "docs/figures/power-inlet-opening/storyboard-v2.png",
+  "approval": "사용자가 네 컷 시안을 채택하고 구현 요청",
+  "assets": [
+    {
+      "file": "board-power-on.png",
+      "prompt": "Create ONE full-screen 16:9 game cinematic background matching ONLY panel 01 (upper left) of the attached approved storyboard. Expand that panel into a single complete widescreen image. No collage, no panel number, no text. Faithfully retain its tiny-scale side-on composition: dusty PCB ledge crossing the lower third, little low rectangular electronic components along the left, one small square cyan status indicator at x roughly 50%, y roughly 67%, enormous bundled black cables curving upward along the right and a broad metal cable clamp with bolt. A softly blurred large capacitor shoulder in the distant left, layered blue-gray circuit component silhouettes behind, very dark lower chassis. This is microscopic viewpoint inside dusty electronics, never show a whole PC, CPU cooler, computer case, or people. Match the source hi-bit pixel art style, dusty desaturated dark steel, soft blue-gray atmospheric depth and scale. The little square status light is ON with a restrained cyan-white center and soft LOCAL spill on nearby dust/PCB/clamp. Keep glow localized and atmosphere moody, not neon. No lightning, electrical arcs, stray cyan particle specks, character, collectibles or HUD. All physical objects stay grounded. Full bleed 16:9. This is the final powered-on state used for a small-push-in opening shot."
+    },
+    {
+      "file": "board-power-off.png",
+      "prompt": "Edit this exact image into its BEFORE POWER-ON state. Keep the camera, every object, every silhouette, pixel placement, dimensions, dust, colors, atmospheric background and composition EXACTLY unchanged. The ONLY change: the little cyan-white square status indicator near lower center must be UNLIT dark muted blue-gray glass, and remove ONLY its cyan light spill from the adjacent PCB dust and metal clamp. Preserve ambient light from above and all background visibility at identical brightness. No global darkening, no geometry changes, no new objects, no crop, no text. This off image will be crossfaded directly with the original on image, so registration and physical edges must match precisely."
+    },
+    {
+      "file": "power-inlet-v2.png",
+      "anchor": [
+        0.753,
+        0.542
+      ],
+      "prompt": "Extract and faithfully recreate as ONE transparent-background game prop the power inlet assembly appearing in panels 02,03,04 of the attached approved storyboard. Do NOT recreate the old front-facing three-pin plug. The approved object is a chunky dark black rectangular molded housing at the TOP, its rear LOWER edge and two flat brass screw terminals face the viewer. Each terminal has a visible silver/bronze screw, and two enormous black insulated wires physically attach at their lower ends then bend gently DOWN and toward the LEFT, exiting the left edge. The right screw terminal is the future spark point. A wide graphite vertical steel mounting plate behind the housing with two sturdy bolted ears extends upward off the top of the composition, so it can attach into a ceiling/chassis. This is the inside rear connection of the mains power inlet. Front-on side-scrolling elevation, only a shallow top plane; same shape and proportions as approved storyboard. Dust rests on upper housing, cable shoulders and metal lips. Muted blue-gray dark metal, dull brass terminals, low contrast dusty industrial hi-bit pixel art. Two thick cables each at least 15% of the housing width. No background, no floor, no environment, no character, no text, no numbering, no electricity, no spark, no glow, no shadows outside opaque silhouette. Preserve real transparent RGBA outside assembly. Include the complete lower curved cables, enough mounting plate above, and generous transparent margin. Entire prop is very wide due to cables extending left."
+    }
+  ],
+  "processing": "생성된 원본 PNG 유지. 게임에서 소등/점등 디졸브, 인렛 월드 배치와 카메라 이동을 적용."
+}
