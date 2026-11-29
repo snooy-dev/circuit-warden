@@ -1,12 +1,67 @@
 {
-  "status": "사용자 반려로 보정본 적용을 취소하고 작업 시작 전 원본으로 복귀",
-  "output_sha256": "6a59b5702042f69b742c21c3caafffc857094754099d6140b76fe8103adc9a48",
-  "original_git_source": "33a863b^:art/game-ready/warden/ground/run.png",
-  "rejected_changes": [
+  "status": "2026-11-29 사용자 승인으로 원본 픽셀 기반 16프레임 보정본 게임 적용",
+  "approval": {
+    "date": "2026-11-29",
+    "user_instruction": "승인한다.",
+    "scope": "실시간 창 관찰 미확인을 고지한 16프레임 보정본 채택 및 게임 적용",
+    "source_sha256": "6a59b5702042f69b742c21c3caafffc857094754099d6140b76fe8103adc9a48",
+    "approved_sha256": "20b4b90b6aebd41004b6779c22e37c007c40f04c7248ea13fc612d2272e4a3a8",
+    "original_backup": "original.png",
+    "frames": 16,
+    "cycle_ms": 470,
+    "limitation": "실시간 재생 자연스러움의 직접 관찰은 화면 캡처 도구 오류로 미확인. 사용자 승인과 관찰 완료를 구분한다."
+  },
+  "output_sha256": "20b4b90b6aebd41004b6779c22e37c007c40f04c7248ea13fc612d2272e4a3a8",
+  "art_source": "원본 머리·몸통·팔·천·꼬리 픽셀 재사용, 사용자 승인 아래 다리만 코드로 재작도. 이미지 모델 재생성 없음.",
+  "source_sha256": "6a59b5702042f69b742c21c3caafffc857094754099d6140b76fe8103adc9a48",
+  "source_git": "33a863b^:art/game-ready/warden/ground/run.png",
+  "rejected_previous_changes": [
     "33a863b",
     "4343672"
   ],
-  "reason": "원본 색감·형태가 달라지고 움직임이 부자연스러워졌다는 사용자 피드백",
-  "remaining": "원본의 머리 흔들림·접지·양발 교대 개선은 미완료",
-  "validation": "복귀 PNG가 보관 원본 및 작업 전 Git blob과 바이트 단위로 동일함. 런타임 코드와 재생 설정 변경 없음."
+  "frame_size": [
+    256,
+    224
+  ],
+  "columns": 8,
+  "frames": 16,
+  "pivot": [
+    128,
+    136
+  ],
+  "durations_ms": [
+    31,
+    31,
+    24,
+    24,
+    30,
+    30,
+    32,
+    33,
+    31,
+    31,
+    24,
+    24,
+    30,
+    30,
+    32,
+    33
+  ],
+  "cycle_ms": 470,
+  "palette": "원본 15색",
+  "visible_height_max_px": 76,
+  "head_original_pixels_preserved": true,
+  "torso_original_pixels_preserved_under_rigid_translation": true,
+  "leg_segment_length_px": 9,
+  "pixel_validation": "16프레임 단일 연결, 2×2 논리 격자, 지지발 y135 접촉·비행 중 조기 접촉 없음. 지지 프레임 시작점 발바닥 중앙의 월드 좌표 변화 폭 1.64px. 수치는 연속 재생 자연스러움 판정이 아님.",
+  "runtime_validation": {
+    "integration_test": "tests.integration.test_character_scene.CharacterSceneTests.test_real_asset_draw_and_fresh_scene_lifetime: 통과",
+    "installed_asset_render": "후보 주입 없이 실제 게임 파일을 로드하여 좌우 각 16장, 총 32장 SDL 출력 통과",
+    "replay": "정상 속도와 1/4 속도에서 각각 두 주기의 0~15 프레임 순서·반복 연결 통과",
+    "window_observation": "기존 화면 캡처 도구 오류로 직접 실시간 창 관찰 미확인. 승인 후 동일 도구 재시도는 하지 않음"
+  },
+  "remaining_limitations": [
+    "실시간 창 관찰은 화면 캡처 도구 오류로 미확인",
+    "사용자 승인은 실제 재생을 직접 확인했다는 기록으로 대체하지 않음"
+  ]
 }
