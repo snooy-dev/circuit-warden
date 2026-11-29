@@ -1,0 +1,13 @@
+{
+  "source": "art\\warden\\attack-studies\\inputs\\approved-trail",
+  "sourceFrames": [
+    null,
+    null,
+    5,
+    6,
+    8,
+    9
+  ],
+  "targetFps": 40,
+  "method": "full RGBA polar deformation; no added lightning"
+}
