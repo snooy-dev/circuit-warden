@@ -1,6 +1,7 @@
 """실제 SDL 입력으로 전원 구역의 분기·복구·보스 공간·출력 동선을 검사한다."""
 
 import argparse
+import json
 import os
 from itertools import count
 from math import isclose
@@ -13,6 +14,7 @@ from engine import Engine
 from game.character import SPEED
 from game.effects import SpriteEffect
 from game.enemy import CoolingFan, LeakingCapacitor
+from game.power_supply_map import MAP_FILE
 from game.scene import DEFAULT_SIZE, CharacterScene
 from tests.smoke.character_smoke import CharacterSmoke, push_key
 
@@ -24,6 +26,7 @@ class PowerSupplySmoke(CharacterScene):
                  transformer=False, intake_only=False):
         super().__init__(power_supply=True)
         self.output_dir = output_dir
+        self.source_transform = json.loads(MAP_FILE.read_text(encoding='utf-8'))['source_transform']
         self.elapsed = self.next_step = 0
         self.rooms = []
         self.screenshot = None
@@ -74,8 +77,13 @@ class PowerSupplySmoke(CharacterScene):
 
     @property
     def feet(self):
-        return (self.character.x + self.layout.half_width,
-                self.layout.half_height - self.character.y)
+        return self.character.x, self.character.y
+
+    def author_point(self, x, y, room=None):
+        transform = self.source_transform
+        x += sum(width for cut, width in transform['x_insertions'] if x > cut)
+        y += transform['y_offset'] + transform['room_y_offsets'].get(room, 0)
+        return self.layout._point(x, y)
 
     def wait_until(self, condition, *, expected, timeout=3):
         deadline = self.elapsed + timeout
@@ -90,12 +98,13 @@ class PowerSupplySmoke(CharacterScene):
         yield 0
 
     def move_to(self, x, *, jump=False):
-        direction = 1 if x >= self.feet[0] else -1
+        target_x, _ = self.author_point(x, 0)
+        direction = 1 if target_x >= self.feet[0] else -1
         key = pico.SDLK_d if direction > 0 else pico.SDLK_a
         if jump:
             yield from self.wait_until(lambda: self.character.grounded, expected='점프 전 착지')
             push_key(pico.SDLK_SPACE)
-        distance = abs(self.feet[0] - x)
+        distance = abs(self.feet[0] - target_x)
         if distance > .05:
             push_key(key)
         if jump:
@@ -103,8 +112,8 @@ class PowerSupplySmoke(CharacterScene):
         if distance > .05:
             deadline = self.elapsed + distance / SPEED + 8
             next_hit = 0
-            while direction * (self.feet[0] - x) < -.05:
-                assert self.elapsed < deadline and self.character.hp, (x, self.feet, self.active_room)
+            while direction * (self.feet[0] - target_x) < -.05:
+                assert self.elapsed < deadline and self.character.hp, (x, target_x, self.feet, self.active_room)
                 if not jump and self.elapsed >= next_hit and any(
                         enemy.hp and abs(enemy.x-self.character.x) < 150
                         and abs(enemy.y-self.character.y) < 90 for enemy in self.level.enemies):
@@ -120,7 +129,9 @@ class PowerSupplySmoke(CharacterScene):
 
     def land_at(self, y):
         yield from self.wait_until(lambda: self.character.grounded, expected=('착지', y))
-        assert isclose(self.feet[1], y, abs_tol=.01), (y, self.feet, self.active_room, tuple(self.rooms))
+        _, target_y = self.author_point(0, y, self.active_room)
+        assert isclose(self.feet[1], target_y, abs_tol=.01), (
+            y, target_y, self.feet, self.active_room, tuple(self.rooms))
 
     def walk(self, *waypoints):
         for x, y in waypoints:
@@ -224,7 +235,7 @@ class PowerSupplySmoke(CharacterScene):
         self.character.x, self.character.y = self.layout.stations['relay'][1]
         self.character.y -= 41.5
         yield from self.tap(pico.SDLK_w)
-        self.character.x, self.character.y = self.layout._point(2440, 632)
+        self.character.x, self.character.y = self.author_point(2440, 632)
         yield 0
         yield from self.fight_boss()
         yield from self.walk((570, 632))
@@ -243,7 +254,7 @@ class PowerSupplySmoke(CharacterScene):
 
         fan = next(enemy for enemy in self.level.enemies if isinstance(enemy, CoolingFan)
                    and enemy.room == 'rift')
-        actor.x, actor.y = self.layout._point(2080, 1236)
+        actor.x, actor.y = self.author_point(2080, 1236)
         yield from self.wait_until(lambda: fan.state == 'windup', expected='팬 예고')
         yield from self.shot('cooling-fan-windup')
         start = fan.x
@@ -394,18 +405,24 @@ class PowerSupplySmoke(CharacterScene):
     def check_capacitor(self):
         self.level.finish_power_entry()
         actor = self.character
-        actor.x,actor.y = self.layout._point(5850,828)
+        actor.x, actor.y = self.author_point(5840, 828)
         self.layout.induction = actor.induction_jump = True
         yield .14
+        self.expect_room('balcony')
+        yield from self.jump((5750, 674), (5840, 520))
+        launch_y = actor.y
         push_key(pico.SDLK_SPACE)
-        yield .34
-        push_key(pico.SDLK_SPACE,pico.SDL_KEYUP)
+        yield from self.wait_until(lambda: actor.y >= launch_y + 124, expected='피드백 보드 아래 첫 점프')
+        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
         yield 0
         push_key(pico.SDLK_SPACE)
+        yield from self.wait_until(lambda: actor.induction_spent, expected='보조 권선 추가 점프')
+        yield .05
+        target_x, _ = self.author_point(5938, 576, 'porcelain')
         push_key(pico.SDLK_d)
-        yield from self.wait_until(lambda:self.feet[0] >= 5940,expected='피드백 보드')
-        push_key(pico.SDLK_d,pico.SDL_KEYUP)
-        push_key(pico.SDLK_SPACE,pico.SDL_KEYUP)
+        yield from self.wait_until(lambda: actor.x >= target_x, expected='피드백 보드')
+        push_key(pico.SDLK_d, pico.SDL_KEYUP)
+        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
         yield from self.land_at(576)
         self.expect_room('porcelain')
         yield from self.walk((5900,576))

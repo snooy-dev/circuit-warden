@@ -1,5 +1,6 @@
 """전원 구역 몬스터의 배치와 공유 전투 판정."""
 
+import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -7,10 +8,17 @@ import pico2d.pico2d as pico
 
 from game.enemy import CoolingFan, Enemy, LeakingCapacitor, PowerAssembly
 from game.scene import CharacterScene, DEFAULT_SIZE
+from game.power_supply_map import MAP_FILE
 from game_framework.collision import overlaps
 
 
 class PowerSupplyFixture(unittest.TestCase):
+    def author_point(self, x, y, room=None):
+        transform = json.loads(MAP_FILE.read_text(encoding='utf-8'))['source_transform']
+        x += sum(width for cut, width in transform['x_insertions'] if x > cut)
+        y += transform['y_offset'] + transform['room_y_offsets'].get(room, 0)
+        return self.level.layout._point(x, y)
+
     def setUp(self):
         surface = pico.SDL_CreateRGBSurfaceWithFormat(0, 800, 600, 32, pico.SDL_PIXELFORMAT_RGBA32)
         self.assertTrue(surface)

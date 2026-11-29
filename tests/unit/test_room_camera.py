@@ -23,8 +23,8 @@ class RoomCameraTests(TestCase):
         previous = (100, 60)
         half_size = (40, 30)
 
-        self.assertEqual(follow_walls(previous, (0, 60), bounds, half_size, 0.5), (65, 60))
-        self.assertEqual(follow_walls(previous, (200, 60), bounds, half_size, 0.5), (135, 60))
+        self.assertEqual(follow_walls(previous, (0, 60), bounds, half_size, 0.5), (50, 60))
+        self.assertEqual(follow_walls(previous, (200, 60), bounds, half_size, 0.5), (150, 60))
 
     def test_narrow_room_keeps_same_center_near_both_exit_planes(self):
         parts = ((0, 0, 76, 120),)
@@ -40,15 +40,15 @@ class RoomCameraTests(TestCase):
                 bounds = wall_bounds(parts, position, exits)
                 self.assertEqual(follow_walls(center, position, bounds, half_size, 0.5), center)
 
-    def test_eases_toward_changed_wall_span_at_footprint_seam(self):
-        parts = ((0, 0, 100, 100), (80, 100, 180, 200))
-        half_size = (80, 20)
-        before, after = (90, 99), (90, 101)
-        previous = follow_walls(before, before, wall_bounds(parts, before, ()), half_size, 0, snap=True)
-        center = follow_walls(previous, after, wall_bounds(parts, after, ()), half_size, 0.25)
-
-        self.assertEqual(previous, (50, 99))
-        self.assertEqual(center, (70, 99.5))
+    def test_walking_under_a_lower_ceiling_keeps_camera_height(self):
+        parts = ((0, 0, 200, 120), (200, 0, 500, 500))
+        previous = (300, 100)
+        for x in (300, 250, 210, 190, 150, 100):
+            position = (x, 100)
+            bounds = wall_bounds(parts, position, ())
+            self.assertEqual(bounds[1::2], (0, 500))
+            previous = follow_walls(previous, position, bounds, (50, 100), 0.25)
+            self.assertEqual(previous[1], 100)
 
     def test_exit_reveal_uses_its_own_lobe_across_the_raw_wall(self):
         parts = ((0, 0, 500, 100), (400, 100, 500, 400), (100, 400, 500, 600))

@@ -10,7 +10,7 @@ from .test_power_supply_enemies import PowerSupplyFixture
 
 class PowerSupplyBossTests(PowerSupplyFixture):
     def place(self, map_x, map_y):
-        self.level.player.x, self.level.player.y = self.level.layout._point(map_x, map_y)
+        self.level.player.x, self.level.player.y = self.author_point(map_x, map_y)
 
     def test_gate_requires_both_relay_and_boss_and_resets(self):
         level = self.level
@@ -26,7 +26,7 @@ class PowerSupplyBossTests(PowerSupplyFixture):
         actor.y += 112
         self.assertLess(level.blocking_contact(actor, actor.body, (-150, 0)), 1)
         actor.y = floor
-        self.assertTrue(layout.blocks_teleport(actor, *layout._point(1278, 590.5)))
+        self.assertTrue(layout.blocks_teleport(actor, *self.author_point(1278, 590.5)))
         self.place(570, 632)
         self.assertFalse(layout.check_output(actor))
         for _ in range(boss.MAX_HP):

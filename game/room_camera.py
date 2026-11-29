@@ -28,18 +28,22 @@ def wall_bounds(parts, position, exits):
     result = [0., 0., 0., 0.]
     for axis in (0, 1):
         transverse = 1-axis
-        distance = min(max(part[transverse]-position[transverse],
-                           position[transverse]-part[transverse+2], 0) for part in parts)
-        intervals = sorted((part[axis], part[axis+2]) for part in parts
-                           if max(part[transverse]-position[transverse],
-                                  position[transverse]-part[transverse+2], 0) == distance)
-        spans = []
-        for low, high in intervals:
-            if spans and low <= spans[-1][1]:
-                spans[-1][1] = max(spans[-1][1], high)
-            else:
-                spans.append([low, high])
-        low, high = min(spans, key=lambda span: max(span[0]-position[axis], position[axis]-span[1], 0))
+        if axis == 1:
+            # 수평 보행 때 낮은 천장이나 선반이 화면 높이를 바꾸지 않는다.
+            low, high = min(part[1] for part in parts), max(part[3] for part in parts)
+        else:
+            distance = min(max(part[transverse]-position[transverse],
+                               position[transverse]-part[transverse+2], 0) for part in parts)
+            intervals = sorted((part[axis], part[axis+2]) for part in parts
+                               if max(part[transverse]-position[transverse],
+                                      position[transverse]-part[transverse+2], 0) == distance)
+            spans = []
+            for low, high in intervals:
+                if spans and low <= spans[-1][1]:
+                    spans[-1][1] = max(spans[-1][1], high)
+                else:
+                    spans.append([low, high])
+            low, high = min(spans, key=lambda span: max(span[0]-position[axis], position[axis]-span[1], 0))
         for side in (-1, 1):
             edge = low if side < 0 else high
             gates = [gate for gate in exits if gate.axis == axis and gate.side == side
@@ -64,6 +68,5 @@ def clamp_camera(center, bounds, half_size):
 
 
 def follow_walls(previous, target, bounds, half_size, follow, *, snap=False):
-    target = clamp_camera(target, bounds, half_size)
     center = target if snap else tuple(old+(new-old)*follow for old, new in zip(previous, target))
-    return center
+    return clamp_camera(center, bounds, half_size)

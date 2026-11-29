@@ -16,6 +16,7 @@ from .environment_compositions import COMPOSITIONS, walk_section_for
 from .environment_dust import deposits, draw_dust, draw_component_dust
 from .environment_edges import draw_sections, grounded_solids
 from .environment_platforms import draw_mounts, draw_walk_section
+from .room_camera import EXIT_REVEAL
 
 
 ART_ROOT = Path(__file__).resolve().parents[1] / 'assets/levels/layered'
@@ -153,11 +154,17 @@ class LayeredEnvironment:
             image = self.image(self.compositions[key].far)
             # 줌/화면비와 양쪽 끝에서의 최대 시차까지 덮는 동일 비율의 원화.
             view_width, view_height = view[2]-view[0], view[3]-view[1]
-            width = view_width + max(0, r-l-view_width)*DEPTH[layer]
-            height = view_height + max(0, t-b-view_height)*DEPTH[layer]
+            reveal = 2*EXIT_REVEAL if self.region == 'power' else 0
+            width = view_width + max(0, r-l+reveal-view_width)*DEPTH[layer] + 4
+            height = view_height + max(0, t-b+reveal-view_height)*DEPTH[layer] + 4
             scale = max(width/image.w, height/image.h)
             bounds = centered(*origin, image.w*scale, image.h*scale)
-            distant(image, transform, parallax_bounds(bounds, transform.center, origin, layer), opacity)
+            far = parallax_bounds(bounds, transform.center, origin, layer)
+            far_width, far_height = far[2]-far[0], far[3]-far[1]
+            # 좁은 수직 통로에서도 원경 끝이 드러나지 않도록 그림의 시차만 제한한다.
+            far_x = min(max(far[0], view[2]+2-far_width), view[0]-2)
+            far_y = min(max(far[1], view[3]+2-far_height), view[1]-2)
+            distant(image, transform, (far_x, far_y, far_x+far_width, far_y+far_height), opacity)
             for room_key in self.rooms if self.region == 'training' else (key,):
                 self._draw_distant_parts(room_key, transform, opacity)
         elif layer == 'backing':

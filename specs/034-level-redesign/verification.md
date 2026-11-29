@@ -120,3 +120,17 @@
 - **실제 이동:** `.venv/Scripts/python.exe tmp/exit-camera/walk_walls.py`로 두 해상도의 FAN INTAKE↔FAN BAFFLE SDL 입력 왕복·접지·전환 좌표를 통과했다. 기록은 `tmp/exit-camera/walls-intake-{1280,1024}/`에 남았다. 전체 출구 캡처는 각 위치에서 시작했으며 모든 경로를 걸어서 주행한 것은 아니다.
 - **판정 해석:** 좁은 축에서는 양쪽 벽 중앙을 우선하므로 전환선과 화면 끝의 일치를 요구하지 않는다. 두 크기의 각 30/27방향에서 이 차이가 있었고 전부 해당 축이 화면보다 작은 경우였다. 정상 폭에서는 출구 끝면과 카메라 끝면이 일치했다.
 - **문서·Git:** FR-007·계획·T012 및 현행 레벨 문서·progress를 갱신했다. 원격 main은 Already up to date였고 `git diff --check`를 확인했다. 다른 작업의 아트·지침 변경은 보존한다. 전체 회귀·전체 경로 주행·사용자 직접 조작감 평가는 미실행이다.
+
+## 좁은 레벨 배치와 천장 추적 정정
+
+2026-11-29. 앞선 좁은 방 예외와 완료 판정은 잘못이었다. 화면 안에 통로가 남았는데 전환되는 현상을 허용했고, 지역 천장 단면을 수직 카메라 경계로 사용해 수평 보행 중 화면이 내려갔다. 앞 절의 판정 해석을 폐기하고 사용자 지적에 따라 레벨 공간을 확보했다.
+
+- **레벨:** 주 변환부 20실의 공유 좌표를 확장해 월드는 13800×3688, 가로 출구 단면은 최소 1320, 세로 전환 방 높이는 최소 730으로 조정했다. S05는 1240→1400으로 확장했다. 기존 연결·보상·원화는 유지하고 하부 귀환 발판과 발코니의 154 높이 계단 두 개를 보강했다. 피드백 보드 진입에는 여전히 보조 점프가 필요하다. 생성 원본과 map.json을 함께 수정했다.
+- **카메라·전환:** 수직 제한은 방 전체 높이를 사용해 같은 바닥에서 천장 모양을 따라가지 않는다. 추적 보간 후 벽 제한을 적용해 벽 도달이 지연되지 않는다. 세로 전환선과 착지면이 정확히 겹쳐 전환되지 않던 ARCHIVE→SPINDLE은 1단위 이동 여유를 확보했다. 확장된 방 끝에 드러난 원경의 빈 띠는 그림 크기·시차 범위로 보정했다.
+- **신고 장면 실제 이동:** `.\.venv\Scripts\python.exe tmp/exit-camera/ceiling_walk.py`의 이전 기록과 `tmp/exit-camera/ceiling_final.py`를 대조했다. FAN BAFFLE 같은 바닥 보행에서 전환 전 카메라 높이 변화는 약 243→0이다. [실제 보행 전후](../../art/levels/exit-layout-v2/ceiling-walk.gif). 오른쪽 출구에서 전환선 너머 노출은 1280×720의 248px, 1024×720의 120px에서 각각 0px로 줄었다. [주 구역 비교](../../art/levels/exit-layout-v2/main-comparison.jpg), [S05 비교](../../art/levels/exit-layout-v2/service-comparison.jpg).
+- **전체 연결부 실제 이동:** 게임 Python으로 `tmp/exit-layout/walk_main.py`, `tmp/exit-layout/walk_all_service.py`, `tmp/exit-layout/walk_scene_handoffs.py`를 실행했다. 두 창 크기에서 주 구역 50방향씩 100회, 서비스 연결 38방향씩 76회, 장면 왕복·최종 완료 5방향씩 10회로 총 186회 확인했다. 마지막 프레임의 화면 끝과 전환선 일치, 목적지·도착 공간, 수평 접지를 확인했다. 장면 전환은 HP·보조 점프 유지와 완료 시점도 확인했다. 첫 실행 일부에서 이동 입력이 멈춰 재시도했으며 최종 전체 실행은 통과했다.
+- **화면 관찰:** 위 실제 이동의 주 구역 300장, 서비스 228장, 장면 인계 30장을 비교 시트로 모두 관찰했다. 원경 보정 후 주 구역 전환 직전 100장을 다시 촬영·관찰해 빈 띠가 사라지고 화면 끝과 전환선이 일치함을 확인했다. 이동 검사는 출구 근처에서 시작했다. 주 구역 검사는 전투 간섭을 배제했고 세로는 초기 위치·속도를 설정한 후 실제 물리로 이동했다. 시작점부터 전투하며 모든 경로를 주행했다는 의미가 아니다.
+- **도달성:** `tmp/exit-layout/main_route_qa.py`의 `balcony`, `bay`, `original` 검사는 소프트웨어 SDL에서 실제 캐릭터 물리를 사용했다. 보강한 하부 귀환 17회, 발코니 일반 2회·보조 1회, 기존 경로 일반 33회로 53회 점프·착지를 확인했다. 실제 창의 연속 탐험 관찰과 구분한다.
+- **선택 자동 검사:** `.\.venv\Scripts\python.exe -m unittest tests.integration.test_power_supply_flow tests.integration.test_region_scene tests.unit.test_room_camera tests.integration.test_power_supply_boss.PowerSupplyBossTests.test_gate_requires_both_relay_and_boss_and_resets tests.integration.test_power_supply_enemies.PowerSupplyEnemyTests.test_spawns_clear_terrain_and_controls_and_reset` — 27개 통과. 결과는 `tmp/exit-layout/targeted-check.txt`에 남았다. 이후 원경 그림의 시차 제한만 보정했고 실제 창 재촬영으로 확인했다.
+- **문서·검사 유지:** FR-007·계획·T013 및 현행 레벨 문서·진행 상태를 동기화했다. 기존 테스트 좌표와 스모크 경로를 map.json의 좌표 변환에 맞췄다. 스모크 파일은 구문·차이 검사만 했으며 전체 경로는 실행하지 않았다. 원격 main 병합은 Already up to date였다. 무관한 사용자 아트·지침 변경은 보존했다.
+- **미실행:** 전체 회귀, 시작점부터 끝까지의 전체 탐험, 사용자 직접 조작감 평가는 수행하지 않았다. 이번 완료 범위는 레벨 공간·카메라 높이·전체 연결부의 화면 경계 전환 보정이다.

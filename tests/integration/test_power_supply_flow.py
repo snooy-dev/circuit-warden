@@ -38,9 +38,9 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
                 after = layout._point(map_x+dx, map_y+dy)
                 self.assertEqual((layout.room_at(before), layout.room_at(after)), (source, target))
         # 코어의 가운데 팔은 플레이 공간이고 바로 위 권선 몸체는 단면이다.
-        self.assertEqual(layout.room_at(layout._point(4750, 1400)), 'core')
-        self.assertIsNone(layout.room_at(layout._point(4750, 1180)))
-        self.assertIsNone(layout.room_at(layout._point(3280, 1880)))
+        self.assertEqual(layout.room_at(self.author_point(4750, 1400)), 'core')
+        self.assertIsNone(layout.room_at(self.author_point(4750, 1180)))
+        self.assertIsNone(layout.room_at(self.author_point(3280, 1880)))
         found = set()
         for site in layout.charge_sites:
             for x,y in site:
@@ -117,9 +117,9 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         scene = self.scene
         actor, layout = scene.character, self.level.layout
         charge = self.level.charges[0]
-        actor.x, actor.y = layout._point(3180, 632)
+        actor.x, actor.y = self.author_point(3180, 632)
         actor.view_bounds = layout.rooms['breaker']
-        charge.position = layout._point(3020, 596)
+        charge.position = self.author_point(3020, 596)
         self.assertTrue(charge.in_range(actor.center))
         self.assertTrue(layout.blocks_teleport(actor, *charge.position))
         charge.update(0)

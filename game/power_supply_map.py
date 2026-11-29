@@ -90,7 +90,7 @@ class PowerSupplyMap(GameObject):
             edge = x if axis == 'v' else y
             first_side = 1 if axis == 'v' else -1
             low, high = (b, t) if axis == 'v' else (l, r)
-            minimum, maximum = (l, r) if axis == 'v' else (b, t)
+            minimum, maximum = (l, r) if axis == 'v' else (b+1, t-1)
             for source, destination, side in ((first, second, first_side), (second, first, -first_side)):
                 plane = min(max(edge+side*EXIT_REVEAL, minimum), maximum)
                 self.exit_views[source].append(ExitView(destination, axis_index, plane, side, low, high, edge))
