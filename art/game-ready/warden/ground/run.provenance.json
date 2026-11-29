@@ -1,103 +1,72 @@
 {
   "art_source": "host_image",
-  "route": "built-in image_gen edit, then fixed-scale palette/grid packaging",
-  "source_sha256": "6a59b5702042f69b742c21c3caafffc857094754099d6140b76fe8103adc9a48",
-  "output_sha256": "8926c887f3811c7cd093462715453d83f17c6c1aa69176085304b72dcf417ba0",
-  "eyeCenterRangeBeforePx": 8.714285714285722,
-  "eyeCenterRangeAfterPx": 2.2307692307692264,
-  "registration": "Whole-frame -2px y on frames1,2,4; other frames0. No per-frame scaling, no limb stretch in packaging.",
+  "route": "built-in image_gen edit; fixed shared scale and original palette/tone-distribution packaging",
+  "source_sha256": "8926c887f3811c7cd093462715453d83f17c6c1aa69176085304b72dcf417ba0",
+  "original_color_reference_sha256": "6a59b5702042f69b742c21c3caafffc857094754099d6140b76fe8103adc9a48",
+  "output_sha256": "6bc360afafd76be796936b0d2912d6a75f2ff6ac7f2a6fb69610987fa59fd559",
+  "change": "골반과 연결된 상체를 낮춘 자세로 재작성. 다리만 늘리거나 몸통을 늘리는 보정은 하지 않음.",
+  "color_method": "원본 색상뿐 아니라 명도별 점유율을 매칭. 꼬리는 원본 꼬리 영역의 색 분포를 참조해 반주기 밝기 차이를 억제.",
+  "meanRGB": {
+    "original": [
+      6.293,
+      124.046,
+      199.893
+    ],
+    "previous": [
+      4.118,
+      110.251,
+      190.156
+    ],
+    "new": [
+      6.161,
+      123.692,
+      199.743
+    ]
+  },
+  "eyeCenterRangePx": 1.2307692307692264,
+  "registration": "모든 프레임 동일 배율·동일 오프셋. 개별 프레임 재배율/다리 신축 없음.",
   "frames": [
     {
       "frame": 1,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        62,
-        154,
-        136
-      ]
+      "components": 1
     },
     {
       "frame": 2,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        62,
-        154,
-        136
-      ]
+      "components": 1
     },
     {
       "frame": 3,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        64,
-        154,
-        136
-      ]
+      "components": 1
     },
     {
       "frame": 4,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        64,
-        154,
-        136
-      ]
+      "components": 1
     },
     {
       "frame": 5,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        66,
-        154,
-        136
-      ]
+      "components": 1
     },
     {
       "frame": 6,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        64,
-        154,
-        136
-      ]
+      "components": 1
     },
     {
       "frame": 7,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        64,
-        154,
-        136
-      ]
+      "components": 1
     },
     {
       "frame": 8,
-      "components": 1,
       "supportBottomY": 135,
-      "bbox": [
-        86,
-        64,
-        154,
-        136
-      ]
+      "components": 1
     }
   ],
-  "palettePreserved": true,
-  "pixelGrid": 2,
   "durationsMs": [
     62,
     48,
@@ -108,11 +77,14 @@
     60,
     65
   ],
+  "palettePreserved": true,
+  "pixelGrid": 2,
   "limitations": [
-    "4/8번 겹침에서 다리 정체는 단독 프레임으로 불명확",
+    "전체 색 분포 근접이 국소 명암 배치의 완전한 일치를 보증하지 않음",
+    "짧은 다리와 꼬리 뿌리가 겹치는 자세의 양발 구분은 단독 프레임에서 불명확",
     "가려진 관절의 실제 길이는 측정 불가",
-    "자동 수치가 자연스러움의 합격을 의미하지 않음"
+    "실제 조작 중 자연스러움과 발 미끄러짐은 미확인"
   ],
   "validation": "PASS: game scene SDL software renderer, 8 run frames x 2 directions; exact 470ms clip, unique outputs, clean resource release. No real-time window/input test.",
-  "status": "게임용 달리기 시트 교체. 미술 선호와 실제 조작 중 발 미끄러짐은 사용자 확인 전."
+  "status": "사용자 색감·골반 피드백 후 게임용 시트 교체. 미술 선호와 실제 조작감 확인은 남음."
 }
