@@ -1,14 +1,31 @@
 {
-  "status": "미검수 후보의 게임 적용을 취소하고 원본 복귀. 16프레임 후보는 사용자 확인 대기.",
+  "status": "사용자 지시로 원본 시트를 유지하고 위쪽 GIF의 실제 프레임 시간 적용",
   "output_sha256": "6a59b5702042f69b742c21c3caafffc857094754099d6140b76fe8103adc9a48",
   "original_git_source": "33a863b^:art/game-ready/warden/ground/run.png",
   "rejected_changes": [
     "33a863b",
     "4343672"
   ],
-  "reason": "검수가 미완료인데 적용했다는 사용자 지적에 따라 승인 범위를 확대 해석한 적용을 취소함.",
-  "remaining": "원본의 머리 흔들림·접지·양발 교대 개선은 미완료",
-  "validation": "복귀 PNG가 보관 원본 및 작업 전 Git blob과 바이트 단위로 동일함. 런타임 코드와 재생 설정 변경 없음.",
+  "reason": "원본으로 되돌리고 위쪽 원래 속도 GIF의 한 주기 0.47초로 맞추라는 사용자 선택",
+  "remaining": "16프레임 보정 후보는 미채택. 사용자 선택에 따라 원본을 유지하며 자연스러움 개선 완료로 보고하지 않음.",
+  "validation": "원본 PNG 해시 일치. 실제 자산 로드 통합 검사 1개 통과. CharacterScene에서 좌우 각 자세 시작·중간·끝 및 두 번의 루프 연결 총52표본이 GIF 시간표와 일치함.",
   "cancelled_application": "7c0ab4b",
-  "candidate_sha256": "20b4b90b6aebd41004b6779c22e37c007c40f04c7248ea13fc612d2272e4a3a8"
+  "candidate_sha256": "20b4b90b6aebd41004b6779c22e37c007c40f04c7248ea13fc612d2272e4a3a8",
+  "timing": {
+    "reference": "art/warden/run-preserve-v7/comparison.gif의 왼쪽 원본",
+    "reference_sha256": "a35057e73eeaf11e58278063496c5d23f52e6669e3698a6d5ca62beda7698a07",
+    "method": "16장 비교 GIF에서 원본의 같은 자세를 표시한 연속 두 장의 시간을 합산",
+    "durations_ms": [
+      60,
+      50,
+      60,
+      70,
+      60,
+      40,
+      60,
+      70
+    ],
+    "cycle_ms": 470,
+    "original_cycle_ms": 470
+  }
 }

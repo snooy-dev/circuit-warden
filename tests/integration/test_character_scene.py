@@ -50,7 +50,7 @@ class CharacterSceneTests(unittest.TestCase):
                     idle, left, right = (actor.clips[name] for name in ('idle', 'run_left', 'run_right'))
                     self.assertEqual(tuple(len(clip.frames) for clip in (idle, left, right)), (16, 8, 8))
                     self.assertAlmostEqual(sum(idle.durations), 1.23)
-                    self.assertEqual(left.durations, (.062, .048, .060, .065) * 2)
+                    self.assertEqual(left.durations, (.060, .050, .060, .070, .060, .040, .060, .070))
                     self.assertEqual(right.durations, left.durations)
                     self.assertEqual(idle.frames[-1].rect, (1792, 224, 256, 224))
                     self.assertEqual(tuple(clip.frames[0].pivot for clip in (idle, left, right)),

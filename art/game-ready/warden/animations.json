@@ -69,14 +69,14 @@
       "name": "달리기",
       "sheet": "ground/run.png",
       "durationsMs": [
-        62,
-        48,
         60,
-        65,
-        62,
-        48,
+        50,
         60,
-        65
+        70,
+        60,
+        40,
+        60,
+        70
       ],
       "loop": true,
       "columns": 8
