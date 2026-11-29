@@ -73,3 +73,13 @@
 - `map_nav.py check --bundle assets/levels/power-supply/map.json --output-dir tmp/atx-final-nav --publish-on-fail` 통과. 초기 정적 검사에서 빈 격자 두 곳을 미도달 공간으로 집계해 월드 외곽을 충돌로 채웠다. 최종 격자 12, 조작점 11/11 도달, 미도달·얇은 틈 0.
 - `build_scene_preview.py --bundle assets/levels/power-supply/map.json --output-dir tmp/atx-final-preview --strict` 통과. 로컬 Chromium에서 `traverseAll()` 통과. 이 검사는 평면 이동을 사용하며 점프·셔터·전투는 위 SDL 시나리오로 확인했다.
 - 로컬 Chromium에서 교차로 전역 연결도의 41개 방을 각각 선택하고 방 설명과 07번의 여섯 이웃을 확인했다. 전체 회귀는 요청 범위에 따라 실행하지 않았다.
+
+## 구역 왕복 경계 일치
+
+2026-11-29. 통로 안에서 이전 방을 유지하던 판정을 첫 방 소속으로 고정했다. 첫 방→둘째 방 진입 위치는 유지하고 복귀도 같은 선을 쓴다. 명세 FR-007·계획·T009와 docs/level-environments.md·progress.md를 동기화했다. 지형·별도 장면의 대응 입구·입력은 변경하지 않았다.
+
+- 자동 검사: `.\.venv\Scripts\python.exe -m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_camera_and_floor_reach_both_ends_of_each_passage tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_room_outlines_doors_and_charge_clearance tests.integration.test_region_scene.RegionSceneTests.test_continuous_power_room_cut_does_not_snap_camera` 3개 통과. 25개 통로의 양방향 경계 앞·정확한 경계·뒤와 소속·지지면·배우 시야·카메라 연속성을 포함한다.
+- 직접 영향 검사: 같은 Python의 `-m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_activation_requires_open_path_and_visible_destination` 1개 통과. 구역 소속을 공유하는 전하 활성·경로 차단을 확인했다.
+- 실제 창: `.\.venv\Scripts\python.exe tmp/room-boundary/check.py`로 FAN BAFFLE↔PFC WINDING에서 SDL A/D 입력 왕복과 접지를 확인했다. 월드 경계 x=-1426, 전환 프레임 x=-1425.38/-1435.97로 프레임 이동량 내에서 같은 선을 왕복했다. 양쪽 전환 화면의 배우와 바닥을 직접 관찰했다. 초기 검사 스크립트의 방 ID 오기는 수정 후 재실행했다.
+- Git: `git fetch origin` 후 `git merge --no-commit origin/main`은 Already up to date. 기존 미커밋 아트·지침 변경은 보존했다.
+- 전체 회귀와 사용자 직접 플레이 평가는 실행하지 않았다. 실제 창은 대표 가로 통로, 다른 가로·세로 통로는 위 자동 검사로 확인했다.

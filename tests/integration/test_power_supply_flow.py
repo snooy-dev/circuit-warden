@@ -26,12 +26,16 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
                 self.assertLess(y, t)
                 start, end = (x, t), (x, b)
                 step = (0, -1)
-            for source, target, near, far, direction in ((first, second, start, end, 1),
-                                                         (second, first, end, start, -1)):
+            dx, dy = step
+            forward = ((start[0]-dx, start[1]-dy, first),
+                       (end[0]-dx, end[1]-dy, first), (*end, second))
+            backward = ((end[0]+dx, end[1]+dy, second), (*end, second),
+                        (end[0]-dx, end[1]-dy, first), (*start, first))
+            for source, target, samples in ((first, second, forward), (second, first, backward)):
                 with self.subTest(source=source, target=target):
-                    dx, dy = direction*step[0], direction*step[1]
-                    for cx, cy, expected in ((near[0]-dx, near[1]-dy, source),
-                                             (far[0]-dx, far[1]-dy, source), (*far, target)):
+                    for cx, cy, expected in samples:
+                        for previous in (first, second):
+                            self.assertEqual(layout.room_at((cx, cy), previous), expected)
                         actor.x, actor.y = cx, cy-BODY_HEIGHT/2
                         self.scene._follow_camera(1, cx)
                         self.assertEqual(self.scene.active_room, expected)

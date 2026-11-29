@@ -307,8 +307,9 @@ class RegionSceneTests(unittest.TestCase):
             coordinate = 0 if axis == 'v' else 1
             low_room, high_room = sorted((first, second), key=lambda key: layout.rooms[key][coordinate])
             low_edge, high_edge = (l,r) if axis == 'v' else (b,t)
-            for previous, destination, edge, direction in ((low_room,high_room,high_edge,1),
-                                                            (high_room,low_room,low_edge,-1)):
+            edge = high_edge if axis == 'v' else low_edge
+            for previous, destination, direction in ((low_room,high_room,1),
+                                                     (high_room,low_room,-1)):
                 with self.subTest(source=previous, destination=destination):
                     actor = scene.character
                     actor.x, actor.y = ((edge-direction,b) if axis == 'v' else

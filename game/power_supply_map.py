@@ -157,10 +157,11 @@ class PowerSupplyMap(GameObject):
         x, y = position
         room = next((room for room, parts in self.footprints.items()
                      if any(left <= x < right and bottom < y <= top for left,bottom,right,top in parts)), None)
-        if from_room and room and from_room != room:
-            throat = self.passage_bounds.get((from_room, room)) or self.passage_bounds.get((room, from_room))
-            if throat and throat[0] < x < throat[2] and throat[1] < y < throat[3]:
-                return from_room
+        if from_room:
+            # 통로는 첫 방의 진입선까지 첫 방에 속한다. 복귀도 같은 선을 쓴다.
+            for (first, second), (left, bottom, right, top) in self.passage_bounds.items():
+                if room in (first, second) and left < x < right and bottom < y < top:
+                    return first
         return room
 
     def update(self, dt):
