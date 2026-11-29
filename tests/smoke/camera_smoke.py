@@ -21,7 +21,7 @@ WALL_JUMPS = {
     'intake-jump': ('intake', -5188, 44, 216),
     'rift-door-jump': ('rift', -4350, 44, 200),
 }
-CASES = (*WALL_JUMPS, 'power-horizontal', 'power-vertical', 'region-horizontal')
+CASES = (*WALL_JUMPS, 'power-horizontal', 'power-vertical', 'region-horizontal', 'gauge-horizontal', 'power-up')
 SIZES = ((1280, 720), (1024, 720))
 
 
@@ -59,6 +59,8 @@ class CameraCapture:
             'power-horizontal': self.power_horizontal,
             'power-vertical': self.power_vertical,
             'region-horizontal': self.region_horizontal,
+            'gauge-horizontal': self.gauge_horizontal,
+            'power-up': self.power_up,
         }
         scenario = self.wall_jump if self.case in WALL_JUMPS else scenarios[self.case]
         self.steps = scenario()
@@ -143,8 +145,12 @@ class CameraCapture:
         self.segment = label
         yield
         key = pico.SDLK_d if side > 0 else pico.SDLK_a
-        push_key(key)
-        yield from self.until(lambda: self.active_room == destination, label)
+        deadline = self.elapsed + 3
+        while self.active_room != destination:
+            assert self.elapsed < deadline, (label, self.active_room, actor.center)
+            # 창 포커스 변경이 눌림을 지워도 자동 보행 입력은 계속 유지한다.
+            push_key(key)
+            yield
         push_key(key, pico.SDL_KEYUP)
         assert actor.grounded
         yield from self.settle(.20)
@@ -164,6 +170,22 @@ class CameraCapture:
         for a, b in adjacent_frames(self.frames):
             assert abs(a['actor'][0] - b['actor'][0]) <= SPEED * b['dt'] + 1e-5, (a, b)
 
+    def gauge_horizontal(self):
+        layout = self.level.layout
+        # 이동·카메라 검사는 전투 피격과 분리한다.
+        for enemy in tuple(self.level.enemies):
+            enemy.destroy()
+        layout.power_restored = layout.hatch_released = True
+        layout.defeat_boss()
+        gate = next(g for g in layout.exit_views['gauge'] if g.destination == 'core')
+        self.place_player(gate.edge - 450, gate.low)
+        assert self.active_room == 'gauge'
+        yield from self.cross('core', 1, 'gauge-to-core')
+        yield from self.cross('gauge', -1, 'core-to-gauge')
+        approach = [frame['camera'] for frame in self.frames
+                    if frame['segment'] == 'gauge-to-core' and frame['room'] == 'gauge']
+        assert len(set(approach)) == 1, approach
+
     def power_vertical(self):
         layout = self.level.layout
         gate = next(g for g in layout.exit_views['rift'] if g.destination == 'catch')
@@ -180,6 +202,23 @@ class CameraCapture:
         for a, b in adjacent_frames(self.frames):
             if a['room'] != b['room']:
                 self.assert_continuous_fall(a, b)
+
+    def power_up(self):
+        layout = self.level.layout
+        for enemy in tuple(self.level.enemies):
+            enemy.destroy()
+        layout.power_restored = layout.hatch_released = True
+        layout.defeat_boss()
+        gate = next(g for g in layout.exit_views['earth'] if g.destination == 'kiln')
+        # 샤프트 아래 받침에서 실제 Space 점프로 상행 전환을 확인한다.
+        self.place_player(3370, -820)
+        assert self.active_room == 'earth' and self.character.grounded
+        self.segment = 'earth-to-kiln'
+        yield
+        push_key(pico.SDLK_SPACE)
+        yield from self.until(lambda: self.active_room == 'kiln', '상행 전환')
+        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
+        yield from self.settle(.1)
 
     def assert_continuous_fall(self, before, after):
         # 64px 출구 오프셋에 의한 128px 재배치와 정상 낙하 속도를 구분한다.
@@ -219,7 +258,7 @@ class CameraCapture:
         margin = min(frame['view_margin'] for frame in self.frames)
         assert margin >= -1, (self.case, min(self.frames, key=lambda frame: frame['view_margin']))
         cuts = [(a, b) for a, b in adjacent_frames(self.frames) if a['room'] != b['room']]
-        expected_cuts = {'power-horizontal': 2, 'region-horizontal': 2, 'power-vertical': 1}
+        expected_cuts = {'power-horizontal': 2, 'region-horizontal': 2, 'power-vertical': 1, 'gauge-horizontal': 2, 'power-up': 1}
         assert len(cuts) == expected_cuts.get(self.case, 0), (self.case, cuts)
         for before, after in cuts:
             assert after['camera'] == after['target'] and after['camera_velocity'] == (0, 0), after

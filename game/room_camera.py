@@ -22,6 +22,20 @@ class ExitView:
 @dataclass(frozen=True)
 class CameraZone:
     bounds: tuple
+    passage_bounds: tuple | None = None
+
+    @classmethod
+    def with_passages(cls, bounds, exits):
+        """영역의 벽에 실제로 맞닿은 개구부만 고정 프레임에 포함한다."""
+        frame = list(bounds)
+        for gate in exits:
+            slot = gate.axis if gate.side < 0 else gate.axis+2
+            across = 1-gate.axis
+            if (bounds[slot] == gate.wall_edge and
+                    max(bounds[across], gate.low) < min(bounds[across+2], gate.high)):
+                # 수직 통로에서는 전환 직전까지 워든의 머리와 발이 보인다.
+                frame[slot] = gate.edge + (gate.side*EXIT_REVEAL if gate.axis == 1 else 0.)
+        return cls(bounds, tuple(frame))
 
     def distance(self, position):
         x, y = position
@@ -35,23 +49,6 @@ def clamp_camera(center, bounds, half_size):
         low, high = bounds[axis]+half_size[axis], bounds[axis+2]-half_size[axis]
         result.append((low+high)/2 if low > high else min(max(center[axis], low), high))
     return tuple(result)
-
-
-def passage_frame(bounds, position, exits, *, horizontal_height=None):
-    """현재 개구부 가까이에서만 출입 방향의 목표 경계를 바꾼다."""
-    frame = list(bounds)
-    for gate in exits:
-        across = horizontal_height if gate.axis == 0 and horizontal_height is not None else position[1-gate.axis]
-        if not gate.low <= across <= gate.high:
-            continue
-        slot = gate.axis if gate.side < 0 else gate.axis+2
-        if gate.wall_edge is None:
-            # 분리 좌표 방의 출구는 방 내부에서 끝난다.
-            frame[slot] = gate.edge
-        elif abs(position[gate.axis]-gate.edge) <= 320:
-            # 주 변환부도 현재 방의 출구 끝에서 화면을 멈춘다. 아래로 나갈 때는 발까지 보인다.
-            frame[slot] = gate.edge - EXIT_REVEAL if gate.axis == 1 and gate.side < 0 else gate.edge
-    return tuple(frame)
 
 
 def _smooth_axis(position, target, velocity, dt, seconds, max_speed):
@@ -82,15 +79,31 @@ class CameraRig:
             self.zone = min(zones, key=lambda zone: zone.distance(position))
         return self.zone
 
-    def frame(self, room, zones, position, exits, *, reset=False, grounded=True):
+    def frame(self, room, zones, position, service_exits, *, view_height=0., reset=False, grounded=True):
         if reset:
             self.zone = None
         zone = self.select_zone(zones, position)
         if reset or grounded or self._framing_zone != (room, zone):
             self._ground_height = position[1]
         self._framing_zone = room, zone
-        # 수평 출구는 도약한 층을 따른다. 공중 이동 중 출구의 천장을 넘어도 유지한다.
-        return passage_frame(zone.bounds, position, exits, horizontal_height=self._ground_height)
+        frame = list(zone.passage_bounds or zone.bounds)
+        if frame[3]-frame[1] < view_height:
+            # 낮은 영역을 중앙 정렬하면 이동할 출구 너머가 크게 드러난다.
+            # 한쪽에만 수직 출구가 있으면 여분 높이를 반대쪽에 둔다.
+            lower_exit = frame[1] != zone.bounds[1]
+            upper_exit = frame[3] != zone.bounds[3]
+            if lower_exit and not upper_exit:
+                frame[3] = frame[1]+view_height
+            elif upper_exit and not lower_exit:
+                frame[1] = frame[3]-view_height
+        # 같은 벽의 여러 서비스 출구는 마지막으로 접지한 층의 전환선을 따른다.
+        nearest = {}
+        for gate in service_exits:
+            distance = max(gate.low-self._ground_height, self._ground_height-gate.high, 0.)
+            if gate.side not in nearest or distance < nearest[gate.side]:
+                nearest[gate.side] = distance
+                frame[0 if gate.side < 0 else 2] = gate.edge
+        return tuple(frame)
 
     def follow(self, previous, target, bounds, outer, half_size, dt, *, reset=False, falling=False, focus=None):
         self.target = clamp_camera(clamp_camera(target, bounds, half_size), outer, half_size)
