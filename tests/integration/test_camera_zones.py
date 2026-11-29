@@ -24,6 +24,27 @@ class CameraZoneTests(PowerSupplyFixture):
         self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN if down else pico.SDL_KEYUP,
                                                key=symbol))
 
+    def test_intake_exit_approach_does_not_extend_the_camera_boundary(self):
+        scene, actor = self.scene, self.scene.character
+        gate = next(g for g in self.level.layout.exit_views['intake'] if g.destination == 'rift')
+        for width in (1280, 1024):
+            with self.subTest(width=width):
+                scene.engine.viewport = (0, 0, width, 720)
+                self.place_player(gate.edge - 450, gate.low)
+                initial = scene.camera_center
+                self.key(pico.SDLK_d)
+                try:
+                    for _ in range(140):
+                        scene.update(DT)
+                        if scene.active_room != 'intake':
+                            break
+                        self.assertEqual(scene.camera_center, initial)
+                        self.assert_player_visible()
+                    self.assertEqual(scene.active_room, 'rift')
+                    self.assertEqual(scene.camera_rig.velocity, (0, 0))
+                finally:
+                    self.key(pico.SDLK_d, down=False)
+
     def assert_player_visible(self):
         scene, actor = self.scene, self.scene.character
         l, b, r, t = scene.transform.bounds

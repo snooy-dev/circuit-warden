@@ -152,12 +152,15 @@ class CameraCapture:
     def power_horizontal(self):
         layout = self.level.layout
         gate = next(g for g in layout.exit_views['intake'] if g.destination == 'rift')
-        self.place_player(gate.edge-120*gate.side, gate.low)
+        self.place_player(gate.edge-450*gate.side, gate.low)
         assert self.active_room == 'intake'
         yield from self.cross('rift', gate.side, 'intake-to-rift')
         yield from self.cross('intake', -gate.side, 'rift-to-intake')
         actor = self.character
         assert abs(actor.y - gate.low) < 1e-6
+        approach = [frame['camera'] for frame in self.frames
+                    if frame['segment'] == 'intake-to-rift' and frame['room'] == 'intake']
+        assert len(set(approach)) == 1, approach
         for a, b in adjacent_frames(self.frames):
             assert abs(a['actor'][0] - b['actor'][0]) <= SPEED * b['dt'] + 1e-5, (a, b)
 

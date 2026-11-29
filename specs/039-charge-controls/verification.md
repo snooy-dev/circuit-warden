@@ -57,3 +57,5 @@ D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m unittest tests.integrati
 ```
 
 14개 통과. 일시정지·대시·지도 토글·재시작·발판 전하·R 생성의 직접 영향 범위를 검사했다. 실제 창 화면 결과는 기존 유효 결과를 재사용했으며 전체 회귀는 실행하지 않았다. `git diff --check` 통과.
+
+PR 생성 중 main에 추가된 `fcefe43`의 FAN INTAKE 카메라 고정도 충돌 없이 반영했다. `PY -B -m unittest tests.integration.test_camera_zones.CameraZoneTests.test_intake_exit_approach_does_not_extend_the_camera_boundary tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_above_intake_platform_activates_from_floor tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_activation_requires_open_path_and_visible_destination -q` 3개 통과. PY는 위 게임 환경의 절대 경로이며 공백 검사도 통과했다.
