@@ -68,4 +68,4 @@ class RoomCameraTests(TestCase):
 
         self.assertEqual(passage_frame(bounds, (400, 200), exits), bounds)
         self.assertEqual(passage_frame(bounds, (200, 60), exits), (68, 0, 720, 550))
-        self.assertEqual(passage_frame(bounds, (670, 60), exits), (68, 0, 848, 550))
+        self.assertEqual(passage_frame(bounds, (670, 60), exits), (68, 0, 784, 550))

@@ -1,8 +1,8 @@
 """SDL 장면에서 새 구역의 입구·양방향 잠금·카메라·전하를 확인한다."""
 
 import unittest
-from math import dist
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import pico2d.pico2d as pico
 
@@ -331,12 +331,23 @@ class RegionSceneTests(unittest.TestCase):
                 assert_wall_frame(returned)
                 self.assertTrue(returned.character.grounded)
 
-    def test_power_exits_update_room_without_moving_player_or_cutting_camera(self):
+    def test_power_exits_cut_to_only_the_destination_without_moving_player(self):
         scene = self.open_scene(CharacterScene(power_supply=True))
         scene.level.finish_power_entry()
         layout, actor = scene.level.layout, scene.character
         layout.power_restored = layout.hatch_released = True
         layout.defeat_boss()
+
+        def assert_drawn_room(visible, hidden):
+            with patch.object(layout.scenery, '_draw_room') as draw:
+                layout.scenery._draw('terrain', scene.transform, 1)
+                draw.assert_called_once_with('terrain', visible, scene.transform, 1)
+            actor_draw = Mock()
+            layout.scenery.draw_in_room(hidden, actor_draw, scene.transform, 1)
+            actor_draw.assert_not_called()
+            layout.scenery.draw_in_room(visible, actor_draw, scene.transform, 1)
+            actor_draw.assert_called_once_with(scene.transform, 1)
+
         for viewport in ((0, 0, 1280, 720), (30, 20, 800, 600)):
             self.app.viewport = viewport
             for source, gates in layout.exit_views.items():
@@ -353,17 +364,18 @@ class RegionSceneTests(unittest.TestCase):
                         actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
                         scene._follow_camera(1/60, actor.x)
                         self.assertEqual(scene.active_room, source)
-                        camera = scene.camera_center
-                        view = scene.transform.bounds
-                        panels = layout._camera_panels(view)
-                        self.assertLessEqual({source, gate.destination}, {room for room, _ in panels})
+                        self.assert_player_in_view(scene)
+                        assert_drawn_room(source, gate.destination)
+                        old_center = scene.camera_center
                         point[gate.axis] += gate.side*2
                         actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
                         scene._follow_camera(1/60, actor.x)
                         self.assertEqual(scene.active_room, gate.destination)
-                        self.assertEqual(layout._camera_panels(view), panels)
+                        assert_drawn_room(gate.destination, source)
                         self.assertEqual(actor.center, tuple(point))
-                        self.assertLess(dist(scene.camera_center, camera), 40)
+                        self.assertGreater((scene.camera_center[gate.axis]-old_center[gate.axis])*gate.side, 40)
+                        self.assertEqual(scene.camera_center, scene.camera_rig.target)
+                        self.assertEqual(scene.camera_rig.velocity, (0, 0))
                         self.assert_player_in_view(scene)
                         self.assertTrue(actor.can_place_center(actor.center))
                         scene._follow_camera(1/60, actor.x)

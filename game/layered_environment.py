@@ -1,6 +1,6 @@
 """서로 다른 깊이의 환경 부품과 충돌면을 실제 월드 좌표에 그린다."""
 
-from ctypes import byref, c_float, c_int
+from ctypes import byref, c_int
 from functools import lru_cache, partial
 from math import ceil, exp, floor, hypot
 from pathlib import Path
@@ -97,7 +97,6 @@ class LayeredEnvironment:
     def __init__(self, images, region, rooms, terrain, current_room):
         self.region, self.rooms, self.current_room = region, rooms, current_room
         self.terrain = terrain
-        self.room_panels = None
         self.terrain_by_room = {}
         self.openings = {}
         self.doors = {}
@@ -138,50 +137,13 @@ class LayeredEnvironment:
         return self.terrain() if callable(self.terrain) else self.terrain
 
     def draw_in_room(self, room, draw, transform, opacity):
-        self.draw_panels(lambda _, tr, alpha: draw(tr, alpha), transform, opacity, only=room)
-
-    def draw_panels(self, draw, transform, opacity, *, only=None):
-        """연속 월드의 각 방은 화면에 남아 있는 자기 쪽 통로 단면만 그린다."""
-        panels = self.room_panels(transform.bounds) if self.room_panels else ((self.current_room(), transform.bounds),)
-        if len(panels) == 1:
-            key = panels[0][0]
-            if only is None or key == only:
-                draw(key, transform, opacity)
-            return
-        if only is not None and all(key != only for key, _ in panels):
-            return
-        sx, sy = c_float(), c_float()
-        pico.SDL_RenderGetScale(pico.renderer, byref(sx), byref(sy))
-        previous = pico.SDL_Rect()
-        clipped = pico.SDL_RenderIsClipEnabled(pico.renderer)
-        _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
-        pico.SDL_RenderGetClipRect(pico.renderer, byref(previous))
-        try:
-            for key, (left, bottom, right, top) in panels:
-                if only is not None and key != only:
-                    continue
-                x, y = transform.point(left, top)
-                r, b = transform.point(right, bottom)
-                x, r = round(x*sx.value), round(r*sx.value)
-                y, b = round(y*sy.value), round(b*sy.value)
-                if clipped:
-                    x, y = max(x, previous.x), max(y, previous.y)
-                    r, b = min(r, previous.x+previous.w), min(b, previous.y+previous.h)
-                if x < r and y < b:
-                    clip = pico.SDL_Rect(x, y, r-x, b-y)
-                    _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
-                    _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(clip)))
-                    _sdl(pico.SDL_RenderSetScale(pico.renderer, sx.value, sy.value))
-                    draw(key, transform, opacity)
-        finally:
-            _sdl(pico.SDL_RenderSetScale(pico.renderer, 1, 1))
-            _sdl(pico.SDL_RenderSetClipRect(pico.renderer, byref(previous) if clipped else None))
-            _sdl(pico.SDL_RenderSetScale(pico.renderer, sx.value, sy.value))
+        if room == self.current_room():
+            draw(transform, opacity)
 
     def _draw(self, layer, transform, opacity):
         if layer not in self.visible_layers:
             return
-        self.draw_panels(partial(self._draw_room, layer), transform, opacity)
+        self._draw_room(layer, self.current_room(), transform, opacity)
         if layer in ('mid', 'backing'):
             soften_backdrop(self.atmosphere, 1.6 if layer == 'mid' else 1.1)
 

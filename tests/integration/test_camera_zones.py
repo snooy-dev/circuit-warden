@@ -120,10 +120,13 @@ class CameraZoneTests(PowerSupplyFixture):
                         self.assertAlmostEqual(actor.x - x, sign * SPEED * DT)
                         self.assertAlmostEqual(actor.y, gate.low)
                         self.assertTrue(actor.grounded)
-                        self.assertLess(dist(scene.camera_center, before), 40)
                         self.assert_player_visible()
                         if scene.active_room == room:
+                            self.assertEqual(scene.camera_center, scene.camera_rig.target)
+                            self.assertEqual(scene.camera_rig.velocity, (0, 0))
+                            self.assertGreater(dist(scene.camera_center, before), 40)
                             break
+                        self.assertLess(dist(scene.camera_center, before), 40)
                     self.key(key, down=False)
                     self.assertEqual(scene.active_room, room)
 
@@ -145,10 +148,14 @@ class CameraZoneTests(PowerSupplyFixture):
                     scene.update(DT)
                     visited.add(scene.active_room)
                     self.assertEqual(actor.x, x)
-                    self.assertLess(dist(scene.camera_center, previous_camera), 40)
                     self.assert_player_visible()
                     if previous_room != scene.active_room:
                         self.assertAlmostEqual(actor.y, y + velocity*DT - GRAVITY*DT**2/2)
+                        self.assertEqual(scene.camera_center, scene.camera_rig.target)
+                        self.assertEqual(scene.camera_rig.velocity, (0, 0))
+                        self.assertGreater(dist(scene.camera_center, previous_camera), 40)
+                    else:
+                        self.assertLess(dist(scene.camera_center, previous_camera), 40)
                     if actor.grounded:
                         break
                 self.assertEqual(visited, {'rift', 'catch'})

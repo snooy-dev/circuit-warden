@@ -11,7 +11,7 @@ from .charge import ChargeArt
 from .effects import SpriteEffect
 from .layered_environment import LayeredEnvironment
 from .region_rooms import REGIONS
-from .room_camera import CameraRig, CameraZone, clamp_camera
+from .room_camera import CameraRig, CameraZone
 from .scene import ASSETS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
 from .service_passage import PassageArt, ServiceRun, region_mouths
 from .teleport_link import LinkArt, TeleportLink
@@ -227,7 +227,7 @@ class RegionScene(CharacterScene):
         self.opening = self._pixel_target = self._pixel_size = None
         self.active_room = None
         self.camera_rig = CameraRig()
-        self._entry_offset = None
+        self._entry_height = None
         self.map_open = False
         self.service_run = run or ServiceRun()
         self.service_entry = 'power-output' if run is not None else None
@@ -261,10 +261,10 @@ class RegionScene(CharacterScene):
         if self.leaving:
             return
         room = self.level.layout.room_id
-        x, feet = self.character.x, self.character.y
+        feet = self.character.y
         result = self.level.use_exit(destination, interact=interact)
         if self.level.layout.room_id != room:
-            self._entry_offset = self.character.x-x, self.character.y-feet
+            self._entry_height = self.camera_center[1] + self.character.y-feet
         if result == 'power-output':
             self.service_run.opened = set(self.level.layout.opened)
             self.service_run.completed = self.level.layout.completed
@@ -292,19 +292,15 @@ class RegionScene(CharacterScene):
         if not self.transform.valid:
             return
         layout, player = self.level.layout, self.character
+        focus_y = player.center[1]
         if layout.room_id != self.active_room:
-            if self.active_room is not None and self._entry_offset is not None:
-                # 서로 다른 방의 로컬 원점 사이에서 양쪽 발 위치의 차이만큼 화면을 옮긴다.
-                dx, dy = self._entry_offset
-                x, y = self.camera_center
-                self.camera_center = clamp_camera((x+dx, y+dy), self.level.world_bounds, self._camera_half_size())
-            else:
-                self.active_room = None
-            previous_x = player.x
-            self._entry_offset = None
+            if self._entry_height is not None:
+                # 서로 다른 로컬 좌표계에서도 도착 프레임의 발 높이를 보존한다.
+                focus_y = self._entry_height
+            self._entry_height = None
             self._set_title()
         self._track_camera(dt, previous_x, layout.room_id, (CameraZone(self.level.world_bounds),),
-                           (mouth.view(player) for mouth in layout.mouths), player.center[1])
+                           (mouth.view(player) for mouth in layout.mouths), focus_y)
 
     def draw(self):
         super().draw()
