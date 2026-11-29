@@ -7,7 +7,7 @@ import pico2d.pico2d as pico
 from game.character import BODY_HEIGHT
 from game.effects import SpriteEffect
 from game.scene import DEFAULT_SIZE
-from game.story_intro import PowerOpening
+from game.story_intro import COMPUTER_END, HANDOFF_AT, STRIKE_AT, PowerOpening
 from .test_power_supply_enemies import PowerSupplyFixture
 
 
@@ -93,25 +93,73 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         self.assertEqual(actor.hp, actor.MAX_HP - 1)
         self.assertEqual([obj for obj in self.level.objects if isinstance(obj, SpriteEffect)], [spark])
 
+    def start_opening(self):
+        self.level.reset_combat()
+        self.scene.opening = PowerOpening(self.level, DEFAULT_SIZE)
+        return self.scene.opening
+
+    def assert_opening_handoff(self, camera):
+        scene, level = self.scene, self.level
+        self.assertIsNone(scene.opening)
+        self.assertIsNone(level.power_entry_effect)
+        self.assertEqual(scene.character.spawn_opacity, 1.0)
+        self.assertTrue(level.charges)
+        self.assertTrue(all(charge.spawn_opacity == 1.0 for charge in level.charges))
+        self.assertEqual((scene.camera_center, scene.view_height), camera)
+        self.assertEqual((scene.character.x, scene.character.y), level.layout.player_start)
+        self.assertTrue(scene.character.grounded)
+        self.assertEqual(scene.character.state, 'idle')
+        self.assertIs(scene.character.player.clip, scene.character.clips['idle'])
+
     def test_cutscene_skip_accepts_following_movement_before_update(self):
-        for shortcut in ('escape', 'click'):
-            with self.subTest(shortcut=shortcut):
-                scene = self.scene
-                self.level.reset_combat()
-                scene.opening = PowerOpening(self.level, DEFAULT_SIZE)
-                if shortcut == 'escape':
-                    self.assertTrue(scene.handle_escape())
-                else:
-                    transform = scene.opening.canvas.transform(scene.engine.viewport)
-                    scene.engine.event_to_output.return_value = transform.point(
-                        transform.bounds[2] - 80, transform.bounds[3] - 26)
-                    for kind in (pico.SDL_MOUSEBUTTONDOWN, pico.SDL_MOUSEBUTTONUP):
-                        scene.handle_event(SimpleNamespace(type=kind, button=pico.SDL_BUTTON_LEFT))
-                self.assertIsNone(scene.opening)
-                start = scene.character.x
-                scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
-                scene.update(.1)
-                self.assertGreater(scene.character.x, start)
+        scene = self.scene
+        camera = scene.camera_center, scene.view_height
+        for elapsed in (.4, COMPUTER_END + .3, STRIKE_AT + .15, HANDOFF_AT - .05):
+            for shortcut in ('escape', 'click'):
+                with self.subTest(elapsed=elapsed, shortcut=shortcut):
+                    opening = self.start_opening()
+                    scene.update(elapsed)
+                    self.assertIs(scene.opening, opening)
+                    if shortcut == 'escape':
+                        self.assertTrue(scene.handle_escape())
+                    else:
+                        transform = opening.canvas.transform(scene.engine.viewport)
+                        scene.engine.event_to_output.return_value = transform.point(
+                            transform.bounds[2] - 80, transform.bounds[3] - 26)
+                        for kind in (pico.SDL_MOUSEBUTTONDOWN, pico.SDL_MOUSEBUTTONUP):
+                            scene.handle_event(SimpleNamespace(type=kind, button=pico.SDL_BUTTON_LEFT))
+                    self.assert_opening_handoff(camera)
+                    start = scene.character.x
+                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
+                    scene.update(.1)
+                    self.assertGreater(scene.character.x, start)
+                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_d))
+                    scene.character.x, scene.character.y = self.level.layout.player_start
+                    scene.camera_center, scene.view_height = camera
+
+    def test_cutscene_hands_off_naturally_and_restart_only_plays_short_entry(self):
+        scene, level = self.scene, self.level
+        camera = scene.camera_center, scene.view_height
+        opening = self.start_opening()
+        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
+        self.assertEqual(scene.character.spawn_opacity, 0.0)
+        scene.update(STRIKE_AT - .01)
+        self.assertEqual(scene.character.spawn_opacity, 0.0)
+        self.assertIs(scene.opening, opening)
+        scene.update(HANDOFF_AT - STRIKE_AT)
+        self.assertIs(scene.opening, opening)
+        scene.update(.02)
+        self.assert_opening_handoff(camera)
+
+        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+        self.assertIsNone(scene.opening)
+        self.assertIsNotNone(level.power_entry_effect)
+        self.assertEqual(scene.character.spawn_opacity, 0.0)
+        duration = sum(level.power_entry_clip.durations)
+        self.assertLess(duration, STRIKE_AT)
+        for _ in range(int(duration * 60) + 2):
+            scene.update(1 / 60)
+        self.assert_opening_handoff(camera)
 
     def test_charge_activation_requires_open_path_and_visible_destination(self):
         scene = self.scene

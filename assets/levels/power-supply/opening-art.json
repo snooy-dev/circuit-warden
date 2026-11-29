@@ -1,0 +1,19 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "date": "2026-11-29",
+  "purpose": "PC 점등에서 PSU 전원 인렛으로 이어지는 실시간 오프닝",
+  "assets": [
+    {
+      "file": "computer-power-on.png",
+      "source": "exec-d74f01e3-648a-471d-af96-5051899a23cd.png",
+      "prompt": "Create a game cinematic background asset, widescreen 16:9. Straight side-on view into an open desktop PC tower: recognizable motherboard behind, large CPU air cooler with a circular fan in the upper left-center, two tall RAM modules on the right, horizontal GPU below, a dark metal PSU box along bottom left and thick organized black cables. Mature moody detailed hi-bit pixel-art illustration for Circuit Warden. Dusty graphite and desaturated blue-gray steel, subtle warm copper, layered spatial depth, small blue-white powered-on motherboard indicator lights and restrained cyan fan rim light. PC has just switched on. No people, no character, no words, no labels, no logos, no UI, no lightning or sparks. A fully composed cinematic establishing shot, focus on recognizable whole computer internals, not a macro PCB landscape. Low contrast atmospheric backplane and dark foreground case borders. All components physically mounted, controlled cyan light reflecting locally onto hardware. Keep pixel-art clusters rather than photographic texture. Output the powered-on state; we animate its reveal in game.",
+      "processing": "원본 PNG 유지. 게임 렌더링에서 밝기·줌·원형 UV 회전자 애니메이션 적용."
+    },
+    {
+      "file": "power-inlet.png",
+      "source": "exec-b96b5270-21a0-4aa8-a882-674c5ba9febb.png",
+      "prompt": "Game environment prop sprite, transparent background. A large IEC C14 AC power inlet seen from INSIDE an ATX power supply: black molded rectangular connector housing firmly bolted into a broad vertical dark graphite steel mounting plate, two large flat brass rear spade terminals projecting downward from the underside of housing, the central brass terminal tip is exposed and visible at lower center. Thick black insulated mains wires exit top/right and disappear behind the mounting plate; one individual wire should be about one fifth of entire housing width. Housing above terminals, mount plate tall enough to attach to ceiling structure. Front-on side-scroller elevation, extremely shallow top plane, not isometric. Mature detailed hi-bit pixel art, dusty desaturated blue-gray dark steel, black plastic, muted copper brass, subtle upper-left light, physically attached mounting screws. No glow, no lightning, no spark, no text, no character, no floor, no additional objects. Entire assembly opaque, real transparent background only outside silhouette. Complete clean silhouette, long mounting plate behind giving physical attachment. Composition roughly square. The bottom center exposed terminal is the exact future electric discharge origin.",
+      "processing": "원본 RGBA 유지. 원화의 (49%, 89.7%) 단자 끝을 기존 power_entry 위치에 정렬."
+    }
+  ]
+}
