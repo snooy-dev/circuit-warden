@@ -25,10 +25,11 @@ STOCK = {'capacitor-tall', 'capacitor-short', 'board-seat', 'rear-panel',
 CLEAR_CORNERS = {
     ('power','core'): {'left','right'}, ('power','ring'): {'left'},
     ('power','braid'): {'left'}, ('power','needle'): {'left'},
-    ('storage','S03'): {'left'},
+    ('storage','S03'): {'left'}, ('storage','S06'): {'right'},
+    ('cooling','C01'): {'right'},
     ('cooling','C03'): {'left'}, ('cooling','C05'): {'right'},
-    ('cooling','C06'): {'left'}, ('cooling','C08'): {'left'},
-    ('training','left'): {'left'},
+    ('cooling','C06'): {'left'}, ('cooling','C08'): {'left','right'},
+    ('training','left'): {'left','right'},
 }
 
 # 높은 접근로의 배선은 없애지 않고 외벽 쪽으로 물려 상단 실루엣만 남긴다.

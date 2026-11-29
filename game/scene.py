@@ -610,6 +610,8 @@ class CharacterScene(LevelScene):
             self._follow_camera(0, self.character.x)
             if self._story_intro:
                 self.opening = PowerOpening(self.level, DEFAULT_SIZE)
+        elif self.service_entry:
+            self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
         self._set_title()
         self._restore_passage_camera()

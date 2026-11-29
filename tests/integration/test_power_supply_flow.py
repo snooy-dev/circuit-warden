@@ -12,23 +12,25 @@ from .test_power_supply_enemies import PowerSupplyFixture
 
 
 class PowerSupplyFlowTests(PowerSupplyFixture):
-    def test_camera_and_floor_reach_both_ends_of_each_passage(self):
+    def test_all_passages_switch_at_the_physical_room_seam(self):
         layout, actor = self.level.layout, self.scene.character
+        layout.power_restored = layout.hatch_released = True
+        layout.defeat_boss()
         for first, second, _, map_x, map_y, axis in layout.passages:
             x, y = layout._point(map_x, map_y)
             l, b, r, t = layout.passage_bounds[first, second]
             if axis == 'v':
-                self.assertEqual((l, r), (x-184, x+184))
-                start, end = (l, b+BODY_HEIGHT/2), (r, b+BODY_HEIGHT/2)
+                start, end = (l, b+BODY_HEIGHT/2), (x, b+BODY_HEIGHT/2)
                 step = (1, 0)
             else:
                 self.assertLess(b, y)
                 self.assertLess(y, t)
-                start, end = (x, t), (x, b)
+                start, end = (x, t), (x, y)
                 step = (0, -1)
             dx, dy = step
             forward = ((start[0]-dx, start[1]-dy, first),
-                       (end[0]-dx, end[1]-dy, first), (*end, second))
+                       (end[0]-dx, end[1]-dy, first), (*end, second),
+                       (end[0]+dx, end[1]+dy, second))
             backward = ((end[0]+dx, end[1]+dy, second), (*end, second),
                         (end[0]-dx, end[1]-dy, first), (*start, first))
             for source, target, samples in ((first, second, forward), (second, first, backward)):
@@ -37,6 +39,8 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
                         for previous in (first, second):
                             self.assertEqual(layout.room_at((cx, cy), previous), expected)
                         actor.x, actor.y = cx, cy-BODY_HEIGHT/2
+                        if abs(cx-end[0]) <= 1 and abs(cy-end[1]) <= 1:
+                            self.assertTrue(actor.can_place_center(actor.center))
                         self.scene._follow_camera(1, cx)
                         self.assertEqual(self.scene.active_room, expected)
                         self.assertEqual(layout.scenery.current_room(), expected)

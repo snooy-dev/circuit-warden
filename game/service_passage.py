@@ -34,7 +34,8 @@ class Mouth:
                 and abs(self.distance_to_edge(player)) <= CONTACT_EPSILON)
 
     def nearby(self, player):
-        return player.grounded and abs(player.y - self.feet) <= 10 and abs(player.x - self.x) <= 74
+        return (player.grounded and abs(player.y - self.feet) <= 10
+                and -74 <= self.depth(player.x) <= self.depth(self.edge))
 
     def land(self, player):
         # 출발 때 닿았던 몸의 앞면과 도착 통로의 끝을 맞춘다.

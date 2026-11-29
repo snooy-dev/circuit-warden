@@ -155,14 +155,9 @@ class PowerSupplyMap(GameObject):
 
     def room_at(self, position, from_room=None):
         x, y = position
-        room = next((room for room, parts in self.footprints.items()
+        # 그림자·이웃 지형 표시 여백은 소속 판정에 쓰지 않는다.
+        return next((room for room, parts in self.footprints.items()
                      if any(left <= x < right and bottom < y <= top for left,bottom,right,top in parts)), None)
-        if from_room:
-            # 통로는 첫 방의 진입선까지 첫 방에 속한다. 복귀도 같은 선을 쓴다.
-            for (first, second), (left, bottom, right, top) in self.passage_bounds.items():
-                if room in (first, second) and left < x < right and bottom < y < top:
-                    return first
-        return room
 
     def update(self, dt):
         self.scenery.update(dt)

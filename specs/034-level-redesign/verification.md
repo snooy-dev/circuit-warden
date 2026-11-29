@@ -76,6 +76,8 @@
 
 ## 구역 왕복 경계 일치
 
+아래는 앞선 증분의 기록이며, 현행 판정 위치와 유효 검사는 뒤의 「전환 판정과 레벨 경계 정렬」을 따른다.
+
 2026-11-29. 통로 안에서 이전 방을 유지하던 판정을 첫 방 소속으로 고정했다. 첫 방→둘째 방 진입 위치는 유지하고 복귀도 같은 선을 쓴다. 명세 FR-007·계획·T009와 docs/level-environments.md·progress.md를 동기화했다. 지형·별도 장면의 대응 입구·입력은 변경하지 않았다.
 
 - 자동 검사: `.\.venv\Scripts\python.exe -m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_camera_and_floor_reach_both_ends_of_each_passage tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_room_outlines_doors_and_charge_clearance tests.integration.test_region_scene.RegionSceneTests.test_continuous_power_room_cut_does_not_snap_camera` 3개 통과. 25개 통로의 양방향 경계 앞·정확한 경계·뒤와 소속·지지면·배우 시야·카메라 연속성을 포함한다.
@@ -83,3 +85,14 @@
 - 실제 창: `.\.venv\Scripts\python.exe tmp/room-boundary/check.py`로 FAN BAFFLE↔PFC WINDING에서 SDL A/D 입력 왕복과 접지를 확인했다. 월드 경계 x=-1426, 전환 프레임 x=-1425.38/-1435.97로 프레임 이동량 내에서 같은 선을 왕복했다. 양쪽 전환 화면의 배우와 바닥을 직접 관찰했다. 초기 검사 스크립트의 방 ID 오기는 수정 후 재실행했다.
 - Git: `git fetch origin` 후 `git merge --no-commit origin/main`은 Already up to date. 기존 미커밋 아트·지침 변경은 보존했다.
 - 전체 회귀와 사용자 직접 플레이 평가는 실행하지 않았다. 실제 창은 대표 가로 통로, 다른 가로·세로 통로는 위 자동 검사로 확인했다.
+
+## 전환 판정과 레벨 경계 정렬
+
+2026-11-29. 기존 왕복 일치 수정은 가로 17개 통로에서 실제 경계보다 184, 세로 8개에서 14.5~154만큼 떨어진 표시 여백 끝을 그대로 사용했다. 이 오차를 제거해 방 공극·지형의 실제 접합선을 양방향 소속 판정에 사용한다. 서비스 출입점 43곳의 끝면·바닥·도착 공간은 일치해 유지하며, 끝에 닿기 전 목적지 안내가 사라지는 문제와 대기전원 도착 첫 화면의 수평 카메라 재고정을 수정했다. S06 오른쪽·C01 오른쪽·C08 오른쪽·대기전원 오른쪽의 문틀을 가리던 전경 케이블도 제외했다.
+
+- **자동 검사 10개 통과:** 게임 Python의 `-m unittest`로 `tests.integration.test_power_supply_flow.PowerSupplyFlowTests`의 `test_all_passages_switch_at_the_physical_room_seam`, `test_room_outlines_doors_and_charge_clearance`, `test_charge_activation_requires_open_path_and_visible_destination`과 `tests.integration.test_region_scene.RegionSceneTests`의 `test_continuous_power_room_cut_does_not_snap_camera`, `test_standby_internal_divisions_keep_the_same_floor_and_player`, `test_walk_secondary_and_standby_round_trips`, `test_each_region_port_uses_the_far_edge_and_grounds_the_return`, `test_room_crossing_preserves_screen_feet_and_meets_the_entry_edge`, `test_scene_crossing_preserves_normalized_screen_feet`, `test_all_shutters_stop_walking_and_only_the_service_side_releases`를 선택 실행했다. 경계 앞뒤·정확한 경계, 양방향 접지·배치 공간·카메라, 38개 후반 방향·두 viewport, 장면 왕복·셔터를 포함한다.
+- **실제 SDL:** `.\.venv\Scripts\python.exe tmp/transition-audit/capture_seams.py`로 25통로 경계 ±1의 50장 캡처·배치 가능 검사를 통과했다. 모든 화면을 직접 열어 방 표기·개구·배우·지형을 대조했다. `walk_seams.py`는 가로 17통로의 양방향 34회 SDL A/D 입력·접지, `vertical_seams.py`는 세로 8통로의 양방향 16회 상승·낙하 물리 전환을 확인했다. 세로 검사는 경계 근처에서 초기 위치·속도를 설정했으며 시작점부터 전체 점프 경로를 재주행한 것은 아니다.
+- **서비스 출입점:** `.\.venv\Scripts\python.exe -B tmp/transition-audit/service_capture.py`로 43개 열린 끝점과 10개 잠긴 셔터를 실제 SDL 1280×720에서 캡처했다. 열린 끝점 모두 접지·배치 가능, 1단위 앞에서 실제 이동 한계까지의 거리와 판정선이 일치하고 53개 시점에서 접근 안내가 유지됐다. 셔터의 안쪽 접촉면과 표시가 맞는다.
+- **가림 수정 재확인:** 같은 서비스 캡처 명령에 `--recheck`를 붙여 S06→S07, C01→C08, C08→배기구, 대기전원→흡기구의 네 화면을 다시 촬영하고 문틀·배우·접지면 노출을 직접 확인했다. 최종 네 곳의 좁은 창 화면은 추가 촬영하지 않았다.
+- **문서·Git:** FR-007·계획·T010 및 docs/level-environments.md·progress.md를 현행 기준으로 맞췄다. `git fetch origin`과 `git merge --no-commit origin/main`은 최신 반영 상태였다. 무관한 아트·지침 미커밋 변경은 보존한다.
+- **범위 밖:** 전체 회귀·시작점부터 전 구역 탐험·사용자 직접 조작감 평가는 실행하지 않았다. 동일 방향으로 열린 방 쌍의 입구에서 계속 같은 키를 누르면 벽 쪽을 향하는 기존 입력 인계는 위치 조정 범위에서 바꾸지 않았다. 수직 경계 일부 시점에서 하단 방 이름 HUD가 발 부근을 가리는 현상은 별도 UI 검토 대상이다.

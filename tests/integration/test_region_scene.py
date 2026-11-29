@@ -179,6 +179,9 @@ class RegionSceneTests(unittest.TestCase):
         self.app.change_scene.assert_called_once()
         aux = self.open_scene(self.app.change_scene.call_args.args[0])
         self.assertTrue(aux.character.grounded)
+        first_camera_x = aux.camera_center[0]
+        aux._follow_camera(1/60, aux.character.x)
+        self.assertEqual(aux.camera_center[0], first_camera_x)
         self.key(aux, pico.SDLK_a, False)
         aux.update(1/60)
         self.app.change_scene.reset_mock()
@@ -223,6 +226,7 @@ class RegionSceneTests(unittest.TestCase):
                             self.assertEqual(level.layout.room_id, mouth.destination)
                             back = next(m for m in level.layout.mouths if m.destination == room_id)
                             self.assertTrue(actor.grounded and actor.can_place_center(actor.center))
+                            self.assertTrue(back.nearby(actor))
                             self.assertEqual(actor.y, back.feet)
                             self.assertEqual(actor.facing, -back.side)
                             self.assertLess((back.edge - actor.x) * back.side, 48)
@@ -302,12 +306,11 @@ class RegionSceneTests(unittest.TestCase):
         scene.level.finish_power_entry()
         layout = scene.level.layout
         checked = 0
-        for first, second, _, _, _, axis in layout.passages:
+        for first, second, _, map_x, map_y, axis in layout.passages:
             l, b, r, t = layout.passage_bounds[first, second]
             coordinate = 0 if axis == 'v' else 1
             low_room, high_room = sorted((first, second), key=lambda key: layout.rooms[key][coordinate])
-            low_edge, high_edge = (l,r) if axis == 'v' else (b,t)
-            edge = high_edge if axis == 'v' else low_edge
+            edge = layout._point(map_x, map_y)[coordinate]
             for previous, destination, direction in ((low_room,high_room,1),
                                                      (high_room,low_room,-1)):
                 with self.subTest(source=previous, destination=destination):
