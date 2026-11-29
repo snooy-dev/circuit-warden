@@ -1,0 +1,177 @@
+{
+  "prompt_note": "prompt_summary는 제작 지시의 한국어 요약이며 원문 전사가 아니다. 공통 기준은 승인 시안의 무광 청회색 PSU 미술이다.",
+  "packing": "원화의 알파 경계로 잘라 비례 축소. 회전자는 모터 중심 정렬. 런타임 외곽 알파 이진화.",
+  "assets": [
+    {
+      "id": "rear-panel",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "무광 청회색 흑연 판금, 기울어진 상단, 소수의 세로 홈과 볼트, 얇은 먼지. 낮은 대비와 완전한 외곽.",
+      "source": "art/levels/full-audit-v4/source/rear-panel.png",
+      "source_sha256": "caa5224193e13ab4813e040af54f3e69c81b6f75042c99e1e5ce89fd58e51847",
+      "source_box": [
+        43,
+        158,
+        1816,
+        740
+      ],
+      "size": [
+        700,
+        230
+      ],
+      "sha256": "887d2f04d65c15d5951c33e15534dd1ea9e65cb9a8b19e61ae460522ccd5f7bc"
+    },
+    {
+      "id": "equipment-plinth",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "PSU 부품을 받치는 연속된 판금 몸체와 상단 레일. 매달린 짧은 다리 없이 접지 가능한 구조.",
+      "source": "art/levels/full-audit-v4/source/equipment-plinth.png",
+      "source_sha256": "da2537648c062724eaf8030deebc97e1e20ad2d1edcb478a2013251a80381846",
+      "source_box": [
+        43,
+        165,
+        1731,
+        742
+      ],
+      "size": [
+        640,
+        219
+      ],
+      "sha256": "f097a7834d758cf0de02b90d0526bc96c80f86b31825746d303e1ea4aafe2ed9"
+    },
+    {
+      "id": "intake-frame",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "열린 원형 구멍과 완전한 하단 받침, 체결 볼트가 있는 무광 청회색 팬 하우징. 날개는 제외.",
+      "source": "art/levels/full-audit-v4/source/intake-frame.png",
+      "source_sha256": "c42c37e9f06caf7bd9513700a42795385deaa34fe5d88df9797b0b3c7ffbfc7a",
+      "source_box": [
+        83,
+        40,
+        1171,
+        1213
+      ],
+      "size": [
+        380,
+        410
+      ],
+      "sha256": "f4ba738986957797d7573105c8a5cce24502425fb61943fcffe226e0d2066b28"
+    },
+    {
+      "id": "intake-rotor",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "중앙 모터에 연결된 완전한 일곱 팬 날개. 정면 직교, 무광 흑연색, 가장자리 잘림 없는 여백.",
+      "source": "art/levels/full-audit-v4/source/intake-rotor.png",
+      "source_sha256": "8cd8b7b5364e8f6d6836946dcd662acd324acd40189ed69164ebde332fd36850",
+      "source_box": [
+        39,
+        37,
+        1199,
+        1197
+      ],
+      "size": [
+        380,
+        380
+      ],
+      "sha256": "208844c8289c28f5ef3582b5649e61400e4be4cc430e0a18edc86758dce6975f"
+    },
+    {
+      "id": "shutter",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "좁고 긴 흑연색 PSU 정비 셔터, 작은 앰버 표시등, 무광 판금과 소량의 먼지.",
+      "source": "art/levels/full-audit-v4/source/shutter.png",
+      "source_sha256": "c055f20ec26b61b45430585710ec26a6e2894d823a681e7f58d4a3129bc6f35a",
+      "source_box": [
+        51,
+        55,
+        723,
+        1987
+      ],
+      "size": [
+        92,
+        264
+      ],
+      "sha256": "46367feee2c333e9b208ff7b58d0e1c034a1d132215da991c91f7253b993e0f8"
+    },
+    {
+      "id": "passage-mouth",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "상하 플랜지와 오른쪽 세로 지지부가 이어진 완전한 PSU 통로 테두리. 투명 여백과 잘리지 않은 상단.",
+      "source": "art/levels/full-audit-v4/source/passage-mouth.png",
+      "source_sha256": "c22dcf1b3211963580f44f1f53aa127e8de54631971eeb0fc8e572cef050f46d",
+      "source_box": [
+        226,
+        39,
+        1973,
+        653
+      ],
+      "size": [
+        256,
+        90
+      ],
+      "sha256": "cd5233ce2f49c0309227df142c583acc15c91ee5173f8e67f04ab4efdd0fc839"
+    },
+    {
+      "id": "far-training",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "대기전원 회로의 3:1 원경. 아래쪽 작은 PSU 부품 열, 위쪽 넓은 청회색 공기층, 좁은 명암 범위.",
+      "source": "art/levels/full-audit-v4/source/far-training.png",
+      "source_sha256": "60d225620eab7d51fc4a8dd00760983422363f61548004402bbe0e6edb3d4e2c",
+      "source_box": [
+        0,
+        0,
+        2172,
+        724
+      ],
+      "size": [
+        2160,
+        720
+      ],
+      "sha256": "bfab4571620b075871af8fbbc3b4a0c4bd548cb0d409c1e7e4fd6c11c0f366dc"
+    },
+    {
+      "id": "corner-cables",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "정확히 두 가닥의 매우 굵은 흑연색 케이블. 중앙 새들 체결부, 희박한 먼지, 양끝은 케이스 뒤로 이어지는 구도.",
+      "source": "art/levels/full-audit-v4/source/corner-cables.png",
+      "source_sha256": "44c76b7ccbd5b3b24784691bdd868e81db953fdaddee6b7076374192159fb3e7",
+      "source_box": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "size": [
+        1280,
+        1280
+      ],
+      "sha256": "8ba36a412420cedf6a10089f064483fd26a4104931fbf7ac21f1489df2b7e18d"
+    },
+    {
+      "id": "harness",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "prompt_summary": "완만하게 휜 두 굵은 수평 배선, 양끝 소켓, 중앙 고정 클램프, 완전한 레일 받침. 잘린 전선 끝 금지.",
+      "source": "art/levels/full-audit-v4/source/harness.png",
+      "source_sha256": "b90a58f395bfa72b6eb7c27271069f90aa9f5273264219dac2c45c01edf55655",
+      "source_box": [
+        36,
+        225,
+        1738,
+        708
+      ],
+      "size": [
+        700,
+        199
+      ],
+      "sha256": "073fcb4057f83dc09555b86e327c0d8c3bf61c7a403be340820a985d3084f967"
+    }
+  ]
+}

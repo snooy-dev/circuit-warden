@@ -5,6 +5,7 @@ from pathlib import Path
 
 ART_V2 = Path(__file__).resolve().parents[1] / 'assets/levels/art-v2'
 ART_V3 = ART_V2.parent / 'art-v3'
+ART_V4 = ART_V2.parent / 'art-v4'
 COMPONENTS = {
     'ac-inlet': 'inlet', 'fan-baffle': 'fan-shroud', 'emi-filter': 'emi',
     'transformer': 'transformer', 'isolation-slot': 'barrier', 'aux-bobbin': 'bobbin',
@@ -21,8 +22,31 @@ COMPONENTS = {
 STOCK = {'capacitor-tall', 'capacitor-short', 'board-seat', 'rear-panel',
          'corner-cables', 'fin', 'dust-film'}
 
+# 워든 높이 83에 대한 환경 부품의 근경 투영 폭. 방 크기에 따라 부품을 줄이지 않는다.
+# 중경은 같은 부품의 .72, 작은 원경 반복은 .18 배율로 고정한다.
+NEAR_WIDTH = {
+    'inlet': 440, 'fan-shroud': 980, 'emi': 430, 'transformer': 400,
+    'barrier': 340, 'bobbin': 320, 'capacitor-tall': 220, 'capacitor-short': 160,
+    'choke': 440, 'solder-board': 420, 'busbar': 420, 'earth-lug': 340,
+    'heatsink': 500, 'harness': 1500, 'shield': 480, 'feedback': 420,
+    'socket': 400, 'rectifier': 380, 'board': 420, 'duct': 520, 'grille': 500,
+    'resistor': 240, 'chip': 240,
+}
+
+
+def component_width(name, layer):
+    width = 840 if name in ('bulk-cap', 'filter-bank') else NEAR_WIDTH[COMPONENTS.get(name, name)]
+    if name == 'standby-transformer':
+        width = 280  # 주 변환기와 구별되는 소형 대기전원 변압기
+    return width * {'far': .18, 'mid': .72, 'near': 1.}[layer]
+
 # 높은 출입구·수직 점프 동선이 닿는 모서리에는 전경 케이블을 놓지 않는다.
 CLEAR_CORNERS = {
+    ('power','rift'): {'right'},
+    ('power','archive'): {'right'}, ('power','breaker'): {'left','right'},
+    ('power','output-terminal'): {'right'}, ('power','pocket'): {'right'},
+    ('power','spindle'): {'right'},
+    ('power','kiln'): {'right'},
     ('power','core'): {'left','right'}, ('power','ring'): {'left'},
     ('power','braid'): {'left'}, ('power','needle'): {'left'},
     ('storage','S03'): {'left'}, ('storage','S06'): {'right'},
@@ -34,6 +58,7 @@ CLEAR_CORNERS = {
 
 # 높은 접근로의 배선은 없애지 않고 외벽 쪽으로 물려 상단 실루엣만 남긴다.
 RECESSED_CORNERS = {
+    ('power','rift'): {'left'},
     ('power','spindle'): {'right'}, ('power','ring'): {'right'},
     ('power','kiln'): {'right'}, ('power','balcony'): {'left'},
     ('power','sump'): {'left'},
@@ -47,10 +72,14 @@ RECESSED_CORNERS = {
 
 
 def asset_path(region, name):
+    if name in ('rear-panel', 'equipment-plinth', 'shutter', 'corner-cables'):
+        return ART_V4 / (name + '.png')
+    if region == 'power' and name in ('rotor', 'fan-shroud'):
+        return ART_V4 / ('intake-rotor.png' if name == 'rotor' else 'intake-frame.png')
     if name.startswith('far'):
+        if region == 'training':
+            return ART_V4 / 'far-training.png'
         return ART_V3 / ('far-' + region + '.png')
-    if name == 'rear-panel':
-        return ART_V3 / 'rear-panel.png'
     if name == 'wall':
         return ART_V3 / 'wall.png'
     if name in ('section-roof', 'section-foot'):
@@ -59,6 +88,8 @@ def asset_path(region, name):
             'secondary-bus', 'board-edge', 'socket-sill', 'turned-lip'):
         return ART_V3 / 'ledge.png'
     if name in COMPONENTS:
+        if COMPONENTS[name] == 'harness':
+            return ART_V4 / 'harness.png'
         return ART_V2 / (COMPONENTS[name] + '.png')
     if name in STOCK:
         return ART_V2 / (name + '.png')

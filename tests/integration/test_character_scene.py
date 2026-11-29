@@ -10,6 +10,7 @@ from game.scene import CharacterScene, DEFAULT_SIZE
 from game.mode import GameplayMode
 from game.effects import SpriteEffect
 from game.environment_atmosphere import AtmosphereTarget, atmospheric_pass
+from game.service_passage import draw_passage_shade
 from game.character import GROUND_Y, SPEED, WARDEN_ART
 from game.training_map import LOW_WALL, PLATFORMS, WALLS, WORLD_BOUNDS
 from game_framework import GameObject
@@ -104,6 +105,26 @@ class CharacterSceneTests(unittest.TestCase):
         self.assertEqual(pico.SDL_RenderReadPixels(self.renderer, pico.SDL_Rect(2, 2, 2, 1),
                                                  pico.SDL_PIXELFORMAT_RGBA32, pixels, 8), 0)
         self.assertEqual(list(pixels), [100, 90, 80, 255, 3, 5, 7, 255])
+
+    def test_passage_shadow_fades_at_edges_and_restores_blending(self):
+        transform = SimpleNamespace(point=lambda x, y: (x, y))
+        for side in (-1, 0, 1):
+            with self.subTest(side=side):
+                pico.SDL_SetRenderDrawBlendMode(self.renderer, pico.SDL_BLENDMODE_NONE)
+                pico.SDL_SetRenderDrawColor(self.renderer, 100, 120, 140, 255)
+                pico.SDL_RenderClear(self.renderer)
+                draw_passage_shade(transform, (20, 20, 220, 220), .36, side)
+                rgba = (ctypes.c_ubyte*(240*240*4))()
+                self.assertEqual(pico.SDL_RenderReadPixels(self.renderer, pico.SDL_Rect(0,0,240,240),
+                                 pico.SDL_PIXELFORMAT_RGBA32, rgba, 240*4), 0)
+                red = lambda x,y: rgba[4*(y*240+x)]
+                self.assertEqual(red(10,120), 100)
+                self.assertGreaterEqual(red(120,20), 97)
+                self.assertGreaterEqual(red(120,219), 97)
+                self.assertTrue(65 <= red(120,120) <= 90)
+                blend = ctypes.c_int()
+                pico.SDL_GetRenderDrawBlendMode(self.renderer, ctypes.byref(blend))
+                self.assertEqual(blend.value, pico.SDL_BLENDMODE_NONE)
 
     def test_movement_effects_start_at_release_and_stay_at_contact(self):
         scene = CharacterScene()

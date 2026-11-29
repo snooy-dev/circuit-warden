@@ -5,17 +5,6 @@ from dataclasses import dataclass
 from .environment_platforms import WalkSection
 
 
-# 잘린 긴 조립대 대신 완전한 부품을 쓰며, 비례를 유지한 채 뒤쪽 공간에 맞춘다.
-COMPONENT_WIDTH = {
-    'ac-inlet': .84, 'transformer': .58, 'pfc-choke': .52, 'fan-baffle': .91,
-    'distribution-bar': .78, 'distribution-board': .64, 'filter-bank': .87,
-    'output-choke': .67, 'solder-side': .58, 'isolation-slot': .60,
-    'bulk-cap': .73, 'standby-leads': .84, 'atx-socket': .60,
-    'emi-filter': .60, 'aux-bobbin': .55,
-    'optocoupler': .45, 'standby-transformer': .58,
-}
-
-
 # 열린 통로의 위에는 덮개 일부만 보인다. 시작·끝은 방 너비 비율, 길이는 천장 아래 돌출 깊이다.
 COVERS = {
     ('storage', 'S01'): (-.12, .45, 82), ('storage', 'S02'): (.72, 1.16, 86),
@@ -150,7 +139,7 @@ COMPOSITIONS = {
     ('storage', 'S05'): Bay('filter-bank', 'distribution-bar', 725, .61, ('insulation-flange', .04, .91, 159), lift=160),
     ('storage', 'S06'): Bay('distribution-bar', 'rectifier', 1050, .56, ('bound-leads', .92, .99, 144), 184, 'far-output'),
     ('storage', 'S07'): Bay('distribution-board', 'distribution-bar', 850, .37, ('insulation-flange', .02, .91, 125), 115, 'far-output'),
-    ('storage', 'S08'): Bay('harness-sockets', 'distribution-board', 920, .55, ('bound-leads', .96, .90, 163), 167, 'far-output'),
+    ('storage', 'S08'): Bay('harness-sockets', 'harness-guide', 920, .55, ('bound-leads', .96, .90, 163), 167, 'far-output'),
 
     # PSU 내부의 방열핀, 팬 프레임, 고정 유도판, 후면 타공판.
     ('cooling', 'C01'): Bay('sink', 'fan-frame', 895, .50, ('fan-grille', .07, .96, 169), lift=112),

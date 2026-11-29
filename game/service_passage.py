@@ -1,15 +1,40 @@
 """PSU 절곡판 사이의 양방향 통로. 치수와 진입 방향은 월드 좌표 기준이다."""
 
 from dataclasses import dataclass, field
-from ctypes import c_int
+from ctypes import byref, c_int
 
 import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 
 from game_framework import GameObject, RenderItem, draw_image, draw_rect
-from game_framework.drawing import draw_horizontal_gradient
 from .character import BODY_HEIGHT, MOVE_KEYS
 from .room_camera import EXIT_REVEAL, ExitView
+
+
+def draw_passage_shade(transform, bounds, opacity, side=0):
+    """통로의 내부만 어둡게 하고 개구부의 위·아래에 직사각형 경계를 남기지 않는다."""
+    l, b, r, t = bounds
+    columns = ((0, 0), (.5, 1), (1, 0)) if not side else ((0, side < 0), (1, side > 0))
+    rows = ((0, 0), (.22, 1), (.78, 1), (1, 0))
+    vertices = (pico.SDL_Vertex*(len(columns)*len(rows)))()
+    indices = []
+    for row, (v, ay) in enumerate(rows):
+        for col, (u, ax) in enumerate(columns):
+            x, y = transform.point(l+(r-l)*u, b+(t-b)*v)
+            i = row*len(columns)+col
+            vertices[i] = pico.SDL_Vertex(pico.SDL_FPoint(x,y),
+                pico.SDL_Color(8,11,15,round(255*opacity*ax*ay)), pico.SDL_FPoint(0,0))
+            if row < len(rows)-1 and col < len(columns)-1:
+                j = i+len(columns)
+                indices.extend((i,i+1,j+1,i,j+1,j))
+    blend = c_int()
+    _sdl(pico.SDL_GetRenderDrawBlendMode(pico.renderer, byref(blend)))
+    try:
+        _sdl(pico.SDL_SetRenderDrawBlendMode(pico.renderer, pico.SDL_BLENDMODE_BLEND))
+        _sdl(pico.SDL_RenderGeometry(pico.renderer, None, vertices, len(vertices),
+                                   (c_int*len(indices))(*indices), len(indices)))
+    finally:
+        _sdl(pico.SDL_SetRenderDrawBlendMode(pico.renderer, blend.value))
 
 
 @dataclass(frozen=True)
@@ -112,7 +137,7 @@ class PassageArt(GameObject):
     def __init__(self, mouths, images, *, material, seams=()):
         super().__init__()
         self.mouths = mouths
-        self.texture = images.load('levels/layered/passage-mouth.png')._borrow()
+        self.texture = images.load('levels/art-v4/passage-mouth.png')._borrow()
         self.stock = images.load('levels/layered/power/case-stock.png')._borrow()
         self.material = material
         self.seams = seams
@@ -167,20 +192,14 @@ class PassageArt(GameObject):
             if vr <= left or right <= vl or vt <= floor or roof <= vb:
                 continue
             # 연속된 두 방은 같은 통로 안쪽에만 그림자를 드리운다. 발밑과 출구 끝은 계속 보인다.
-            x = (left+right)/2
-            for a, b, start, end in ((left,x,0,.48), (x,right,.48,0)):
-                draw_horizontal_gradient(transform, (a,floor,b,roof), (8,11,15),
-                                         left_opacity=opacity*start, right_opacity=opacity*end)
+            draw_passage_shade(transform, (left,floor,right,roof), opacity*.24)
         for m in self.mouths():
             end = m.edge
             l, r = sorted((m.x-88*m.side, end))
             b, t = m.feet, m.feet+136
             if l >= vr or vl >= r or t <= vb or vt <= b:
                 continue
-            shade = opacity*.52
-            draw_horizontal_gradient(transform, (l,b+2,r,t), (8,11,15),
-                                     left_opacity=0 if m.side > 0 else shade,
-                                     right_opacity=shade if m.side > 0 else 0)
+            draw_passage_shade(transform, (l,b+2,r,t), opacity*.36, m.side)
             if abs(actor.y-b) < 48:
                 dark = max(dark, max(0., 1-abs(m.distance_to_edge(actor))/87)*(1-abs(actor.y-b)/48))
             # 뒷벽 가장자리의 짧은 플랜지만 노출된다. 워든은 그 앞을 지난다.

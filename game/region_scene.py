@@ -28,7 +28,7 @@ class RegionMap(GameObject):
         super().__init__()
         self.images = images
         self.exit_sensor = images.load('levels/art-v2/service-sensor.png')._borrow()
-        self.shutter = images.load('levels/layered/power/shutter.png')._borrow()
+        self.shutter = images.load('levels/art-v4/shutter.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.exit_sensor.texture, pico.SDL_ScaleModeNearest))
         self.buffer_cell = buffer_cell
         self.environments = {}

@@ -11,8 +11,8 @@ from engine.rendering.drawing import _sdl
 from game_framework import RenderItem, draw_image, draw_rect
 
 from .environment_atmosphere import AtmosphereTarget, airborne, distant, tinted, soften_backdrop, atmospheric_pass
-from .environment_assemblies import CLEAR_CORNERS, RECESSED_CORNERS, COMPONENTS, asset_path, assembly
-from .environment_compositions import COMPONENT_WIDTH, COMPOSITIONS, walk_section_for
+from .environment_assemblies import CLEAR_CORNERS, RECESSED_CORNERS, COMPONENTS, asset_path, assembly, component_width
+from .environment_compositions import COMPOSITIONS, walk_section_for
 from .environment_dust import deposits, draw_dust, draw_component_dust
 from .environment_edges import draw_sections, grounded_solids
 from .environment_platforms import draw_mounts, draw_walk_section
@@ -161,7 +161,7 @@ class LayeredEnvironment:
             for room_key in self.rooms if self.region == 'training' else (key,):
                 self._draw_distant_parts(room_key, transform, opacity)
         elif layer == 'backing':
-            atmospheric_pass(self.atmosphere, lambda: self._draw_backing(key, transform, opacity), .22)
+            atmospheric_pass(self.atmosphere, lambda: self._draw_backing(key, transform, opacity), .35)
             # 근경도 초점면 뒤에 있다. 콘덴서·지지판까지 약하게 흐리고 이동면은 뒤에 그린다.
             soften_backdrop(self.atmosphere, 1.1)
         elif layer == 'terrain' and (self.region, key) == ('cooling', 'C03'):
@@ -244,6 +244,7 @@ class LayeredEnvironment:
         l, b, r, _ = body
         foot = min(rect[3] for rect in solids)
         draw_rect(transform, (l,b,r,foot), (38,47,53), opacity)
+        self._tiles(self.image('wall'), (l,b,r,foot), 144, 96, transform, opacity)
         for left, bottom, right, top in solids:
             if top <= foot:
                 continue
@@ -275,6 +276,9 @@ class LayeredEnvironment:
         draw_dust(layout, self.image, transform, opacity)
 
     def _draw_component(self, name, bounds, transform, opacity, color=(207,211,209)):
+        if name == 'equipment-plinth':
+            self._draw_extended_panel(self.image(name), bounds, transform, opacity, color, .24, .08)
+            return
         tinted(self.image(name), transform, bounds, opacity, color)
         if name not in COMPONENTS and asset_path(self.region, name) is None:
             draw_component_dust(self.region, name, bounds, self.image, transform, opacity, color)
@@ -334,15 +338,16 @@ class LayeredEnvironment:
         field = centered(x, y, width, max(810, (t-b)*1.46))
         bounds = parallax_bounds(field, transform.center, origin, 'mid')
         draw_image(self.shade, transform, bounds, opacity*.08)
+        # 원화 가장자리의 알파 122와 같은 농도로 연장해야 사각형 경계가 생기지 않는다.
         for exterior in outside_rects(transform.bounds, (bounds,)):
-            draw_rect(transform, exterior, (11,19,29), opacity * .12)
+            draw_rect(transform, exterior, (11,19,29), opacity * .08 * 122 / 255)
 
     def bay_bounds(self, key):
-        """후판 밑틀의 월드 좌표는 방 바닥에서 정하고 부품 폭은 방마다 지정한다."""
+        """밑틀 높이는 방 바닥에서, 부품 폭은 공통 거리별 규격에서 정한다."""
         l, b, r, t = self.rooms[key]
         bay = self.compositions[key]
         image = self.image(bay.section)
-        width = min(360, bay.width*.36*COMPONENT_WIDTH.get(bay.section, 1.))
+        width = component_width(bay.section, 'mid')
         left = l + (r-l)*bay.center - width/2
         base = b - min(85, (t-b)*.09) + bay.lift
         return left, base, left + width, base + width*image.h/image.w
@@ -356,7 +361,7 @@ class LayeredEnvironment:
             for component, bounds, color in visible:
                 self._draw_component(component, bounds, transform, opacity, color)
 
-        atmospheric_pass(self.atmosphere, draw, .44 if layer == 'mid' else .19)
+        atmospheric_pass(self.atmosphere, draw, .55 if layer == 'mid' else .28)
 
     def _bay_parts(self, key, transform, layer):
         bay = self.compositions[key]
@@ -367,17 +372,14 @@ class LayeredEnvironment:
             # 같은 깊이의 부품과 실장대는 함께 움직인다. 큰 주 부품 뒤로 작은 반복을 남긴다.
             width = right-left
             yield from self._assembly_parts(bay.section, left, base+(t-b)*.25, width,
-                                            origin, layer, transform, (183,199,217))
-            for u, scale in ((.12,.48), (.83,.60)):
-                yield from self._assembly_parts(bay.adjacent, l+(r-l)*u-width*scale/2,
-                                                base+(t-b)*.06, width*scale,
-                                                origin, layer, transform, (148,171,198))
+                                            origin, layer, transform, (183,199,217), b-720)
         else:
             # 가까운 조립군은 한쪽으로 치우쳐 배우 뒤 중앙 여백을 보존한다.
-            cap_bank = bay.adjacent in ('filter-bank', 'bulk-cap')
-            width = min(540 if cap_bank else 420,
-                        bay.width*(.66 if cap_bank else .50)*COMPONENT_WIDTH.get(bay.adjacent, .85))
+            width = component_width(bay.adjacent, 'near')
             u = .30 if bay.center >= .48 else .72
+            if (self.region, key) == ('power', 'intake'):
+                # 입구의 회전 팬이 방의 표지다. 필터를 우측 실장부로 옮겨 축을 비운다.
+                u = .87
             x = l+(r-l)*u-width/2
             # 부품의 발을 가장 가까운 뒤쪽 실장면 높이에 맞춘다.
             colliders = self.terrain() if callable(self.terrain) else self.terrain
@@ -388,7 +390,7 @@ class LayeredEnvironment:
                 base = min(tops, key=lambda y: abs(y-base))-12
             base = max(base, b+min(230, (t-b)*.30))
             yield from self._assembly_parts(bay.adjacent, x, base, width,
-                                            origin, layer, transform, (176,190,208))
+                                            origin, layer, transform, (176,190,208), b-720)
 
     def _draw_distant_parts(self, key, transform, opacity):
         l,b,r,t = self.rooms[key]
@@ -398,25 +400,26 @@ class LayeredEnvironment:
                  'cooling': ('sink','exhaust','sink'),
                  'training': ('standby-transformer','optocoupler','start-resistor')}[self.region]
         # 원경 하단이 화면 밖으로 잘려도 작은 반복이 빈 공간 아래에 남는다.
-        for i in range(max(4, ceil((r-l)/205))):
-            width = (102,138,86,116)[i%4]
-            x = l+55+i*205
-            y = b+155+(i%3)*34
-            image = self.image(kinds[i%3])
-            bounds = (x,y,x+width,y+width*image.h/image.w)
-            bounds = parallax_bounds(bounds, transform.center, origin, 'far')
-            if intersects(bounds, transform.bounds):
-                self._draw_component(kinds[i%3], bounds, transform, opacity*.36, (167,191,217))
+        def draw():
+            for i in range(max(4, ceil((r-l)/205))):
+                width = component_width(kinds[i%3], 'far')
+                x = l+55+i*205
+                y = b+155+(i%3)*34
+                for name, bounds, color in self._assembly_parts(
+                        kinds[i%3], x, y, width, origin, 'far', transform, (167,191,217), b-720):
+                    self._draw_component(name, bounds, transform, opacity, color)
+        # 거리는 공기색으로 표현한다. 먼 부품의 몸체에 뒤 부품을 비치게 하지 않는다.
+        atmospheric_pass(self.atmosphere, draw, .76)
 
-    def _assembly_parts(self, name, left, base, width, origin, layer, transform, color):
-        seat = self.image('board-seat')
+    def _assembly_parts(self, name, left, base, width, origin, layer, transform, color, floor):
+        seat = self.image('equipment-plinth')
         seat_width = width*1.10
         seat_height = seat_width*seat.h/seat.w
-        bounds = (left-width*.05, base-seat_height*.86,
-                  left+width*1.05, base+seat_height*.14)
+        bounds = (left-width*.05, min(floor, base-seat_height),
+                  left+width*1.05, base+seat_height*.07)
         bounds = parallax_bounds(bounds, transform.center, origin, layer)
         if intersects(bounds, transform.bounds):
-            yield 'board-seat', bounds, color
+            yield 'equipment-plinth', bounds, color
         for component, offset, scale in assembly(name):
             image = self.image(component)
             w = width*scale
@@ -433,27 +436,35 @@ class LayeredEnvironment:
         image = self.image('rear-panel')
         bay = self.compositions[key]
         # 각 발판에 같은 장식을 붙이지 않고 한 실장군을 받치는 후판으로 묶는다.
-        width = min(760, (r-l)*.58)
-        x = l+(r-l)*(.72 if bay.center >= .48 else .27)-width/2
-        base = b+max(20, bay.lift*.55)+min(65,(t-b)*.08)
-        for dx,dy,size in ((0,0,1.), (width*.37,75,.68)):
-            bounds = (x+dx,b-60,x+dx+width*size,base+dy+width*size*image.h/image.w)
-            bounds = parallax_bounds(bounds, transform.center, origin, 'backing')
-            if intersects(bounds, transform.bounds):
-                # 후판은 바닥까지 이어진다. 윗단·나사는 보존하고 평평한 몸체만 연장한다.
-                a,d,c,e = bounds
-                top_px, foot_px = round(image.h*.76), round(image.h*.06)
-                scale = (c-a)/image.w
-                head, foot = top_px*scale, foot_px*scale
-                for dest, source in (
-                    ((a,e-head,c,e), (0,0,image.w,top_px)),
-                    ((a,d+foot,c,e-head), (0,top_px,image.w,image.h-top_px-foot_px)),
-                    ((a,d,c,d+foot), (0,image.h-foot_px,image.w,foot_px)),
-                ):
-                    tinted(image, transform, dest, opacity, (239,246,255), source=source)
+        width = min(610, (r-l)*.46)
+        x = l+(r-l)*(.78 if bay.center >= .48 else .22)-width/2
+        top = b+max(40, bay.lift*.45)+min(60,(t-b)*.07)+width*image.h/image.w
+        # 열린 하부 통로와 수직 시차에서도 밑끝을 드러내지 않고 케이스 아래로 잇는다.
+        bounds = parallax_bounds((x,b-720,x+width,top), transform.center, origin, 'backing')
+        if intersects(bounds, transform.bounds):
+            self._draw_extended_panel(image, bounds, transform, opacity, (215,230,246), .42, .07)
+
+    @staticmethod
+    def _draw_extended_panel(image, bounds, transform, opacity, color, head_ratio, foot_ratio):
+        """윗단·볼트·발은 비례를 보존하고 무늬가 없는 수직 몸체만 바닥까지 잇는다."""
+        a,d,c,e = bounds
+        top_px, foot_px = round(image.h*head_ratio), round(image.h*foot_ratio)
+        scale = min((c-a)/image.w, (e-d)/image.h)
+        head, foot = top_px*scale, foot_px*scale
+        for dest, source in (
+            ((a,e-head,c,e), (0,0,image.w,top_px)),
+            ((a,d+foot,c,e-head), (0,top_px,image.w,image.h-top_px-foot_px)),
+            ((a,d,c,d+foot), (0,image.h-foot_px,image.w,foot_px)),
+        ):
+            if dest[3] > dest[1]:
+                tinted(image, transform, dest, opacity, color, source=source)
 
     def _draw_front(self, key, transform, opacity):
         l, b, r, t = self.rooms[key]
+        # 낮은 점검 통로에는 같은 굵기의 실물 배선이 들어갈 여유가 없다.
+        # 장식 때문에 배선을 작게 만들거나 이동 공간을 가리지 않는다.
+        if self.region == 'power' and t-b < 650:
+            return
         if self.region == 'training':
             if key != 'left':
                 return
@@ -461,17 +472,21 @@ class LayeredEnvironment:
             r = max(room[2] for room in self.rooms.values())
         origin = (0 if self.region == 'training' else (l+r)/2, (b+t)/2)
         image = self.image('corner-cables')
-        width = min(850, (r-l)*.55, (t-b)*1.15)
+        width = 900  # 두 가닥의 외경 약 140: 워든의 전체 높이 83보다 굵다.
         height = width*image.h/image.w
         # 케이블 양끝을 케이스 바깥에 묻고 윗모서리만 감싼다.
         # 방 가운데와 낮은 출입구에는 전경을 배치하지 않는다.
         margin = (r-l)*.025
+        top = t+height*.20
+        if self.region == 'power':
+            # 세로로 긴 방의 상단에서도 전경 시차가 원화 윗끝을 천장 아래로 끌지 않는다.
+            top += max(0, t-b-(transform.bounds[3]-transform.bounds[1]))*.06
         for x, flip in ((l-width*.12-margin,False), (r-width*.88+margin,True)):
             if ('right' if flip else 'left') in CLEAR_CORNERS.get((self.region,key), ()):
                 continue
             if ('right' if flip else 'left') in RECESSED_CORNERS.get((self.region,key), ()):
                 x += (1 if flip else -1)*(width*.16+(r-l)*.035)
-            bounds = (x,t+height*.10-height,x+width,t+height*.10)
+            bounds = (x,top-height,x+width,top)
             bounds = parallax_bounds(bounds, transform.center, origin, 'front')
             if intersects(bounds, transform.bounds):
                 tinted(image, transform, bounds, opacity, (202,212,224), flip_x=flip)

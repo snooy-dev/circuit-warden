@@ -9,6 +9,7 @@ from game_framework import Collider, GameObject, RenderItem, draw_image, draw_re
 from game_framework.collision import blocking_contact, overlaps
 
 from .character import BODY_HEIGHT, Character
+from .environment_atmosphere import atmospheric_pass
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
 from .room_camera import EXIT_REVEAL, ExitView
 
@@ -305,11 +306,19 @@ class PowerSupplyMap(GameObject):
         # 온전한 날개를 프레임 개구 안에 둔다. 캔버스 여백도 회전 지름에 포함한다.
         left, bottom, right, top = bounds
         width, height = right-left, top-bottom
-        x, y = left + width * .5, bottom + height * .54
-        radius = self.rotor_diameter / 2
-        draw_image(self.rotor, transform, (x-radius, y-radius, x+radius, y+radius), opacity,
-                   angle=self.rotor_angle)
-        draw_image(self.fan_shroud, transform, bounds, opacity)
+        # 새 하우징의 세로 비례와 원형 개구를 유지한다. 원화의 구멍 중심은 위에서 45.2%다.
+        frame_width = min(width, height*self.fan_shroud.w/self.fan_shroud.h)
+        frame_height = frame_width*self.fan_shroud.h/self.fan_shroud.w
+        x, y = (left+right)/2, bottom+frame_height*.548
+        radius = min(self.rotor_diameter/2, frame_width*.42)
+
+        def draw():
+            draw_image(self.rotor, transform, (x-radius,y-radius,x+radius,y+radius), opacity,
+                       angle=self.rotor_angle)
+            draw_image(self.fan_shroud, transform,
+                       (x-frame_width/2,bottom,x+frame_width/2,bottom+frame_height), opacity)
+
+        atmospheric_pass(self.scenery.atmosphere, draw, .38)
 
     def _visible_device(self, bounds):
         return 'terrain' in self.scenery.visible_layers and any(

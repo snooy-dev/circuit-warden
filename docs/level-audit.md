@@ -1,8 +1,47 @@
 # 전원공급장치 전체 레벨 감사와 수정
 
-2026-11-28. 주 변환부 20실, 2차측 출력부 8실, 방열·배기부 8실, 대기전원부 3구간을 대상으로 배치 데이터와 실제 게임 출력을 대조했다. 방별 모든 부품 구성·충돌면·전하·전원 장치·적은 [좌표 목록](level-audit-placements.json), 실제 연결과 공간 역할은 [39실 표](level-room-layouts.md)에 있다. 최초 71시점을 관찰한 뒤 접지 가능한 면의 카메라 위치를 더 촘촘하게 수집했다. 수정 후 1280×720의 115시점과 1024×720의 147시점을 모두 육안 검토했다.
+주 변환부 20실, 2차측 출력부 8실, 방열·배기부 8실, 대기전원부 3구간의 환경 감사다. 최신 적용은 아래 2026-11-29 절이며, 이후 절은 각 보정 당시의 기록이다. 실제 연결과 공간 역할은 [39실 표](level-room-layouts.md)에 있다.
 
-[원본 크기 전후·전체 시점 열기](../art/levels/level-audit/review.html)는 로컬 검토 묶음이다. 아래 대표 화면과 좌표 목록은 Git에 보존한다. 정지 화면의 전수 관찰과 실제 키 입력 검증을 구분하며, 모든 가능한 이동 궤적을 관찰했다는 의미는 아니다.
+[현재 원본 크기 전후·115시점 비교](../art/levels/full-audit-v4/review.html) · [현재 배치 목록](../art/levels/full-audit-v4/scale-final/inventory.json) · [좁은 화면 147시점](../art/levels/full-audit-v4/narrow/). 이 전체 묶음은 로컬 보관이며 아래 39실 대표 화면은 Git에 보존한다.
+
+## 환경 크기와 실장 구조 전수 보정
+
+2026-11-29. 현재 원화와 수정 전후 실제 SDL 캡처를 직접 열어 색·거리·크기·체결·잘린 끝을 판단했다. 1280×720의 115시점, 1024×720의 147시점을 전부 관찰했다. 마지막 S08 수정은 해당 구역을 두 크기로 다시 촬영해 반영했다. 캐릭터와 적의 외형·전투 크기는 사용자 결정에 따라 유지한다.
+
+판정에는 Dan Taylor가 설명한 일관된 시각 언어, 길 안내, 환경을 통한 이야기 전달을 적용했다. 이 프로젝트에서는 밝고 선명한 이동면, PSU 기능에 맞는 부품, 실제로 연결되는 지지 구조로 해석했다. [Ten Principles of Good Level Design](https://www.gamedeveloper.com/design/ten-principles-of-good-level-design-part-1-)의 원칙과 [Team Cherry의 교차로 전후 화면](https://www.teamcherry.com.au/blog/hollow-knight-then-and-now)의 흐린 뒤쪽 구조·어두운 전경·읽히는 통과 공간을 함께 비교했다.
+
+| 발견한 문제 | 현재 적용 |
+|---|---|
+| 방 폭에 따라 같은 부품 크기가 바뀌고, 가는 전선 묶음이 캐릭터와 비슷한 규모로 보임 | 부품 종류·거리별 폭을 고정. 워든 높이 83보다 한 가닥이 굵은 두 케이블과 소켓형 하니스로 재제작. 좁은 방은 배선을 축소하지 않고 해당 전경을 비움. |
+| 떠 있는 받침·뒤판, 반투명한 먼 부품 | 실장대와 후판을 재제작. 상단·볼트 비율을 유지하면서 몸체를 케이스 아래까지 연결. 부품과 받침은 같은 시차로 이동하고 먼 부품도 불투명 윤곽을 유지. |
+| 팬 날개·프레임의 연결과 비례, 잘린 통로 원화, 밝은 셔터 | 7엽 회전자·프레임·완전한 통로 테두리·무광 셔터 재제작. 회전축과 개구 정렬, 통로 위아래 음영을 부드럽게 연결. |
+| 거리 대비와 전경 가림 | 중경·근경·후판의 공기색 강도를 정리. 기존 여섯 패스와 0.42/0.64/0.88/0.96/1/1.12 시차 유지. 수직 점프 및 높은 출구와 겹친 모서리 배선 제거. |
+| 대기전원 원경과 S08의 약한 구역 식별 | 대기전원 원경을 작은 부품 열로 재제작. S08은 분배 기판 대신 소켓·고정부로 연결된 출력 하니스를 드러냄. 네 구역은 전력 변환 / 여과·분배 / 공기 유도·방열·배기 / 기동·보조 전원의 부품 구성으로 구분. |
+
+새 원화 9종은 내장 이미지 생성으로 제작하고 [패킹 스크립트](../scripts/pack-level-audit.py)로 비례 축소했다. [원화 경로·해시·제작 지시 요약](../assets/levels/art-v4/provenance.json)과 [지속 적용할 크기·실장 기준](art-direction.md#환경의-크기와-실장-기준)을 함께 유지한다.
+
+![주 변환부 1](figures/level-audit/v4-power-0.jpg)
+![주 변환부 2](figures/level-audit/v4-power-1.jpg)
+![주 변환부 3](figures/level-audit/v4-power-2.jpg)
+![출력부 8실](figures/level-audit/v4-storage-0.jpg)
+![냉각부 8실](figures/level-audit/v4-cooling-0.jpg)
+![대기전원 3구간](figures/level-audit/v4-training-0.jpg)
+
+실제 검사는 게임 Python `.venv/Scripts/python.exe`로 실행했다.
+
+- `scripts/survey-levels.py art/levels/full-audit-v4/scale-final --native`, 같은 도구의 `narrow --native --size 1024 720`: 39실·262시점 촬영과 육안 검토. 최종 S08은 `storage-final`, `storage-narrow-final`에 `--areas storage`로 재촬영하고 전체 묶음에 합쳤다.
+- `scripts/check-level-art.py art/levels/full-audit-v4/check-final --native`, 같은 도구의 `check-narrow-final --native --size 1024 720`: 138,678 / 144,473 지형 표본의 배경 비침 0, 보행·두 점프 높이 표본의 전경 가림 0. 초기 좁은 화면에서 발견한 kiln 상단 가림은 오른쪽 배선을 제거한 뒤 통과했다.
+- `-m tests.smoke.layered_environment_smoke --output-dir art/levels/full-audit-v4/depth-final`: 네 구역의 가시층·시차·배우 초점 보존 통과. 카메라 100 이동 시 42/64/88/96/100/112px. 훈련장은 1.2배 화면의 카메라 125 이동 시 63/96/132/144/150px이며 전경은 경로 확보를 위해 비어 있다.
+- `art/levels/full-audit-v4/motion.py`: 실제 SDL에서 흡기 팬의 회전각과 카메라 위치를 바꾼 13장, 출력부 카메라 위치를 바꾼 13장을 직접 비교. 날개·축·프레임과 부품·받침 연결을 확인했다. 검사 코드가 각도와 카메라를 지정한 시퀀스이며 수동 플레이 기록은 아니다.
+- 관련 자동 검사 9개 통과: 통로 음영의 경계·블렌드 복원, 소프트웨어 공기색 합성, 닫힌 셔터, 구역 연결·도착 접지, 왕복 기본 이동, 전원 방 통로와 소속 전환. 초기 실행의 오래된 검사명 하나는 현행 이름으로 정정해 재실행했다.
+
+화면 관찰과 표본 검사는 모든 이동 궤적이나 최종 미술 선호를 보증하지 않는다. 전투 규칙·적 크기·충돌면을 변경하지 않아 관련 없는 전체 회귀는 실행하지 않았다. 이번 환경 보정에 별도 Spec Kit 문서는 만들지 않았다.
+
+관련 자동 검사 선택:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest tests.integration.test_character_scene.CharacterSceneTests.test_passage_shadow_fades_at_edges_and_restores_blending tests.integration.test_character_scene.CharacterSceneTests.test_software_atmosphere_preserves_mask_and_reuses_its_target tests.integration.test_region_scene.RegionSceneTests.test_charge_cannot_cross_a_closed_service_shutter tests.integration.test_region_scene.RegionSceneTests.test_power_handoff_and_all_region_gates tests.integration.test_region_scene.RegionSceneTests.test_each_region_port_uses_the_screen_edge_and_grounds_the_return tests.integration.test_region_scene.RegionSceneTests.test_all_shutters_stop_walking_and_only_the_service_side_releases tests.unit.test_region_traversal tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_room_outlines_doors_and_charge_clearance tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_passage_ownership_waits_for_the_visible_exit_edge
+```
 
 ## 시안 대조와 거리감 재보정
 
