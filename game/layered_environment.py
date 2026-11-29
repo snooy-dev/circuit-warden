@@ -352,6 +352,24 @@ class LayeredEnvironment:
         base = b - min(85, (t-b)*.09) + bay.lift
         return left, base, left + width, base + width*image.h/image.w
 
+    def _installation_floor(self, key, x=None):
+        """공중 발판이나 방 높이 대신 케이스 바닥의 연속된 몸체를 기준으로 삼는다."""
+        l, b, r, t = self.rooms[key]
+        colliders = self.terrain() if callable(self.terrain) else self.terrain
+        solids = tuple(getattr(collider, 'bounds', collider) for collider in colliders)
+        local = tuple((max(a,l), max(d,b), min(c,r), min(e,t)) for a,d,c,e in solids
+                      if a < r and l < c and d < t and b < e)
+        structural = grounded_solids(local, b)
+        if x is not None:
+            openings = self.openings.get(key)
+            tops = [e for a,d,c,e in structural if a <= x <= c and c-a >= 80 and e < t-80
+                    and (not openings or any(vl <= x <= vr and vb <= e+1 < vt
+                                            for vl,vb,vr,vt in openings))]
+            if tops:
+                return max(tops)
+        floors = [e for a,d,c,e in local if d <= b+1 and c-a >= 80 and b < e < t-80]
+        return min(floors, default=b+24)
+
     def _draw_bay(self, key, transform, opacity, layer):
         visible = tuple(self._bay_parts(key, transform, layer))
         if not visible:
@@ -371,7 +389,10 @@ class LayeredEnvironment:
         if layer == 'mid':
             # 같은 깊이의 부품과 실장대는 함께 움직인다. 큰 주 부품 뒤로 작은 반복을 남긴다.
             width = right-left
-            yield from self._assembly_parts(bay.section, left, base+(t-b)*.25, width,
+            base = self._installation_floor(key)+64
+            if self.region == 'training':
+                base = self._installation_floor(key, (left+right)/2)+18
+            yield from self._assembly_parts(bay.section, left, base, width,
                                             origin, layer, transform, (183,199,217), b-720)
         else:
             # 가까운 조립군은 한쪽으로 치우쳐 배우 뒤 중앙 여백을 보존한다.
@@ -381,14 +402,8 @@ class LayeredEnvironment:
                 # 입구의 회전 팬이 방의 표지다. 필터를 우측 실장부로 옮겨 축을 비운다.
                 u = .87
             x = l+(r-l)*u-width/2
-            # 부품의 발을 가장 가까운 뒤쪽 실장면 높이에 맞춘다.
-            colliders = self.terrain() if callable(self.terrain) else self.terrain
-            tops = [getattr(c, 'bounds', c)[3] for c in colliders
-                    if getattr(c, 'bounds', c)[0] <= x+width/2 <= getattr(c, 'bounds', c)[2]
-                    and b <= getattr(c, 'bounds', c)[3] < t-120]
-            if tops:
-                base = min(tops, key=lambda y: abs(y-base))-12
-            base = max(base, b+min(230, (t-b)*.30))
+            # 뒤쪽의 낮은 실장 레일에 얹는다. 공중 선반 높이에 맞춘 독립 기둥은 만들지 않는다.
+            base = self._installation_floor(key, x+width/2)+18
             yield from self._assembly_parts(bay.adjacent, x, base, width,
                                             origin, layer, transform, (176,190,208), b-720)
 

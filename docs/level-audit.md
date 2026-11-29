@@ -2,7 +2,17 @@
 
 주 변환부 20실, 2차측 출력부 8실, 방열·배기부 8실, 대기전원부 3구간의 환경 감사다. 최신 적용은 아래 2026-11-29 절이며, 이후 절은 각 보정 당시의 기록이다. 실제 연결과 공간 역할은 [39실 표](level-room-layouts.md)에 있다.
 
-[현재 원본 크기 전후·115시점 비교](../art/levels/full-audit-v4/review.html) · [현재 배치 목록](../art/levels/full-audit-v4/scale-final/inventory.json) · [좁은 화면 147시점](../art/levels/full-audit-v4/narrow/). 이 전체 묶음은 로컬 보관이며 아래 39실 대표 화면은 Git에 보존한다.
+[현재 39실 원본 크기 전후 비교](../art/levels/grounding-v5/review.html) · [현재 배치 목록](../art/levels/grounding-v5/final/inventory.json). 전체 캡처는 로컬 보관이며 아래 비교 이미지는 Git에 보존한다.
+
+## 근경 설치 높이 재보정
+
+2026-11-29 후속 피드백 반영. 받침을 아래로 연장한 것만으로 부유감을 해결했다고 본 이전 판단을 정정한다. 근경의 최소 230단위 상승과 중경의 방 높이 비례 상승을 제거했다. 근경은 바닥과 이어진 몸체·턱 위에 놓고, 공중 선반과 천장은 설치면에서 제외한다. 중경도 낮은 바닥 실장대로 내렸으며 대기전원부의 연결된 계단은 보존한다. 기존 원화·부품 크기·시차·충돌면은 유지했다.
+
+![왼쪽 이전, 오른쪽 수정: kiln 코일, C05 덕트, 대기전원부의 계단 설치](figures/level-environments/grounding-v5.jpg)
+
+게임 Python으로 `scripts/survey-levels.py art/levels/grounding-v5/final --native`와 `final-narrow --native --size 1024 720`를 실행했다. 실제 이미지로 직접 관찰한 범위는 39실의 1280×720 전체 115시점과 1024×720 대표 39시점이다. 좁은 화면의 나머지 108장은 촬영만 했으므로 육안 확인 범위에 포함하지 않는다. `-m tests.smoke.layered_environment_smoke --output-dir art/levels/grounding-v5/depth`에서 네 구역의 가시층·시차·배우 초점 보존이 통과했다. 이 검사는 부유감의 미술 판정을 대신하지 않는다. 배치만 바뀌어 전투·이동 전체 회귀는 실행하지 않았다.
+
+아래는 앞선 원화 재제작 단계의 기록과 화면이다. [해당 단계 전후 비교](../art/levels/full-audit-v4/review.html)
 
 ## 환경 크기와 실장 구조 전수 보정
 
