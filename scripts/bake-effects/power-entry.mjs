@@ -1,4 +1,4 @@
-// Fine contact discharge, using pixelfx lightning subdivision/trace.
+// White-core contact discharge, using pixelfx lightning subdivision/trace.
 // MIT License, Copyright (c) 2026 Hugo Duprez, https://www.spritefusion.com/pixel-art-vfx/lightning
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -49,6 +49,10 @@ for (let i = 0; i < count; i++) {
     if (i >= 2) trace(p, arcs[0], pale, 1, 0, Math.round(arcs[0].length * (i === 2 ? .25 : .65)));
   } else if (after === 0 || after === 2) {
     const points = arcs[after === 0 ? 0 : 1];
+    // 한 픽셀 중심선 양옆에 좁은 청색 테두리를 붙여 축소 화면에서도 폭을 유지한다.
+    for (const offset of [-1, 1]) {
+      trace(p, points.map(([x, y]) => [x + offset, y]), pale, .75);
+    }
     trace(p, points, after === 0 ? white : pale);
     if (after === 0) {
       for (const [at,side] of [[8,-1],[16,1]]) {
