@@ -12,7 +12,7 @@ import pico2d.pico2d as pico
 from engine import Engine
 from game.character import BODY_HEIGHT, GROUND_Y
 from game.scene import ALTERNATE_SIZE, DEFAULT_SIZE, CharacterScene
-from tests.smoke.character_smoke import CharacterSmoke, push_click, push_key
+from tests.smoke.character_smoke import push_quit, CharacterSmoke, push_click, push_key
 from tests.smoke.charge_smoke import ChargeSmoke
 
 
@@ -71,7 +71,7 @@ class AuditSmoke(CharacterScene):
         assert abs(actor.player.elapsed - .035) < 1e-9 and actor.player.frame is attack.frames[1]
         self.capture('audit-buffered-attack-next')
         self.passed = True
-        push_key(pico.SDLK_ESCAPE)
+        push_quit()
         yield
 
     def update(self, dt):

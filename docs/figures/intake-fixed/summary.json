@@ -1,0 +1,112 @@
+[
+  {
+    "case": "power-horizontal",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 169,
+    "rooms": [
+      "intake",
+      "rift",
+      "intake"
+    ],
+    "minimum_player_margin_px": 2.6698880015173927,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 1152.0,
+    "cut_steps": [
+      1158.1299581653175,
+      1158.1299581653175
+    ],
+    "final_player": [
+      -4625.396599998581,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "intake-jump",
+    "window": [
+      1280,
+      720
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "frames": 57,
+    "rooms": [
+      "intake"
+    ],
+    "minimum_player_margin_px": 36.0,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 0.0,
+    "cut_steps": [],
+    "final_player": [
+      -5188.0,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "power-horizontal",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 170,
+    "rooms": [
+      "intake",
+      "rift",
+      "intake"
+    ],
+    "minimum_player_margin_px": 0.25280000013299286,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 896.0,
+    "cut_steps": [
+      903.8678000681294,
+      903.8678000681294
+    ],
+    "final_player": [
+      -4627.81111999962,
+      44.0
+    ],
+    "landed": true
+  },
+  {
+    "case": "intake-jump",
+    "window": [
+      1024,
+      720
+    ],
+    "output": [
+      1024,
+      720
+    ],
+    "driver": "windows",
+    "frames": 57,
+    "rooms": [
+      "intake"
+    ],
+    "minimum_player_margin_px": 36.0,
+    "largest_in_room_step": 0.0,
+    "camera_x_span": 0.0,
+    "cut_steps": [],
+    "final_player": [
+      -5188.0,
+      44.0
+    ],
+    "landed": true
+  }
+]

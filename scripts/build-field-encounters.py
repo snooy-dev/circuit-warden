@@ -6,6 +6,7 @@ import math
 import sys
 from collections import Counter
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -44,7 +45,7 @@ PLANS = {
     'output-terminal': [],
     'S01': [('metal_dust', .33, .15), ('diode_hopper', .66, .20)],
     'S02': [('coil_sentry', .29, .27), ('leaking_capacitor', .49, .23), ('diode_hopper', .69, .40)],
-    'S03': [('leaking_capacitor', .48, .12), ('diode_hopper', .76, .27, 144)],
+    'S03': [('leaking_capacitor', .76, .27), ('diode_hopper', .48, .12)],
     'S04': [('diode_hopper', .42, .20), ('coil_sentry', .70, .24)],
     'S05': [('metal_dust', .45, .30), ('leaking_capacitor', .72, .40)],
     'S06': [('leaking_capacitor', .39, .22), ('metal_dust', .71, .11, 100), ('coil_sentry', .74, .43)],
@@ -55,7 +56,7 @@ PLANS = {
     'C03': [('coil_sentry', .25, .72), ('leaking_capacitor', .49, .58), ('cooling_fan', .73, .44)],
     'C04': [('diode_hopper', .42, .23), ('cooling_fan', .73, .33)],
     'C05': [('diode_hopper', .36, .12), ('leaking_capacitor', .74, .33)],
-    'C06': [('cooling_fan', .31, .36), ('leaking_capacitor', .49, .38), ('diode_hopper', .72, .11)],
+    'C06': [('cooling_fan', .31, .44), ('leaking_capacitor', .49, .38), ('diode_hopper', .72, .11)],
     'C07': [('diode_hopper', .51, .23)],
     'C08': [('leaking_capacitor', .48, .47), ('cooling_fan', .73, .53)],
     'training': [('diode_hopper', .14, .36), ('diode_hopper', .64, .43)],
@@ -96,7 +97,7 @@ def footprint_spans(room, y, height):
     return spans
 
 
-def geometry():
+def geometry(*, physical=True):
     data = json.loads((ROOT / 'assets/levels/power-supply/map.json').read_text(encoding='utf-8'))
     hw, hh = data['world']['width'] / 2, data['world']['height'] / 2
 
@@ -136,7 +137,36 @@ def geometry():
                  'training': [dict(kind='metal_dust', position=(220, -180), x_limits=(110, 330)),
                               dict(kind='metal_dust', position=training['dust_lane'][0],
                                    x_limits=tuple(training['dust_lane'][1]))]}
-    return rooms, preserved
+    return (physical_geometry(rooms) if physical else rooms), preserved
+
+
+def physical_geometry(rooms, encounters=None):
+    """렌더링 자원만 대체하고 런타임 맵의 실제 carve·장치 충돌을 읽는다."""
+    from game.power_supply_map import PowerSupplyMap
+    from game.region_scene import RegionMap
+    from game.training_map import TrainingMap
+
+    if encounters is None:
+        encounters = json.loads(OUTPUT.read_text(encoding='utf-8'))
+    result = {key: dict(room) for key, room in rooms.items()}
+    images = MagicMock()
+    with patch('game.power_supply_map.LayeredEnvironment'), \
+            patch('game.power_supply_map.room_encounters', side_effect=lambda key: encounters.get(key, ())):
+        power = PowerSupplyMap(images)
+        terrain = [c.bounds for c in power.terrain]
+        terrain.extend(bounds for _, bounds in power.devices)
+        terrain.append(power.busbar)
+        for key in power.rooms:
+            result[key]['terrain'] = terrain
+    with patch('game.region_scene.LayeredEnvironment'), \
+            patch('game.region_scene.pico.SDL_SetTextureScaleMode', return_value=0):
+        region = RegionMap(images, False)
+        for rooms_in_region in REGIONS.values():
+            for key in rooms_in_region:
+                region.load(key)
+                result[key]['terrain'] = [c.bounds for c in region.colliders]
+    result['training']['terrain'] = [c.bounds for c in TrainingMap.colliders]
+    return result
 
 
 def body(kind):
@@ -245,8 +275,31 @@ def validate(rooms, encounters):
         raise ValueError('\n'.join(errors))
 
 
+def fit_physical(room, entry, others):
+    """깎인 어깨에 걸린 배치만 같은 발판 안으로 옮기며 순찰 폭은 보존한다."""
+    if entry['kind'] == 'power_assembly':
+        return entry
+    x, y = entry['position']
+    lo, hi = entry['x_limits']
+    spans = corridor(room, entry['kind'], y)
+    if any(a - .001 <= lo <= hi <= b + .001 for a, b in spans):
+        return entry
+    half = (hi - lo) / 2
+    choices = []
+    for left, right in spans:
+        if right - left < hi - lo:
+            continue
+        shifted = round(max(left + half, min(right - half, x)), 3)
+        candidate = dict(entry, position=(shifted, y), x_limits=(shifted - half, shifted + half))
+        if all(lane_distance(candidate, other) >= 150 for other in others):
+            choices.append((abs(shifted - x), shifted, candidate))
+    if not choices:
+        raise ValueError(f'둥근 지형 위 같은 발판에 배치 불가: {entry}')
+    return min(choices, key=lambda choice: choice[:2])[2]
+
+
 def build():
-    rooms, preserved = geometry()
+    rooms, preserved = geometry(physical=False)
     encounters = {}
     for key, slots in PLANS.items():
         placed = list(preserved.get(key, ()))
@@ -256,7 +309,11 @@ def build():
             except ValueError as error:
                 raise ValueError(f'{key}: {error}') from error
         encounters[key] = placed
-    validate(rooms, encounters)
+    physical = physical_geometry(rooms, encounters)
+    for key, entries in encounters.items():
+        for index, entry in enumerate(entries):
+            entries[index] = fit_physical(physical[key], entry, entries[:index] + entries[index + 1:])
+    validate(physical_geometry(rooms, encounters), encounters)
     return encounters
 
 

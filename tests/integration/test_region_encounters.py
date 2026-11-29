@@ -3,6 +3,7 @@ import unittest
 
 from game.enemy import CoilSentry, DiodeHopper
 from game.region_scene import RegionScene
+from game.scene import CharacterScene
 from game.service_passage import ServiceRun
 from tests.integration import test_character_scene
 
@@ -35,9 +36,20 @@ class RegionEncounterTests(unittest.TestCase):
         level.enter_room('S02', 'S03')
         self.assertEqual(tuple(enemy.hp for enemy in level.enemies), expected)
         self.assertIsNone(level.enemies[0].level)
-        level.reset_combat()
+        scene.restart_from_pause()
+        self.assertEqual(scene.service_run.region_enemy_hp, {})
         level.enter_room('S02')
         self.assertTrue(all(enemy.hp == enemy.MAX_HP for enemy in level.enemies))
+
+    def test_standby_restart_clears_saved_enemy_health(self):
+        run = ServiceRun(standby_enemy_hp=(0, 1, 0, 1))
+        scene = CharacterScene(run=run, entry='power-intake')
+        scene.enter(self.app)
+        self.addCleanup(scene.exit)
+        self.assertEqual(scene.level.enemies[0].hp, 0)
+        scene.restart_from_pause()
+        self.assertEqual(run.standby_enemy_hp, ())
+        self.assertTrue(all(enemy.hp == enemy.MAX_HP for enemy in scene.level.enemies))
 
     def test_scene_return_restores_encounters_without_overwriting_entry_room(self):
         scene = self.open()

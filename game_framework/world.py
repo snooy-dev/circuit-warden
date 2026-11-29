@@ -1,6 +1,6 @@
 """객체·모드·레벨의 소유와 수명."""
 
-from .collision import CollisionResponse, blocking_contact, overlaps
+from .collision import CONTACT_EPSILON, CollisionResponse, blocking_contact, overlaps
 
 
 class GameObject:
@@ -92,21 +92,33 @@ class Level:
     def get(self, object_id):
         return self._objects.get(object_id)
 
-    def _collision_candidates(self, owner, collider, response):
+    def _collision_candidates(self, owner, collider, response, query):
         if owner.level is not self:
             raise ValueError('충돌 조회에는 이 레벨의 객체가 필요합니다.')
-        # shortcut: 레벨 객체를 순회한다. 후보 수가 병목이면 공간 인덱스를 둔다.
+        left, bottom, right, top = query
         for obj in self._objects.values():
-            if obj is not owner:
-                for other in obj.colliders:
-                    if collider.response_to(other) == response:
-                        yield obj, other
+            if obj is owner or not obj.colliders:
+                continue
+            x, y = obj.collision_position
+            l, b, r, t = left-x, bottom-y, right-x, top-y
+            for other in obj.colliders:
+                a, d, c, e = other.bounds
+                if a > r or c < l or d > t or e < b:
+                    continue
+                if collider.response_to(other) == response:
+                    yield obj, other
 
     def blocking_contact(self, owner, collider, movement):
         """이동을 막는 첫 접촉 비율(0~1)을 돌려준다."""
         bounds = collider.bounds_at(owner.collision_position)
+        l, b, r, t = bounds
+        dx, dy = movement
+        # 정밀 판정이 허용하는 이동 끝의 수치 오차도 후보에 남긴다.
+        epsilon = CONTACT_EPSILON
+        query = (l+min(dx, 0)-epsilon, b+min(dy, 0)-epsilon,
+                 r+max(dx, 0)+epsilon, t+max(dy, 0)+epsilon)
         first = None
-        for obj, other in self._collision_candidates(owner, collider, CollisionResponse.BLOCK):
+        for obj, other in self._collision_candidates(owner, collider, CollisionResponse.BLOCK, query):
             hit = blocking_contact(bounds, other.bounds_at(obj.collision_position), movement)
             if hit is not None and (first is None or hit < first):
                 first = hit
@@ -115,7 +127,7 @@ class Level:
     def collision_overlaps(self, owner, collider, position=None, *, response=CollisionResponse.OVERLAP):
         """지정 위치에서 양의 면적으로 겹친 (객체, 콜라이더) 쌍을 돌려준다."""
         bounds = collider.bounds_at(owner.collision_position if position is None else position)
-        return tuple((obj, other) for obj, other in self._collision_candidates(owner, collider, response)
+        return tuple((obj, other) for obj, other in self._collision_candidates(owner, collider, response, bounds)
                      if overlaps(bounds, other.bounds_at(obj.collision_position)))
 
     def on_open(self):

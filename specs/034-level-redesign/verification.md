@@ -134,3 +134,27 @@
 - **선택 자동 검사:** `.\.venv\Scripts\python.exe -m unittest tests.integration.test_power_supply_flow tests.integration.test_region_scene tests.unit.test_room_camera tests.integration.test_power_supply_boss.PowerSupplyBossTests.test_gate_requires_both_relay_and_boss_and_resets tests.integration.test_power_supply_enemies.PowerSupplyEnemyTests.test_spawns_clear_terrain_and_controls_and_reset` — 27개 통과. 결과는 `tmp/exit-layout/targeted-check.txt`에 남았다. 이후 원경 그림의 시차 제한만 보정했고 실제 창 재촬영으로 확인했다.
 - **문서·검사 유지:** FR-007·계획·T013 및 현행 레벨 문서·진행 상태를 동기화했다. 기존 테스트 좌표와 스모크 경로를 map.json의 좌표 변환에 맞췄다. 스모크 파일은 구문·차이 검사만 했으며 전체 경로는 실행하지 않았다. 원격 main 병합은 Already up to date였다. 무관한 사용자 아트·지침 변경은 보존했다.
 - **미실행:** 전체 회귀, 시작점부터 끝까지의 전체 탐험, 사용자 직접 조작감 평가는 수행하지 않았다. 이번 완료 범위는 레벨 공간·카메라 높이·전체 연결부의 화면 경계 전환 보정이다.
+
+
+## 누락된 경계 보정 복원과 라운딩
+
+2026-11-29 사용자 요청, FR-008/009·T014~016. 시작 HEAD `853eaae`에는 `27fd3ad`·`658e96d`가 없고 `feature/environment-dust-audit`에만 있었다. 과거 수정이 적용됐다는 전제는 현재 실행본에 맞지 않았다. 두 변경을 현재 환경 자산 경로·방별 지형·카메라·전하 코드에 맞춰 복원하고 추가 보정했다.
+
+- **변경:** 개선된 face/ledge 원본과 SHA를 복원하고 금속 상면 UV·먼지 위치를 맞췄다. 남은 천장 검은 선은 단면 여백과 접합부 끝 페이드가 원인이었다. 이를 없애고 얇은 림도 같은 케이스 재질로 채웠다. 깊은 내부는 불투명한 암부로 감쇠한다. 직선 절곡은 1/4 타원 단면으로 바꾸고 그림·충돌을 공유한다. 기존 경로·카메라·출입구·장치 받침은 보존한다.
+- **발견·해결:** 최초 실행의 소수 높이 `range` 오류는 소수 치수를 보존하는 분할로 수정했다. S08 연속 이동에서 둥근 어깨의 계단형 충돌에 걸려 x1087/y325에 머무는 실제 결함을 발견했다. 해당 지형에 접지하고 위·앞이 비었을 때만 원래 윗면으로 오르게 해 x1235/y329, 계속 이동 후 x1415/y199를 확인했다. 일반 벽·공중·다른 지형의 받침에는 적용하지 않는다. 공격 중 이동에도 같은 조건을 연결했다.
+- **환경:** 이 워크트리에는 `.venv`가 없어 기존 게임 환경 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe`를 명시해 사용했다. 의존성·전역 환경은 변경하지 않았다. 아래 `GAMEPY`는 이 실행 파일을 뜻한다.
+
+### 자동 검사와 실제 SDL 입력
+
+- `GAMEPY -m unittest tests.unit.test_terrain_contours tests.unit.test_collision tests.unit.test_character.CharacterTests.test_round_shoulders_allow_grounded_inward_approach_and_outward_departure tests.unit.test_character.CharacterTests.test_round_shoulder_step_rejects_ceiling_and_raised_horizontal_obstruction tests.unit.test_character.CharacterTests.test_round_corner_airborne_wall_contact_slides_down_without_step_up tests.unit.test_character.CharacterTests.test_ordinary_low_step_is_not_promoted_to_rounded_shoulder tests.unit.test_character.CharacterTests.test_round_step_requires_support_from_the_contoured_object tests.unit.test_character.CharacterTests.test_ground_attack_walk_uses_round_shoulder_and_preserves_world_clamp tests.unit.test_character.CharacterTests.test_terrain_stops_running_and_dash_and_rejects_teleport_destination tests.unit.test_character.CharacterTests.test_lands_on_platform_and_stops_rise_at_ceiling tests.unit.test_character.CharacterTests.test_attack_starts_at_first_frame_and_resumes_held_key tests.unit.test_character.CharacterTests.test_air_attack_preserves_jump_arc_and_resumes_fall -v` — 23개 통과.
+- `GAMEPY -m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_above_intake_platform_activates_from_floor tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_charge_activation_requires_open_path_and_visible_destination tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_room_outlines_doors_and_charge_clearance tests.integration.test_region_scene.RegionSceneTests.test_each_region_port_uses_the_screen_edge_and_grounds_the_return` — 4개 통과.
+- `GAMEPY -m tests.smoke.platform_surface_smoke` — 실제 SDL 금속 60표본·먼지 12범위 통과. `GAMEPY -m tests.smoke.terrain_contour_smoke` — 1배·0.5배 289개 복원 표본, 몸체 불투명·렌더 상태 복원 통과.
+- `GAMEPY -m tests.smoke.terrain_contour_play_smoke --output-dir art/levels/terrain-rounded-play` — 실제 SDL 키 입력 10시나리오·992프레임, 침투 없음. 좌우 어깨 접근·이탈과 천장/전방 차단은 위 단위 검사에서 별도로 확인했다. `trajectory.json`과 캡처는 로컬 제작 폴더에 보존한다.
+- `GAMEPY -m tests.smoke.environment_opacity_smoke --output-dir art/levels/boundary-rounding/opacity-final` — 최종 재질 적용 후 39실·211시점·541,477표본에서 배경 비침 0.
+
+### 화면 관찰과 문서
+
+- `GAMEPY scripts/survey-levels.py art/levels/boundary-rounding/final --native --areas power storage cooling training` — 39실·211개 실제 SDL 캡처. 케이스 재질 통합 후 `GAMEPY scripts/survey-levels.py art/levels/boundary-rounding/unified --native --areas power`로 주 변환부 20실·147개 캡처를 교체했다. 39실 대표 화면을 비교 시트에서 직접 관찰했다. 모든 211개 개별 프레임을 확대 관찰했다는 의미는 아니다.
+- 같은 RoomSurvey를 상속해 main 시점의 intake/ring/S02/C02/left만 저장하고 `Engine(1024,720)`에서 실행한 좁은 화면 5곳을 직접 관찰했다. 원본 HEAD를 별도 로컬 폴더에 추출해 같은 네이티브 SDL로 수정 전도 촬영했다. [수정 전후](../../docs/figures/level-environments/boundary-rounded.jpg)는 두 네이티브 실행 결과다. 초기 소프트웨어 캡처는 색 비교 근거에서 제외했다.
+- 아트·기술 구조·기본 이동·레벨 환경·progress와 spec/plan/tasks를 동기화했다. `git diff --check` 통과. 복원 PNG는 원 커밋과 바이트가 일치하며 현행 출처 manifest의 해시·UV도 확인했다. README는 변경하지 않았다.
+- **미확인·범위 밖:** 사용자 직접 조작감·미술 선호, 시작부터 끝까지의 전투 탐험, 전체 회귀는 수행하지 않았다. 방 배치를 동굴 형태로 재설계하거나 모든 오목 접합부를 곡면으로 바꾸지는 않았다. PSU의 평평한 이동면과 보호된 출입구는 유지한다. 2026-11-30 사용자가 PR 게시·main 병합을 승인했다. 최신 origin/main은 이미 포함돼 추가 코드 변경 없이 기존 검증 결과를 재사용한다.

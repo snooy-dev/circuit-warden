@@ -1,0 +1,46 @@
+[
+  {
+    "area": "power",
+    "kind": "diode_hopper",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "power",
+    "kind": "coil_sentry",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "storage",
+    "kind": "coil_sentry",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  },
+  {
+    "area": "cooling",
+    "kind": "diode_hopper",
+    "states": [
+      "charge",
+      "idle",
+      "recover",
+      "windup"
+    ],
+    "frames": 180
+  }
+]

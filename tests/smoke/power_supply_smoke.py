@@ -16,7 +16,7 @@ from game.effects import SpriteEffect
 from game.enemy import CoolingFan, LeakingCapacitor
 from game.power_supply_map import MAP_FILE
 from game.scene import DEFAULT_SIZE, CharacterScene
-from tests.smoke.character_smoke import CharacterSmoke, push_key
+from tests.smoke.character_smoke import push_restart, CharacterSmoke, push_key
 
 
 class PowerSupplySmoke(CharacterScene):
@@ -333,10 +333,11 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.shot('capacitor-discharge')
         assert cap.state == 'charge'
         yield from self.wait_until(lambda: actor.state == 'attack', expected='피격 후 예약한 공중 검격')
-        yield from self.tap(pico.SDLK_r)
+        push_restart()
+        yield .05
         assert self.active_room == 'intake' and self.character.hp == self.character.MAX_HP
         assert all(enemy.hp == enemy.MAX_HP for enemy in self.level.enemies)
-        print('몬스터 SDL: 검 적중, 팬 예고·비행, 콘덴서 예고·방전 피해, R 초기화', flush=True)
+        print('몬스터 SDL: 검 적중, 팬 예고·비행, 콘덴서 예고·방전 피해, 메뉴 재시작', flush=True)
 
     def enter_lower_duct(self):
         self.level.finish_power_entry()
@@ -399,7 +400,8 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((570,632))
         assert self.layout.reached_output and self.layout.boss_defeated
         yield from self.shot('output')
-        yield from self.tap(pico.SDLK_r)
+        push_restart()
+        yield .05
         assert not self.layout.induction and not self.layout.power_restored
         print('PASS coil, contact pair, earth, return up fan baffle, boss and output')
 

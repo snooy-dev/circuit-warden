@@ -11,12 +11,14 @@ from .charge import ChargeArt
 from .effects import SpriteEffect
 from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
+from .environment_edges import grounded_solids
 from .layered_environment import LayeredEnvironment
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
 from .scene import ASSETS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
 from .service_passage import PassageArt, ServiceRun, region_mouths
 from .teleport_link import LinkArt, TeleportLink
+from .terrain_contours import bevels, carve
 
 
 def region_of(room_id):
@@ -48,6 +50,17 @@ class RegionMap(GameObject):
                 lambda: self.room.terrain, lambda: self.room_id)
         self.scenery = self.environments[region]
         self.mouths = region_mouths(room_id, self.room)
+        width, height = self.room.size
+        feet = self.room.terrain[0][3]
+        protected = [(-4, -4, 4, height+4), (width-4, -4, width+4, height+4),
+                     (100, feet-24, 220, feet+24)]
+        protected.extend((min(m.x, m.edge)-180, m.feet-32, max(m.x, m.edge)+180, m.feet+32)
+                         for m in self.mouths)
+        if room_id == 'C03':
+            protected.extend(grounded_solids(self.room.terrain, 0))
+        self.scenery.contours = bevels(self.room.terrain, protected)
+        self.contours = self.scenery.contours
+        self.physical_terrain = carve(self.room.terrain, self.scenery.contours)
         self.set_colliders()
 
     def set_colliders(self):
@@ -58,7 +71,7 @@ class RegionMap(GameObject):
                 shutters.append((l,m.feet,r,m.feet+126))
         self.closed_shutters = tuple(shutters)
         self.colliders = tuple(Collider(rect, 'terrain', blocks={'player', 'enemy'})
-                               for rect in (*self.room.terrain, *shutters))
+                               for rect in (*self.physical_terrain, *shutters))
 
     def update(self, dt):
         self.scenery.update(dt)
@@ -260,6 +273,7 @@ class RegionScene(CharacterScene):
         self.level.mode.event_to_world = self.event_to_world
         self.level.mode.cursor_to_world = self.cursor_to_world
         self.opening = self._pixel_target = self._pixel_size = None
+        self.pause_menu = None
         self.active_room = None
         self.camera_rig = CameraRig()
         self._entry_height = None
@@ -275,7 +289,7 @@ class RegionScene(CharacterScene):
 
     def _set_title(self):
         area = b'Secondary Output Filter' if region_of(self.level.layout.room_id) == 'storage' else b'Heatsink and Exhaust'
-        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | R: restart')
+        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | Esc: pause')
 
     def _restore_service_entry(self):
         self.level.enemy_health = dict(self.service_run.region_enemy_hp)
@@ -290,7 +304,7 @@ class RegionScene(CharacterScene):
         self.service_run.restore_player(self.character)
 
     def handle_event(self, event):
-        if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
+        if not self.pause_menu.visible and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
             if not getattr(event, 'repeat', False):
                 self._use_passage()
                 self._follow_camera(0, self.character.x)
@@ -345,11 +359,11 @@ class RegionScene(CharacterScene):
         self._track_camera(dt, previous_x, layout.room_id, (CameraZone(self.level.world_bounds),),
                            (mouth.view(player) for mouth in layout.mouths), focus_y)
 
-    def draw(self):
-        super().draw()
-        if self.engine.output_valid:
-            layout = self.level.layout
-            self.room_label.text = f'{layout.room_id}  {layout.room.name}'
-            dest = layout.nearby_exit(self.character)
-            self.exit_label.text = layout.hint(dest) if dest else ''
-            self.renderer.draw_ui(self.power_canvas, self.power_canvas.transform(self.engine.viewport))
+    def _draw_hud(self):
+        layout = self.level.layout
+        self.room_label.text = f'{layout.room_id}  {layout.room.name}'
+        dest = layout.nearby_exit(self.character)
+        self.exit_label.text = layout.hint(dest) if dest else ''
+        if self.character.hp == 0:
+            self.exit_label.text = 'WARDEN DOWN  /  ESC: PAUSE MENU'
+        self.renderer.draw_ui(self.power_canvas, self.power_canvas.transform(self.engine.viewport))
