@@ -157,4 +157,4 @@
 - `GAMEPY scripts/survey-levels.py art/levels/boundary-rounding/final --native --areas power storage cooling training` — 39실·211개 실제 SDL 캡처. 케이스 재질 통합 후 `GAMEPY scripts/survey-levels.py art/levels/boundary-rounding/unified --native --areas power`로 주 변환부 20실·147개 캡처를 교체했다. 39실 대표 화면을 비교 시트에서 직접 관찰했다. 모든 211개 개별 프레임을 확대 관찰했다는 의미는 아니다.
 - 같은 RoomSurvey를 상속해 main 시점의 intake/ring/S02/C02/left만 저장하고 `Engine(1024,720)`에서 실행한 좁은 화면 5곳을 직접 관찰했다. 원본 HEAD를 별도 로컬 폴더에 추출해 같은 네이티브 SDL로 수정 전도 촬영했다. [수정 전후](../../docs/figures/level-environments/boundary-rounded.jpg)는 두 네이티브 실행 결과다. 초기 소프트웨어 캡처는 색 비교 근거에서 제외했다.
 - 아트·기술 구조·기본 이동·레벨 환경·progress와 spec/plan/tasks를 동기화했다. `git diff --check` 통과. 복원 PNG는 원 커밋과 바이트가 일치하며 현행 출처 manifest의 해시·UV도 확인했다. README는 변경하지 않았다.
-- **미확인·범위 밖:** 사용자 직접 조작감·미술 선호, 시작부터 끝까지의 전투 탐험, 전체 회귀는 수행하지 않았다. 방 배치를 동굴 형태로 재설계하거나 모든 오목 접합부를 곡면으로 바꾸지는 않았다. PSU의 평평한 이동면과 보호된 출입구는 유지한다. 현재 작업 브랜치에만 적용했으며 PR 게시·main 병합은 별도 승인 대상이다.
+- **미확인·범위 밖:** 사용자 직접 조작감·미술 선호, 시작부터 끝까지의 전투 탐험, 전체 회귀는 수행하지 않았다. 방 배치를 동굴 형태로 재설계하거나 모든 오목 접합부를 곡면으로 바꾸지는 않았다. PSU의 평평한 이동면과 보호된 출입구는 유지한다. 2026-11-30 사용자가 PR 게시·main 병합을 승인했다. 최신 origin/main은 이미 포함돼 추가 코드 변경 없이 기존 검증 결과를 재사용한다.
