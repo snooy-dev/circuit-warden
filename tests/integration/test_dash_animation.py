@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pico2d.pico2d as pico
 
 from game.character import GRAVITY, SPEED
-from game.effects import SpriteEffect
+from game.effects import DashEffect, SpriteEffect
 from game.scene import CharacterScene
 from game.training_map import LOW_WALL, PLATFORMS, WALLS
 from tests.integration import test_character_scene
@@ -48,21 +48,45 @@ class DashAnimationTests(unittest.TestCase):
                 self.assertAlmostEqual(actor.player.elapsed, .05)
                 self.assertAlmostEqual(actor.x, 41.5)
                 self.assertAlmostEqual(actor.y, boundary_y)
-                self.assertTrue(any(isinstance(obj, SpriteEffect) and obj.player.clip is scene.level.combat_clips['dash']
+                self.assertTrue(any(isinstance(obj, SpriteEffect) and obj.player.clip is scene.level.combat_clips['dash_air']
                                     for obj in scene.level.objects))
+                effect = next(obj for obj in scene.level.objects if isinstance(obj, DashEffect))
+                self.assertAlmostEqual(effect.player.elapsed, .05)
+                self.assertAlmostEqual(effect.front.elapsed, .05)
 
                 scene.update(.15)
                 self.assertIs(actor.player.clip, actor.clips['recover_idle_right'])
                 self.assertAlmostEqual(actor.x, 166)
                 recovery_y = actor.y
                 scene.update(.166)
-                self.assertEqual(scene.level.objects, objects)
+                self.assertIn(effect, scene.level.objects)
                 self.assertNotEqual(actor.y, recovery_y)
                 self.assertAlmostEqual(actor.x, 166)
                 scene.update(.001)
                 self.assertEqual(actor.state, 'jump')
                 self.assertEqual(actor.jump_phase, 'fall')
                 self.assertAlmostEqual(actor.x, 166)
+                scene.update(.06)
+                self.assertEqual(scene.level.objects, objects)
+
+    def test_dash_layers_and_interruption_cleanup(self):
+        scene = self.enter_scene()
+        actor = scene.character
+        self.key(scene, pico.SDLK_LSHIFT)
+        scene.update(.15)
+        effect = next(obj for obj in scene.level.objects if isinstance(obj, DashEffect))
+        self.assertEqual([item.draw_order for item in effect.render_items()], [-1, 1])
+        self.assertAlmostEqual(effect.player.elapsed, actor.player.elapsed)
+        actor.x -= 12  # 충돌로 실제 이동이 시안 궤적보다 짧아진 경우.
+        effect.synchronize(0)
+        self.assertNotIn(effect, scene.level.objects)
+        scene = self.enter_scene()
+        self.key(scene, pico.SDLK_LSHIFT)
+        scene.update(.15)
+        effect = next(obj for obj in scene.level.objects if isinstance(obj, DashEffect))
+        scene.character.take_hit(-1)
+        scene.update(0)
+        self.assertNotIn(effect, scene.level.objects)
 
     def test_left_dash_mirrors_the_body_and_early_recovery_actions_expire(self):
         scene = self.enter_scene()
@@ -117,6 +141,7 @@ class DashAnimationTests(unittest.TestCase):
                 else:
                     self.assertEqual(actor.x, start)
                     self.assertEqual(actor.dash_phase, 'recover_idle')
+                    self.assertFalse(any(isinstance(obj, DashEffect) for obj in scene.level.objects))
 
     def test_ground_dash_run_recovery_displays_sprint_at_normal_move_speed(self):
         scene = self.enter_scene()

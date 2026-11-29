@@ -15,7 +15,7 @@ from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Labe
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
 from .character import DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
-from .effects import SpriteEffect
+from .effects import DashEffect, SpriteEffect
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
@@ -59,7 +59,8 @@ def load_combat_clips(images):
         path = WARDEN_FX / 'animations.json'
         animations = json.loads(path.read_text(encoding='utf-8'))
         clips.update({name: _load_clip(images, animations[name], WARDEN_FX)
-                      for name in ('hit_spark', 'hurt', 'dash', 'jump', 'land')})
+                      for name in ('hit_spark', 'hurt', 'dash', 'dash_front', 'dash_air',
+                                   'dash_air_front', 'jump', 'land')})
         if any(clip.loop for clip in clips.values()):
             raise ValueError('전투 효과는 단발 클립이어야 합니다.')
         if abs(sum(clips['charge_spent'].durations) - DURATION) > 1e-9:
@@ -179,6 +180,14 @@ class GameplayLevel(Level):
                                  self.spawn(Enemy(clips, position=position, x_limits=x_limits))))
 
     def _show_motion_fx(self, name, position, facing):
+        if name == 'dash':
+            for obj in self.objects:
+                if isinstance(obj, DashEffect):
+                    obj.destroy()
+            key = 'dash_air' if self.player.dash_airborne else 'dash'
+            self.spawn(DashEffect(self.combat_clips[key], self.combat_clips[key + '_front'],
+                                  position, facing, self.player))
+            return
         self.spawn(SpriteEffect(self.combat_clips[name], position, facing, 1))
 
     def _reset_environment(self):
@@ -278,6 +287,9 @@ class GameplayLevel(Level):
             busbar_direction = self.layout.damage_on_busbar(self.player)
             if busbar_direction is not None:
                 self._show_player_hit(self.player.center, busbar_direction)
+        for obj in self.objects:
+            if isinstance(obj, DashEffect):
+                obj.synchronize(dt)
         if self.player.hp == 0:
             for obj in self.objects:
                 if isinstance(obj, SpriteEffect):
