@@ -12,7 +12,7 @@ from engine.rendering.drawing import _sdl
 
 MIN_SPAN = 72
 MIN_DEPTH = 34
-LIP = 3
+LIP = 0
 FULL = (0., 0., 1., 1.)
 
 # 접힘과 체결부를 피한 프리즈 구간, 그리고 상하 테두리를 뺀 세로 판재의 접힌 면.
@@ -222,6 +222,9 @@ def draw_sections(solids, room, image_named, transform, opacity, *, rim=(), foot
                 bounds = (l, b, r, t)
                 shade = opacity * (.43 if section.recessed else .68) if section.asset == 'wall' else opacity
                 window = FULL if section.featured else QUIET[region][section.asset]
+                if section.asset in ('section-roof', 'section-foot'):
+                    # 착지 립 아래의 몸체에는 원화 상단 먼지와 접힘을 다시 반복하지 않는다.
+                    window = (window[0], max(window[1], .14), window[2], window[3])
                 source = _crop(image, section.canvas, bounds, window, section.flip_x)
                 _draw_joined_section(image, transform, bounds, shade, source, section)
 
@@ -237,11 +240,10 @@ def _draw_joined_section(image, transform, bounds, opacity, source, section):
             px, py = transform.point(l+(r-l)*u, t-(t-b)*v)
             if section.asset == 'wall':
                 depth = 1-u if section.flip_x else u
-                edge = min(1., v*(t-b)/12, (1-v)*(t-b)/12)
             else:
                 depth = 1-v if section.asset == 'section-roof' else v
-                edge = min(1., u*(r-l)/18, (1-u)*(r-l)/18)
-            fade = max(0., min(1., (1-depth)/.30))*max(0., edge)
+            # 연결된 벽·천장의 길이 끝을 비우면 검은 충돌 몸체가 사각 틀로 남는다.
+            fade = max(0., min(1., (1-depth)/.30))
             tu = (x+w*(1-u if section.flip_x else u))/image.w
             tv = (y+h*v)/image.h
             vertices.append(pico.SDL_Vertex(pico.SDL_FPoint(px, py),

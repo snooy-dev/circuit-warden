@@ -8,8 +8,23 @@
         700,
         288
       ],
-      "sha256": "55d24422f81a418feb52611eb5174666cf743920d3b35a5e7dba7d96718bc4bb",
-      "source": "art/levels/art-direction-v3/structure/face/prop.png"
+      "sha256": "97db42a1ea04db393f16b13993ce6aabf5463d3ba592a8921fb8f2329925a41e",
+      "source": "art/levels/dust-correction/softened/face-source.png",
+      "prompt": "Edit target: first image, existing front metal support panel sprite for a dusty computer-interior 2D game. Second image is approved game style reference only. Return ONE isolated front panel sprite on transparent background with same broad 700:288 aspect ratio and orthographic front view. Retain dark graphite blue-gray low-contrast material and hand-painted pixel texture. Correct the repetitive sharp black rectangular box effect: replace the large inner outlined rectangle with a continuous dark metal surface, uneven very subtle rubbed shading and broad shallow sheet-metal bends that blend into shadow. NO closed rectangular inset, no complete box outline, no long evenly bright rim. Top lip remains thin and readable, softly folded/worn with modest irregular nicks. Outer upper corners are naturally chamfered worn steel with subtle asymmetry. Keep sparse bottom fasteners and small realistic mottled wear. Add fine fibrous gray-beige settled dust in patchy small clumps on the top and sheltered corners, restrained streaks of settled grime on the face. Do not paint dust evenly around perimeter. Preserve industrial metal identity, subdued palette and restrained values; no glossy rendering, no new holes/windows, no rounded UI card, no photorealism. No scene, no floor, no cast shadow outside sprite.",
+      "asset": "assets/levels/environment/structure/face.png",
+      "source_box": [
+        32,
+        25,
+        1924,
+        776
+      ],
+      "art_source": "host_image",
+      "route": "image_gen",
+      "packing": "알파 110 범위를 기존 캔버스에 축소, 알파 110 이진화. 재색칠 없음.",
+      "source_sha256": "4be7d1295c8dbaf3081f45deaa1dea0fcce2065f95c44cdab34654686ff27c14",
+      "before_sha256": "55d24422f81a418feb52611eb5174666cf743920d3b35a5e7dba7d96718bc4bb",
+      "surface_correction": "assets/levels/environment/provenance/surface-correction.json",
+      "restored_from_commit": "27fd3ad5e01404740f1d778a049e20c32305d457"
     },
     {
       "id": "far-cooling",
@@ -77,8 +92,24 @@
         693,
         77
       ],
-      "sha256": "ba4d255102295e465122533d363bc819855115df0585166767b3b07353b664cf",
-      "source": "art/levels/art-direction-v3/structure/ledge/prop.png"
+      "sha256": "3405d92adad9fe53a9425c3a8e1fb04771bf55558892f555b108891a3e4d7ced",
+      "source": "art/levels/dust-correction/softened/ledge-source-v2.png",
+      "source_sha256": "d97b478b1a3b7cfdab129b26aae853d2f12c752dd2e74dec08ece73e2fda1ea0",
+      "source_box": [
+        42,
+        284,
+        2129,
+        432
+      ],
+      "prompt": "Targeted correction of this transparent 2D game ledge sprite. Preserve very long shallow aspect ratio, dusty graphite blue-gray metal, level top walking plane, same subdued palette and painterly pixel-art texture. CURRENT FAILURE: its complete rounded rim and capsule-shaped shiny ends make it look like a UI button. Remove the complete encircling border entirely: NO bottom outline, NO rounded capsule or rounded-rectangle shape, NO inset face or bevel frame. Make it a convincing worn sheet-metal ledge: a mostly flat matte front face, subtle uneven patina, only a thin partially worn folded top lip. Ends are physically cut metal with small irregular asymmetric chips and very shallow oblique worn corners, NOT smooth semicircles. Left end has a tiny exposed folded seam; right end slightly angled and worn differently. Let face shading merge softly into lower edge without a drawn line. Keep dust as sparse low gray fibrous clusters on the top with long clean gaps, caught locally at corners, not a bright continuous stripe. Keep outer shape compact, solid, no holes and no hanging legs. No nails, labels, symbols, background or cast shadow. Only ONE isolated horizontal ledge, transparent background. Must read as old hardware inside a computer, not a button, not a cartoon plank, not a photorealistic object.",
+      "asset": "assets/levels/environment/structure/ledge.png",
+      "art_source": "host_image",
+      "route": "image_gen",
+      "packing": "알파 110 범위를 기존 캔버스에 축소, 알파 110 이진화. 재색칠 없음.",
+      "before_sha256": "bc6408a7443be3785f51e60ceccb900b617ba1957a7cb317aa60cd0a901b96fa",
+      "surface_correction": "assets/levels/environment/provenance/surface-correction.json",
+      "revision": 2,
+      "restored_from_commit": "27fd3ad5e01404740f1d778a049e20c32305d457"
     },
     {
       "id": "rear-panel",

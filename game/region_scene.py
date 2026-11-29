@@ -9,12 +9,14 @@ from game_framework.collision import blocking_contact
 from .character import Character, load_clips
 from .charge import ChargeArt
 from .effects import SpriteEffect
+from .environment_edges import grounded_solids
 from .layered_environment import LayeredEnvironment
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
 from .scene import ASSETS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
 from .service_passage import PassageArt, ServiceRun, region_mouths
 from .teleport_link import LinkArt, TeleportLink
+from .terrain_contours import bevels, carve
 
 
 def region_of(room_id):
@@ -45,6 +47,17 @@ class RegionMap(GameObject):
                 lambda: self.room.terrain, lambda: self.room_id)
         self.scenery = self.environments[region]
         self.mouths = region_mouths(room_id, self.room)
+        width, height = self.room.size
+        feet = self.room.terrain[0][3]
+        protected = [(-4, -4, 4, height+4), (width-4, -4, width+4, height+4),
+                     (100, feet-24, 220, feet+24)]
+        protected.extend((min(m.x, m.edge)-180, m.feet-32, max(m.x, m.edge)+180, m.feet+32)
+                         for m in self.mouths)
+        if room_id == 'C03':
+            protected.extend(grounded_solids(self.room.terrain, 0))
+        self.scenery.contours = bevels(self.room.terrain, protected)
+        self.contours = self.scenery.contours
+        self.physical_terrain = carve(self.room.terrain, self.scenery.contours)
         self.set_colliders()
 
     def set_colliders(self):
@@ -55,7 +68,7 @@ class RegionMap(GameObject):
                 shutters.append((l,m.feet,r,m.feet+126))
         self.closed_shutters = tuple(shutters)
         self.colliders = tuple(Collider(rect, 'terrain', blocks={'player'})
-                               for rect in (*self.room.terrain, *shutters))
+                               for rect in (*self.physical_terrain, *shutters))
 
     def update(self, dt):
         self.scenery.update(dt)
