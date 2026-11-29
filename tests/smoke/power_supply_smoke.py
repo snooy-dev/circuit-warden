@@ -23,7 +23,7 @@ class PowerSupplySmoke(CharacterScene):
     capture = CharacterSmoke.capture
 
     def __init__(self, output_dir, *, encounters_only=False, boss_only=False, ground_first=False, capacitor=False,
-                 transformer=False, intake_only=False):
+                 transformer=False, intake_only=False, layout_only=False):
         super().__init__(power_supply=True)
         self.output_dir = output_dir
         self.source_transform = json.loads(MAP_FILE.read_text(encoding='utf-8'))['source_transform']
@@ -37,10 +37,18 @@ class PowerSupplySmoke(CharacterScene):
         self.capacitor = capacitor
         self.transformer = transformer
         self.intake_only = intake_only
+        self.layout_only = layout_only
 
     def enter(self, engine):
         super().enter(engine)
-        if self.intake_only:
+        if self.intake_only or self.layout_only or self.transformer or self.capacitor or self.ground_first:
+            # 이동면 검사는 전투와 분리한다. 보스·몬스터 전용 검사는 실제 적을 유지한다.
+            for enemy in tuple(self.level.enemies):
+                if enemy is not self.level.boss:
+                    enemy.destroy()
+        if self.layout_only:
+            self.scenario = self.check_layout_changes()
+        elif self.intake_only:
             self.scenario = self.check_intake()
         elif self.transformer:
             self.scenario = self.cross_transformer()
@@ -112,8 +120,19 @@ class PowerSupplySmoke(CharacterScene):
         if distance > .05:
             deadline = self.elapsed + distance / SPEED + 8
             next_hit = 0
+            step_jump = None
             while direction * (self.feet[0] - target_x) < -.05:
                 assert self.elapsed < deadline and self.character.hp, (x, target_x, self.feet, self.active_room)
+                if not jump:
+                    if step_jump is not None and self.elapsed > step_jump + .1 and self.character.grounded:
+                        push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
+                        step_jump = None
+                    if (step_jump is None and self.character.grounded
+                            and abs(self.character.clamped_horizontal_target(
+                                self.character.x + direction * 12) - self.character.x) < .01):
+                        # 긴 이동 경로에 새로 접지한 턱은 실제 기본 점프로 넘는다.
+                        push_key(pico.SDLK_SPACE)
+                        step_jump = self.elapsed
                 if not jump and self.elapsed >= next_hit and any(
                         enemy.hp and abs(enemy.x-self.character.x) < 150
                         and abs(enemy.y-self.character.y) < 90 for enemy in self.level.enemies):
@@ -122,6 +141,8 @@ class PowerSupplySmoke(CharacterScene):
                     next_hit = self.elapsed + .36
                 yield 0
             push_key(key, pico.SDL_KEYUP)
+            if step_jump is not None:
+                push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
         if jump:
             yield from self.wait_until(lambda: self.character.grounded, expected='점프 후 착지')
             push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
@@ -162,18 +183,55 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((1020, 1352))
         yield from self.jump((894, 1232))
         yield from self.shot('intake-east-landing')
-        yield from self.walk((610, 1352), (1150, 1352))
-        yield from self.shot('intake-underpass')
+        yield from self.walk((610, 1352))
+        yield from self.jump((746, 1232))
+        yield from self.walk((1150, 1352))
+        yield from self.shot('intake-solid-step-crossing')
         yield from self.walk((1400, 1352), (1930, 1352))
         self.expect_room('rift')
-        yield from self.walk((1100, 1352), (610, 1352))
+        yield from self.walk((1020, 1352))
+        yield from self.jump((894, 1232))
+        yield from self.walk((610, 1352))
         self.expect_room('intake')
         for index, angle in enumerate((0, 45, 90, 135)):
             self.layout.rotor_angle = angle
             yield from self.shot(f'intake-rotor-{index}')
         for center in self.layout.charge_sites[0]:
             assert self.character.can_place_center(center)
-        print('PASS intake west/east landings, underpass, exit return, fan rotation and charge clearance')
+        print('PASS intake west/east landings, solid-step crossings, exit return, fan rotation and charge clearance')
+
+    def check_layout_changes(self):
+        self.level.finish_power_entry()
+        # 각 변경 구간의 출발면에 직접 배치하고 실제 SDL 입력·착지를 검사한다.
+        cases = (
+            ('intake-west', 610, 1352, 746, 1232),
+            ('intake-east', 1020, 1352, 894, 1232),
+            ('gauge-low', 2780, 1236, 2900, 1136),
+            ('gauge-upper', 3040, 1136, 3200, 1060),
+            ('rift-return', 2190, 2156, 2070, 2052),
+            ('rift-next', 2000, 2052, 2120, 1916),
+            ('ring-left-return', 2940, 2156, 2810, 2064),
+            ('ring-right-return', 3715, 2136, 3800, 2066),
+            ('ring-left-rise', 2810, 2064, 2920, 1940),
+            ('ring-right-rise', 3830, 2066, 3700, 1940),
+            ('kiln-upper', 6070, 1320, 6200, 1210),
+            ('balcony-rise', 5840, 790, 5750, 674),
+            ('braid-step', 3260, 2656, 3380, 2566),
+        )
+        for name, x, y, target_x, target_y in cases:
+            px, py = self.author_point(x, y)
+            self.character.arrive_at_charge((px, py + 41.5))
+            yield .05
+            assert self.character.grounded, (name, self.feet)
+            yield from self.jump((target_x, target_y))
+            yield from self.shot(name)
+            print('PASS', name, flush=True)
+        for start, finish in ((610, 1020), (1020, 610)):
+            px, py = self.author_point(start, 1352)
+            self.character.arrive_at_charge((px, py + 41.5))
+            yield .05
+            yield from self.walk((finish, 1352))
+        print(f'PASS {len(cases)} changed-layout jumps and 2 grounded-step routes')
 
     def fight_boss(self):
         boss, actor = self.level.boss, self.character
@@ -285,7 +343,7 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((1400,1352))
         assert 'MISSING' in self.layout.interaction_hint(self.character)
         for x,y in ((2150,1464),(2020,1576),(2120,1692),(2010,1808),
-                    (2130,1916),(2010,2028),(2140,2656)):
+                    (2130,1916),(2010,2052),(2140,2656)):
             yield from self.walk((x,y))
         self.expect_room('catch')
 
@@ -295,7 +353,7 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((4810,2604))
         yield from self.jump((4960,2530))
         yield from self.walk((5050,2530))
-        yield from self.jump((5200,2648))
+        yield from self.jump((5200,2656))
         yield from self.walk((5530,2796),(6550,2796))
         yield from self.tap(pico.SDLK_w)
         assert self.layout.power_restored
@@ -323,7 +381,7 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((470,2656))
         yield from self.tap(pico.SDLK_w)
         yield from self.walk((1670,2156),(1880,2156))
-        for start,x,y in ((1818,1930,2028),(2030,2140,1916),(2110,2000,1808),
+        for start,x,y in ((1818,1930,2052),(2030,2140,1916),(2110,2000,1808),
                           (2028,2138,1692),(2110,2010,1576),(2020,2140,1464),(2130,2020,1352)):
             yield from self.move_to(start)
             yield from self.jump((x,y))
@@ -358,7 +416,7 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.walk((6080,2136))
         for start,x,y in ((6080,6210,2006),(6180,6070,1900),(6070,6180,1784),
                           (6170,6070,1668),(6060,6180,1552),(6170,6070,1436),
-                          (6070,6180,1320),(6250,6170,1210)):
+                          (6040,6100,1320),(6090,6200,1210)):
             yield from self.move_to(start)
             yield from self.jump((x,y))
         yield from self.walk((6208,1210))
@@ -380,6 +438,10 @@ class PowerSupplySmoke(CharacterScene):
         self.level.finish_power_entry()
         yield from self.walk((2010,1352))
         yield from self.jump((2140,1236))
+        yield from self.walk((2780,1236))
+        yield from self.jump((2900,1136))
+        yield from self.walk((3040,1136))
+        yield from self.jump((3200,1060))
         yield from self.walk((4100,1236))
         self.expect_room('core')
         yield from self.walk((4160,1236))
@@ -397,7 +459,9 @@ class PowerSupplySmoke(CharacterScene):
         for x in (4160,4370,4110,4360,4150):
             yield from self.move_to(x)
             yield .55
-        yield from self.walk((3850,2136))
+        yield from self.walk((3940,2136))
+        yield from self.jump((3850,2066))
+        yield from self.walk((3730,2136))
         self.expect_room('ring')
         yield from self.move_to(3370)
         yield 1
@@ -407,7 +471,7 @@ class PowerSupplySmoke(CharacterScene):
     def check_capacitor(self):
         self.level.finish_power_entry()
         actor = self.character
-        actor.x, actor.y = self.author_point(5840, 828)
+        actor.x, actor.y = self.author_point(5840, 790)
         self.layout.induction = actor.induction_jump = True
         yield .14
         self.expect_room('balcony')
@@ -446,13 +510,14 @@ def main():
     scenario.add_argument('--ground-first', action='store_true', help='접지부터 진행해 동쪽 해치를 반대쪽에서 연다')
     scenario.add_argument('--capacitor', action='store_true', help='추가 점프로 피드백 기판의 선택 보상을 얻는다')
     scenario.add_argument('--transformer', action='store_true', help='팬에서 변압기 창의 상·중·하부를 거쳐 기판 아래로 내려간다')
-    scenario.add_argument('--intake-only', action='store_true', help='흡기 팬·발판 양방향 착지·아랫길·출구 왕복만 검사')
+    scenario.add_argument('--intake-only', action='store_true', help='흡기 팬·고체 턱 양방향 착지·출구 왕복만 검사')
+    scenario.add_argument('--layout-only', action='store_true', help='변경된 발판의 실제 입력 점프·착지만 검사')
     args = parser.parse_args()
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
     scene = PowerSupplySmoke(args.output_dir, encounters_only=args.encounters_only, boss_only=args.boss_only,
                              ground_first=args.ground_first, capacitor=args.capacitor, transformer=args.transformer,
-                             intake_only=args.intake_only)
+                             intake_only=args.intake_only, layout_only=args.layout_only)
     engine = Engine(*DEFAULT_SIZE)
     if args.visible:
         engine.run(scene)
