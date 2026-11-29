@@ -2,7 +2,15 @@
 
 주 변환부 20실, 2차측 출력부 8실, 방열·배기부 8실, 대기전원부 3구간의 환경 감사다. 최신 적용은 아래 2026-11-29 절이며, 이후 절은 각 보정 당시의 기록이다. 실제 연결과 공간 역할은 [39실 표](level-room-layouts.md)에 있다.
 
-[설치 높이 보정 단계의 39실 비교](../art/levels/grounding-v5/review.html) · [해당 단계 배치 목록](../art/levels/grounding-v5/final/inventory.json). 최신 칩·변압기 교체는 바로 아래 절을 따른다. 전체 캡처는 로컬 보관이며 비교 이미지는 Git에 보존한다.
+[현재 다른 세 구역의 36실 비교](../art/levels/mount-audit-v7/comparison.html). 전체 캡처는 로컬 보관이며 비교 이미지는 Git에 보존한다.
+
+## 다른 구역의 근경 레이어 접지 보정
+
+2026-11-29. 사용자가 지적한 부유감은 부품 원화만의 문제가 아니라 원경·중경 위에 근경 물체가 얹힌 듯 보이는 배치다. 출력부 S02~S05와 냉각부 C01~C03에서 높은 플레이 턱을 따라 올라가던 근경 설치 높이를 낮췄다. 주 변환부·출력부·냉각부에는 개별 받침 대신 같은 근경 깊이의 연속된 케이스 설치면을 배치했다. 기존 판재의 고정 폭 모듈을 사용해 비례를 유지했고 새 원화는 생성하지 않았다. 대기전원부 배치와 부품 폭·시차·충돌면은 유지했다.
+
+![왼쪽 이전, 오른쪽 현재: 출력 코일, 냉각핀, 피드백 기판의 설치면](figures/level-environments/depth-grounding-v7.jpg)
+
+실제 SDL `scripts/survey-levels.py art/levels/mount-audit-v7/deck --native --areas power storage cooling`의 36실·101시점 전부와, 같은 도구의 `narrow --native --areas power storage cooling --size 1024 720` 중 대표 36시점을 직접 관찰했다. 좁은 화면의 나머지 97시점은 촬영만 했다. `-m tests.smoke.layered_environment_smoke --output-dir art/levels/mount-audit-v7/depth`에서 네 구역 가시층·시차·배우 초점 보존을 확인했다. 이는 미술 판정을 대신하지 않는다. 충돌·전투를 바꾸지 않아 전체 회귀는 실행하지 않았다. 아래 원화·배치 보정 기록은 이번 수정 이전 단계다.
 
 ## 칩과 변압기 원화의 실장 형태 정정
 

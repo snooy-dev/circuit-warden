@@ -402,10 +402,24 @@ class LayeredEnvironment:
                 # 입구의 회전 팬이 방의 표지다. 필터를 우측 실장부로 옮겨 축을 비운다.
                 u = .87
             x = l+(r-l)*u-width/2
-            # 뒤쪽의 낮은 실장 레일에 얹는다. 공중 선반 높이에 맞춘 독립 기둥은 만들지 않는다.
-            base = self._installation_floor(key, x+width/2)+18
+            # 플레이 면의 높은 턱을 따라 올리면 뒤쪽 부품 열 위에 근경이 떠 보인다.
+            # 가까운 조립군은 중경보다 낮은 연속된 설치면을 사용한다.
+            base = self._installation_floor(key)+18
+            if self.region == 'training':
+                base = self._installation_floor(key, x+width/2)+18
+            else:
+                # 근경 부품 아래에 원경 부품 열이 그대로 남지 않도록 같은 깊이의
+                # 케이스 설치면을 잇는다. 모듈 폭을 고정해 볼트·레일 비례를 보존한다.
+                deck_width = 640
+                for deck_x in range(floor(l/deck_width)*deck_width-deck_width,
+                                    ceil(r/deck_width)*deck_width+deck_width, deck_width):
+                    deck = parallax_bounds((deck_x,b-720,deck_x+deck_width,base+12),
+                                           transform.center, origin, layer)
+                    if intersects(deck, transform.bounds):
+                        yield 'equipment-plinth', deck, (176,190,208)
             yield from self._assembly_parts(bay.adjacent, x, base, width,
-                                            origin, layer, transform, (176,190,208), b-720)
+                                            origin, layer, transform, (176,190,208), b-720,
+                                            include_seat=self.region == 'training')
 
     def _draw_distant_parts(self, key, transform, opacity):
         l,b,r,t = self.rooms[key]
@@ -426,14 +440,15 @@ class LayeredEnvironment:
         # 거리는 공기색으로 표현한다. 먼 부품의 몸체에 뒤 부품을 비치게 하지 않는다.
         atmospheric_pass(self.atmosphere, draw, .76)
 
-    def _assembly_parts(self, name, left, base, width, origin, layer, transform, color, floor):
+    def _assembly_parts(self, name, left, base, width, origin, layer, transform, color, floor,
+                        include_seat=True):
         seat = self.image('equipment-plinth')
         seat_width = width*1.10
         seat_height = seat_width*seat.h/seat.w
         bounds = (left-width*.05, min(floor, base-seat_height),
                   left+width*1.05, base+seat_height*.07)
         bounds = parallax_bounds(bounds, transform.center, origin, layer)
-        if intersects(bounds, transform.bounds):
+        if include_seat and intersects(bounds, transform.bounds):
             yield 'equipment-plinth', bounds, color
         for component, offset, scale in assembly(name):
             image = self.image(component)
