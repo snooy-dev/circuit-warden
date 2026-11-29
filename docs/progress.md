@@ -4,7 +4,7 @@
 
 ## 현재 단계
 
-- **오프닝 방전 시점 보정:** 인렛 장면이 시작되면 카메라가 바로 물러나고, 두 번째 스파크 직후 바닥 방전이 이어진다. 방전 줄기와 섬광은 접촉부터 보인다. 두 크기의 창 없는 캡처와 관련 통합 검사 2개를 확인했다. 최종 미술 평가는 사용자 확인 대기다. [전체 GIF](figures/power-inlet-opening/preview-v8.gif) · [전후 비교](figures/power-inlet-opening/before-after-entry-v8.gif) · [검증](../specs/036-power-inlet-opening/verification.md)
+- **오프닝 스파크와 접점 보정:** 방전 시트의 우측 오프셋을 없애 스파크와 긴 방전이 같은 나사 중심에서 시작한다. 초기 효과는 pixelfx 불꽃 입자 분사로 바꿔 짧은 흰 섬광 뒤 연금색 불꽃이 단자 밖으로 튀고 꺼지게 했다. 기존 줌아웃·방전 시점과 런타임은 유지한다. 시트 원점·접점·잘림·소멸 검사와 두 크기의 창 없는 캡처로 확인했다. 최종 미술 평가는 사용자 확인 대기다. [전체 GIF](figures/power-inlet-opening/preview-v9.gif) · [전후 비교](figures/power-inlet-opening/before-after-entry-v9.gif) · [기존 런타임 검증](../specs/036-power-inlet-opening/verification.md)
 
 - **다른 구역의 근경 레이어 접지 보정:** 사용자가 설명한 문제는 원경·중경 위에 근경 물체가 떠 보이는 배치다. 주 변환부·출력부·냉각부 36실을 확인해 높은 플레이 턱을 따라 올라가던 근경 부품을 낮추고, 기존 판재를 같은 근경 깊이의 연속 설치면으로 배치했다. 일반 화면 101시점과 좁은 화면 대표 36시점을 직접 관찰했으며 네 구역 시차·배우 초점 검사를 통과했다. [전후 비교](figures/level-environments/depth-grounding-v7.jpg) · [36실 비교](../art/levels/mount-audit-v7/comparison.html)
 

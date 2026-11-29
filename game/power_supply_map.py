@@ -326,7 +326,7 @@ class PowerSupplyMap(GameObject):
         if self._visible_room() != self.start_room:
             return
         x, y = self.power_entry
-        # 오른쪽 나사 단자의 바깥 모서리를 방전 원점에 맞춘다.
+        # 오른쪽 나사 단자의 중심을 스파크와 방전의 공통 원점에 맞춘다.
         # 상단 실장판은 천장 단면 뒤로 들어가고 플레이 동선은 건드리지 않는다.
         width = 1520
         height = width * self.power_inlet.h / self.power_inlet.w
