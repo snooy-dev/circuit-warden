@@ -57,7 +57,7 @@ class Mouth:
         inset = player.body.bounds[2] if self.side > 0 else -player.body.bounds[0]
         reveal = min(EXIT_REVEAL, max(0, self.depth(self.edge) - inset))
         return ExitView(self.destination, 0, self.x + self.side * reveal, self.side,
-                        self.feet, self.feet + BODY_HEIGHT)
+                        self.feet, self.ceiling)
 
     def entered(self, player):
         return (player.hp > 0 and player.grounded and abs(player.y - self.feet) <= 10

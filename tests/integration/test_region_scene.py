@@ -1,3 +1,4 @@
+from game.room_camera import wall_bounds, clamp_camera
 """SDL 장면에서 새 구역의 입구·양방향 잠금·카메라·전하를 확인한다."""
 
 import unittest
@@ -234,7 +235,7 @@ class RegionSceneTests(unittest.TestCase):
                                 scene.update(1/60)
                             self.assertEqual(level.layout.room_id, mouth.destination)
 
-    def test_room_crossing_preserves_screen_feet_and_meets_the_entry_edge(self):
+    def test_room_crossing_prioritizes_walls_and_keeps_entry_grounded(self):
         scene = self.open_scene(RegionScene('storage'))
         scene.level.layout.opened.update(('storage', 'cooling'))
         scene.level.layout.completed = True
@@ -252,24 +253,35 @@ class RegionSceneTests(unittest.TestCase):
                             mouth.land(actor)
                             scene.active_room = None
                             scene._follow_camera(0, actor.x)
-                            before = scene.transform.point(actor.x, actor.y)[1]
                             scene._use_passage(mouth.destination, interact=False)
                             scene._follow_camera(1/60, actor.x)
-                            after = scene.transform.point(actor.x, actor.y)[1]
                             back = next(m for m in scene.level.layout.mouths if m.destination == room_id)
-                            self.assertAlmostEqual(before, after)
                             self.assertAlmostEqual(actor.x, back.view(actor).edge-back.side)
-                            self.assertAlmostEqual(scene.transform.bounds[2 if back.side > 0 else 0], back.view(actor).edge)
+                            width, height = scene.level.layout.room.size
+                            half = (scene.view_height*viewport[2]/viewport[3]/2, scene.view_height/2)
+                            walls = wall_bounds([(0, 0, width, height)], actor.center,
+                                                [m.view(actor) for m in scene.level.layout.mouths])
+                            self.assertEqual(clamp_camera(scene.camera_center, walls, half), scene.camera_center)
                             self.assertTrue(actor.grounded and actor.can_place_center(actor.center))
                             # 다음 프레임에도 방의 카메라 한계로 즉시 재고정하지 않는다.
                             old_y = scene.camera_center[1]
                             scene._follow_camera(1/60, actor.x)
                             self.assertLess(abs(scene.camera_center[1]-old_y), 45)
 
-    def test_scene_crossing_preserves_normalized_screen_feet(self):
+    def test_scene_crossing_clamps_arrival_to_destination_walls(self):
         self.app.viewport = (30, 20, 800, 600)
-        def screen_feet(scene):
-            return (scene.transform.point(scene.character.x, scene.character.y)[1]-20)/600
+        def assert_wall_frame(scene):
+            actor = scene.character
+            layout = getattr(scene.level, 'layout', None)
+            if isinstance(scene, RegionScene):
+                w, h = layout.room.size
+                parts, gates = [(0, 0, w, h)], [m.view(actor) for m in layout.mouths]
+            else:
+                parts = layout.footprints[scene.active_room] if scene.level.power_supply else [scene.level.world_bounds]
+                gates = list(layout.exit_views[scene.active_room]) if scene.level.power_supply else []
+                gates.extend(m.view(actor) for m in scene.level.service_mouths())
+            self.assertEqual(scene.camera_center, clamp_camera(scene.camera_center,
+                             wall_bounds(parts, actor.center, gates), (scene.view_height*2/3, scene.view_height/2)))
 
         power = self.open_scene(CharacterScene(power_supply=True))
         power.level.finish_power_entry()
@@ -282,12 +294,10 @@ class RegionSceneTests(unittest.TestCase):
                 source.land(power.character)
                 power.active_room = None
                 power._follow_camera(0, power.character.x)
-                expected = screen_feet(power)
                 power.leaving = False
                 power._service_transfer(dest)
                 target = self.open_scene(self.app.change_scene.call_args.args[0])
-                actual = screen_feet(target)
-                self.assertAlmostEqual(expected, actual)
+                assert_wall_frame(target)
                 self.assertTrue(target.character.grounded)
                 if dest == 'S01':
                     back = next(m for m in target.level.layout.mouths if m.destination == 'power-output')
@@ -296,13 +306,11 @@ class RegionSceneTests(unittest.TestCase):
                 else:
                     standby_mouth().land(target.character)
                     target._service_transfer('power-intake')
-                expected = target.service_run.screen_feet_y
                 returned = self.open_scene(self.app.change_scene.call_args.args[0])
-                actual = screen_feet(returned)
-                self.assertAlmostEqual(expected, actual)
+                assert_wall_frame(returned)
                 self.assertTrue(returned.character.grounded)
 
-    def test_power_exits_stop_at_screen_edge_and_arrive_at_opposite_edge(self):
+    def test_power_exits_respect_both_walls_and_arrive_at_opposite_gate(self):
         scene = self.open_scene(CharacterScene(power_supply=True))
         scene.level.finish_power_entry()
         layout, actor = scene.level.layout, scene.character
@@ -318,7 +326,7 @@ class RegionSceneTests(unittest.TestCase):
                         point[1-gate.axis] = (gate.low+BODY_HEIGHT/2 if gate.axis == 0
                                              else (gate.low+gate.high)/2)
                         actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
-                        layout._last_room = scene.active_room = source
+                        layout._last_room, scene.active_room = source, None
                         scene._follow_camera(0, actor.x)
                         camera = scene.camera_center
                         point[gate.axis] += gate.side*9
@@ -326,16 +334,19 @@ class RegionSceneTests(unittest.TestCase):
                         scene._follow_camera(1/60, actor.x)
                         self.assertEqual(scene.active_room, source)
                         self.assertAlmostEqual(scene.camera_center[gate.axis], camera[gate.axis])
-                        boundary = gate.axis+(2 if gate.side > 0 else 0)
-                        self.assertAlmostEqual(scene.transform.bounds[boundary], gate.edge)
+                        half = (scene.view_height*viewport[2]/viewport[3]/2, scene.view_height/2)
+                        walls = wall_bounds(layout.footprints[source], actor.center,
+                                            [*layout.exit_views[source], *(m.view(actor) for m in scene.level.service_mouths())])
+                        self.assertEqual(clamp_camera(camera, walls, half), camera)
                         point[gate.axis] += gate.side*2
                         actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
                         scene._follow_camera(1/60, actor.x)
                         back = next(g for g in layout.exit_views[gate.destination] if g.destination == source)
                         self.assertEqual(scene.active_room, gate.destination)
                         self.assertAlmostEqual(actor.center[gate.axis], back.edge+gate.side)
-                        boundary = back.axis+(2 if back.side > 0 else 0)
-                        self.assertAlmostEqual(scene.transform.bounds[boundary], back.edge)
+                        walls = wall_bounds(layout.footprints[gate.destination], actor.center,
+                                            [*layout.exit_views[gate.destination], *(m.view(actor) for m in scene.level.service_mouths())])
+                        self.assertEqual(clamp_camera(scene.camera_center, walls, half), scene.camera_center)
                         self.assertTrue(actor.can_place_center(actor.center))
                         scene._follow_camera(1/60, actor.x)
                         self.assertEqual(scene.active_room, gate.destination)

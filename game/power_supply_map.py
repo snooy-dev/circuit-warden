@@ -93,7 +93,7 @@ class PowerSupplyMap(GameObject):
             minimum, maximum = (l, r) if axis == 'v' else (b, t)
             for source, destination, side in ((first, second, first_side), (second, first, -first_side)):
                 plane = min(max(edge+side*EXIT_REVEAL, minimum), maximum)
-                self.exit_views[source].append(ExitView(destination, axis_index, plane, side, low, high))
+                self.exit_views[source].append(ExitView(destination, axis_index, plane, side, low, high, edge))
             # 절단면의 발판과 천장 두께까지 이웃 방에서 가져온다.
             half = BODY_HEIGHT / 2
             foot_l, _, foot_r, _ = Character.body.bounds
