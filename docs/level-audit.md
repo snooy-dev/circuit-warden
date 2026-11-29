@@ -2,7 +2,13 @@
 
 주 변환부 20실, 2차측 출력부 8실, 방열·배기부 8실, 대기전원부 3구간의 환경 감사다. 최신 적용은 아래 2026-11-29 절이며, 이후 절은 각 보정 당시의 기록이다. 실제 연결과 공간 역할은 [39실 표](level-room-layouts.md)에 있다.
 
-[현재 39실 원본 크기 전후 비교](../art/levels/grounding-v5/review.html) · [현재 배치 목록](../art/levels/grounding-v5/final/inventory.json). 전체 캡처는 로컬 보관이며 아래 비교 이미지는 Git에 보존한다.
+[설치 높이 보정 단계의 39실 비교](../art/levels/grounding-v5/review.html) · [해당 단계 배치 목록](../art/levels/grounding-v5/final/inventory.json). 최신 칩·변압기 교체는 바로 아래 절을 따른다. 전체 캡처는 로컬 보관이며 비교 이미지는 Git에 보존한다.
+
+## 칩과 변압기 원화의 실장 형태 정정
+
+2026-11-29. 아래 설치 높이 보정 후에도 세워진 칩 윗면과 허공으로 뻗은 핀의 문제를 놓쳤다. 이미지 관찰을 했다는 사실이 올바른 미술 판정을 뜻하지 않았으며, 해당 부품의 접지 판정은 정정한다. 광결합기와 변압기 원화를 내장 이미지 생성으로 다시 제작해 기판·받침과 몸체의 연결을 명시했다. [실제 교체 전후](figures/level-environments/chip-mounted-v6.jpg) · [원화·제작 지시·해시](../assets/levels/art-v6/provenance.json)
+
+실제 SDL `scripts/survey-levels.py art/levels/chip-mounted-v6/installed --native --areas training power`와 `installed-narrow --native --areas training --size 1024 720`로 촬영했다. 직접 관찰한 범위는 대기전원부 두 크기의 전체 28시점과 주 변환부 대표 20시점이다. 원화와 경로만 교체했으며 충돌·시차·게임 규칙 검사 및 전체 회귀는 재실행하지 않았다. 아래 전수 감사·설치 높이 보정의 이미지는 이 교체 이전 기록이다.
 
 ## 근경 설치 높이 재보정
 

@@ -1,0 +1,41 @@
+{
+  "assets": [
+    {
+      "art_source": "host_image",
+      "source": "art/levels/chip-mounted-v6/source/optocoupler-mounted.png",
+      "source_sha256": "541b30f827e137dcf6f893c1394314f111ff61b695957ba0f94bb74f16a292e9",
+      "asset": "optocoupler-mounted.png",
+      "sha256": "15873af42dff797a89f54a889f7f9adb00f3b69a7afcd714b7fb998fac4a1d43",
+      "size": [
+        240,
+        49
+      ],
+      "crop": [
+        10,
+        175,
+        2088,
+        600
+      ],
+      "prompt": "Edit the referenced game sprite into a physically MOUNTED optocoupler assembly for a side-scrolling game inside a dusty ATX power supply. Reference is palette/material only: replace its incorrect upright top-down chip pose. One isolated complete assembly, genuine transparent background. Orthographic SIDE ELEVATION, horizontal PCB, only a very shallow view of top surfaces. A low squat dark charcoal rectangular 8-pin optocoupler package resting closely against a broad solid graphite gray circuit-board base. Four short bent silver gull-wing leads on the visible front side, each visibly soldered into pads on that board; rear leads bend down behind package, NO upward spikes, NO dangling straight vertical legs, NO air gap or tall legs under the body. Board extends beyond both sides, has thick continuous solid front edge and two flush mounting screws, underside flat horizontal to sit fully on an existing in-game shelf. Assembly is about 2.8 times wider than tall. Muted cool blue-gray worn steel and charcoal palette exactly like reference, low contrast, subtle restrained dust on upper surfaces, directional soft light from upper left. Crisp deliberate small pixel-art texture suitable for downsampling to 240 pixels wide, readable broad shapes, no text, no emissive light, no floor shadow outside object, no pedestal, no scenery, no scattered parts. Keep full silhouette within transparent margins. Body must read as a chip securely seated on a PCB, not a standing creature or a floating box.\n",
+      "purpose": "세워 놓은 칩 윗면 대신 짧은 리드와 기판이 연결된 낮은 측면 실장 부품."
+    },
+    {
+      "art_source": "host_image",
+      "source": "art/levels/chip-mounted-v6/source/transformer-mounted.png",
+      "source_sha256": "326d6fa40b8c926bf72f2b3b706f3ac7edea32961c6d38943abd159819668b89",
+      "asset": "transformer-mounted.png",
+      "sha256": "a67ad50b956587ac2171be1740915098ad92501df24a569148fe22aa380a7fbf",
+      "size": [
+        280,
+        148
+      ],
+      "crop": [
+        33,
+        66,
+        1601,
+        892
+      ],
+      "prompt": "Edit reference 2D game transformer sprite to correct its mounting geometry. Keep charcoal ferrite frame, visible dull copper winding around tan insulating bobbin at center, four corner screws, muted blue-gray pixel art dusty old ATX power supply material and upper-left light. Main change: NO upright pins sticking from top, NO long dangling pins below, NO body balanced high on thin legs. The heavy rectangular ferrite core physically sits directly into a wide low solid black molded bobbin base with mounting flanges. Core lower edge contacts this base with no see-through gap. Two side flange bolt heads secure the base. Only small short bent solder terminals at base level, connected into pads on a continuous flat graphite PCB strip directly underneath. Entire assembly has a single continuous horizontal flat bottom for placement on a game equipment shelf. Orthographic frontal SIDE VIEW for a side scrolling game, shallow visible upper edges, not top-down or isometric. Width-to-height about 1.7:1. Complete silhouette centered in transparent margin, genuine transparent background, no detached parts, no floor plane, no external cast shadow, no labels, no glow. Match original worn low contrast pixel art style, designed to remain readable at 280 px width.\n"
+    }
+  ]
+}

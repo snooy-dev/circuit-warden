@@ -6,6 +6,7 @@ from pathlib import Path
 ART_V2 = Path(__file__).resolve().parents[1] / 'assets/levels/art-v2'
 ART_V3 = ART_V2.parent / 'art-v3'
 ART_V4 = ART_V2.parent / 'art-v4'
+ART_V6 = ART_V2.parent / 'art-v6'
 COMPONENTS = {
     'ac-inlet': 'inlet', 'fan-baffle': 'fan-shroud', 'emi-filter': 'emi',
     'transformer': 'transformer', 'isolation-slot': 'barrier', 'aux-bobbin': 'bobbin',
@@ -72,6 +73,10 @@ RECESSED_CORNERS = {
 
 
 def asset_path(region, name):
+    if name == 'optocoupler':
+        return ART_V6 / 'optocoupler-mounted.png'
+    if name in ('transformer', 'standby-transformer'):
+        return ART_V6 / 'transformer-mounted.png'
     if name in ('rear-panel', 'equipment-plinth', 'shutter', 'corner-cables'):
         return ART_V4 / (name + '.png')
     if region == 'power' and name in ('rotor', 'fan-shroud'):
