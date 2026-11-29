@@ -3,6 +3,25 @@
 **확인일**: 2026-11-29
 **대상**: `feature/power-inlet-opening`의 분리된 워크트리. 게임 의존성은 원본 프로젝트의 게임 가상 환경을 사용한다.
 
+## 단자 스파크와 바닥 방전의 움직임
+
+초기 스파크를 7개의 짧고 각진 가지가 퍼졌다가 분리된 잔류 조각으로 사라지는 전용 클립으로 바꿨다. 바닥 방전은 양끝의 접점을 유지하며 매 시트 프레임의 경로와 가지를 바꾼다. 기존 가로 막대 대신 바닥 접점에서 짧은 방전이 퍼진다.
+
+```powershell
+$env:PIXELFX_DIR = 'D:/GitHub/circuit-warden/.local-tools/pixelfx'
+node scripts/bake-effects/power-entry.mjs
+$env:SDL_VIDEODRIVER = 'dummy'
+$env:SDL_AUDIODRIVER = 'dummy'
+$env:SDL_RENDER_DRIVER = 'software'
+& D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_cutscene_skip_accepts_following_movement_before_update tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_cutscene_hands_off_naturally_and_restart_only_plays_short_entry
+```
+
+시트 생성 시 단자 스파크 9프레임의 경계와 마지막 빈 프레임, 바닥 방전 17프레임의 접점·경계·마지막 빈 프레임을 검사했다. 바닥까지 연결되는 두 펄스는 합계 100ms이고 메타데이터는 그대로다. Skip·Escape, 같은 입력 묶음의 후속 이동, 자연 인계 및 R 검사 2개가 통과했다(0.843초).
+
+PowerShell에서 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -`에 Python을 전달했다. `scripts/preview-power-opening.py`를 `importlib`으로 로드하고 `CAPTURE_FPS = 60`을 적용한 뒤 `--width 1280` 또는 `--width 1024`와 각 `--output-dir`을 전달해 `main()`을 실행했다. SDL dummy/software에서 각 크기 360프레임이 저장됐고 두 실행 모두 종료 코드 0이다.
+
+두 폭에서 1.600초 오른쪽 단자의 비대칭 방사형 스파크, 2.883·2.900·2.917초 및 2.983초에 서로 다른 주선의 꺾임과 옆가지, 고정된 단자·바닥 접점, 3.200초의 착지를 관찰했다. 640×360 전체 GIF는 6초다. 사용자 요청에 따라 보이는 게임 창을 실행하지 않았다. 전체 회귀는 범위 밖이며 최종 미술 평가는 사용자 확인 대기다. [전체 GIF](../../docs/figures/power-inlet-opening/preview-v6.gif) · [효과 전후 비교](../../docs/figures/power-inlet-opening/before-after-entry-v6.gif) · [대표 시점](../../docs/figures/power-inlet-opening/contact-entry-v6.jpg)
+
 ## 오프닝 효과 가시성 보정
 
 초기 단자 스파크의 크기와 표시 시간, 전체 화면 플래시, 바닥 방전의 주선을 보정했다. 컷 순서, 카메라, 입력 및 5초 조작 인계는 이전 구현의 값을 사용한다.

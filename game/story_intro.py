@@ -1,5 +1,6 @@
 """기판 일부의 점등과 인렛 방전에서 플레이로 이어지는 연출."""
 
+import json
 from pathlib import Path
 
 from game_framework import (
@@ -7,6 +8,7 @@ from game_framework import (
 )
 
 from .title import MENU_FONT
+from .character import _load_clip
 
 
 COMPUTER_END = 1.3
@@ -30,7 +32,8 @@ class PowerOpening:
         self.skipped = False
         self.board_off = level.images.load(ART / 'board-power-off.png')._borrow()
         self.board_on = level.images.load(ART / 'board-power-on.png')._borrow()
-        self.sparks = [SpritePlayer(level.combat_clips['hit_spark']) for _ in range(2)]
+        spark_clip = _load_clip(level.images, json.loads((ART / 'inlet-spark.json').read_text()), ART)
+        self.sparks = [SpritePlayer(spark_clip) for _ in range(2)]
         self.canvas = Canvas(reference_size)
         self.input = ButtonInput(self.canvas)
         self.canvas.add(Button('Skip  [Esc]', self.skip, anchor=(1, 1), x=-122, y=-49,

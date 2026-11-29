@@ -24,14 +24,14 @@ assert(data.durationsMs.every(ms => ms === 20), '기존 등장 시점과 340ms �
 // 기존 원화의 접점 위치를 유지해 실장 단자의 배치를 바꾸지 않는다.
 const sourceX = 14;
 const white = hex('#e5f3fa'), pale = hex('#abcde8'), blue = hex('#638aaa');
-const arcs = [29, 51].map(seed => {
+const arcs = Array.from({length: 17}, (_, i) => 29 + i * 37).map(seed => {
   const r = new Rng(seed);
-  return Array.from({length:25},(_,j) => {
-    const t=j/24;
+  return Array.from({length:13},(_,j) => {
+    const t=j/12;
     if(j===0) return [sourceX,0];
-    if(j===24) return [landingX,landingY];
-    return [sourceX*(1-t)+landingX*t+Math.sin(Math.PI*t)*(5*Math.sin(t*Math.PI*3)+r.range(-4,4)),
-            landingY*t+r.range(-2,2)];
+    if(j===12) return [landingX,landingY];
+    return [sourceX*(1-t)+landingX*t+r.range(-19,19),
+            landingY*t+r.range(-8,8)];
   });
 });
 const sheetWidth = width * columns, sheetHeight = height * Math.ceil(count / columns);
@@ -48,7 +48,7 @@ for (let i = 0; i < count; i++) {
     trace(p, tip.paths[0].pts, i < 2 ? pale : white);
     if (i >= 2) trace(p, arcs[0], pale, 1, 0, Math.round(arcs[0].length * (i === 2 ? .25 : .65)));
   } else if (after <= 2 || after === 4 || after === 5) {
-    const points = arcs[after <= 2 ? 0 : 1];
+    const points = arcs[i];
     // 축소 화면에서도 밝은 몸통이 읽히도록 중심 세 픽셀과 좁은 테두리를 그린다.
     for (const offset of [-2, 2]) {
       trace(p, points.map(([x, y]) => [x + offset, y]), pale, .85);
@@ -56,14 +56,15 @@ for (let i = 0; i < count; i++) {
     for (const offset of [-1, 0, 1]) {
       trace(p, points.map(([x, y]) => [x + offset, y]), white);
     }
-    if (after === 0) {
-      for (const [at,side] of [[8,-1],[16,1]]) {
-        const [x,y]=points[at];
-        trace(p,zigzag(new Rng(200+at),x,y,x+side*9,y+13,.12,0).paths[0].pts,pale);
-      }
+    for (const [at,side] of [[3,-1],[8,1]]) {
+      const [x,y]=points[at];
+      const branch = zigzag(new Rng(200+at+i*19),x,y,x+side*22,y+17,.3,0).paths[0].pts;
+      trace(p,branch,pale);
+      trace(p,branch.map(([bx,by])=>[bx+1,by]),pale,.65);
     }
-    for (const offset of [-1, 0, 1]) {
-      p.line(landingX-8,landingY+offset,landingX+9,landingY+offset,white);
+    for (const side of [-1, 1]) {
+      trace(p,[[landingX,landingY],[landingX+side*5,landingY-7],
+               [landingX+side*12,landingY-3],[landingX+side*17,landingY-6]],pale);
     }
     connectedFrames++;
   }
@@ -101,3 +102,45 @@ for (let i = 0; i < count; i++) {
 assert.equal(connectedFrames,5,'전 구간 방전은 60ms와 40ms 두 펄스로 재생한다.');
 writeFileSync(new URL(data.file,out),encodePNG(sheetWidth,sheetHeight,sheet));
 console.log(`Baked ${count} frames; full connection ${connectedFrames*20}ms; metadata unchanged.`);
+
+// 단자 전용 접촉 스파크. 방사형 방전이 끊어진 뒤 짧은 잔류만 바깥으로 튄다.
+const sparkSize = 96, sparkCount = 9;
+const sparkSheet = new Uint8Array(sparkSize * sparkSize * sparkCount * 4);
+for (let i = 0; i < sparkCount; i++) {
+  const frame = createFrame(sparkSize, sparkSize);
+  const p = painterFor(frame).place(48, 48);
+  if (i < sparkCount - 1) {
+    const r = new Rng(450 + (i >> 1));
+    for (let ray = 0; ray < 7; ray++) {
+      const angle = ray * Math.PI * 2 / 7 + r.range(-.45,.45);
+      const length = r.range(18,32) + i;
+      const start = i < 4 ? 2 : 12 + (i-4)*4;
+      const end = Math.max(start+3,length);
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      const points = [[dx*start,dy*start],
+        [dx*(start+end)/2-dy*4,dy*(start+end)/2+dx*4],
+        [dx*end,dy*end]];
+      trace(p,points,i < 4 ? white : pale, i < 5 ? 1 : .7);
+      if (i < 4) trace(p,points.map(([x,y])=>[x+1,y]),pale,.8);
+    }
+    if (i < 3) {
+      p.line(-3,0,3,0,white);
+      p.line(0,-3,0,3,white);
+    }
+  }
+  const rgba = new Uint8ClampedArray(sparkSize*sparkSize*4);
+  composite(frame,rgba,null);
+  if (i === sparkCount-1) assert(!rgba.some(Boolean),'단자 스파크 마지막은 비어 있어야 한다.');
+  for (let y=0;y<sparkSize;y++) {
+    for (let x=0;x<sparkSize;x++) {
+      if (x===0 || y===0 || x===sparkSize-1 || y===sparkSize-1)
+        assert.equal(rgba[(y*sparkSize+x)*4+3],0,'단자 스파크 경계 잘림');
+    }
+    sparkSheet.set(rgba.subarray(y*sparkSize*4,(y+1)*sparkSize*4),
+      (y*sparkSize*sparkCount+i*sparkSize)*4);
+  }
+}
+writeFileSync(new URL('inlet-spark.png',out),encodePNG(sparkSize*sparkCount,sparkSize,sparkSheet));
+writeFileSync(new URL('inlet-spark.json',out),JSON.stringify({file:'inlet-spark.png',
+  frameSize:[96,96],columns:9,count:9,pivot:[48,48],durationsMs:Array(9).fill(22),loop:false},null,2)+'\n');
+console.log('Baked dedicated 9-frame inlet spark; empty ending and bounds checked.');

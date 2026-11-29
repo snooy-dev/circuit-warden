@@ -4,7 +4,7 @@
 
 ## 현재 단계
 
-- **오프닝 효과 가시성 보정:** 초기 단자 스파크를 더 크게 오래 표시하고 바닥 방전의 주선을 굵게 조정했다. 전체 화면 플래시를 낮춰 두 번의 방전과 단자·바닥 접점이 읽히게 했다. 승인된 네 컷과 기존 조작 인계를 유지한다. 두 크기의 캡처와 관련 검사 2개를 확인했으며 최종 미술 평가는 사용자 확인 대기다. [전후 비교](figures/power-inlet-opening/before-after-entry-v5.gif) · [전체 GIF](figures/power-inlet-opening/preview-v5.gif) · [검증](../specs/036-power-inlet-opening/verification.md)
+- **오프닝 전기 효과 보정:** 사용자가 적당하다고 본 방전 굵기를 유지했다. 초기 스파크는 짧은 가지가 여러 방향으로 퍼지며, 바닥까지 이어지는 방전은 양끝 접점 사이에서 꺾임과 가지가 바뀐다. 두 번의 펄스와 기존 조작 인계를 유지한다. 두 크기의 캡처와 관련 검사 2개를 확인했으며 최종 미술 평가는 사용자 확인 대기다. [전후 비교](figures/power-inlet-opening/before-after-entry-v6.gif) · [전체 GIF](figures/power-inlet-opening/preview-v6.gif) · [검증](../specs/036-power-inlet-opening/verification.md)
 
 - **다른 구역의 근경 레이어 접지 보정:** 사용자가 설명한 문제는 원경·중경 위에 근경 물체가 떠 보이는 배치다. 주 변환부·출력부·냉각부 36실을 확인해 높은 플레이 턱을 따라 올라가던 근경 부품을 낮추고, 기존 판재를 같은 근경 깊이의 연속 설치면으로 배치했다. 일반 화면 101시점과 좁은 화면 대표 36시점을 직접 관찰했으며 네 구역 시차·배우 초점 검사를 통과했다. [전후 비교](figures/level-environments/depth-grounding-v7.jpg) · [36실 비교](../art/levels/mount-audit-v7/comparison.html)
 
