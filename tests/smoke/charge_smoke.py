@@ -14,7 +14,7 @@ from engine import Engine
 from game.effects import SpriteEffect
 from game.scene import CharacterScene, DEFAULT_SIZE
 from game.teleport_link import TeleportLink
-from tests.smoke.character_smoke import CharacterSmoke, push_key
+from tests.smoke.character_smoke import push_quit, push_restart, CharacterSmoke, push_key
 
 
 def window_point(scene, position):
@@ -92,7 +92,7 @@ class ChargeSmoke(CharacterScene):
         assert actor.jump_phase == 'rise' and not actor.grounded
         self.capture('combat-jump')
 
-        self.tap(pico.SDLK_r)
+        push_restart()
         yield .04
         actor, enemy = self.character, self.level.enemy
         entry, escape = self.level.charges[2:4]
@@ -113,7 +113,7 @@ class ChargeSmoke(CharacterScene):
         assert actor.active_attack is None and enemy.hp == enemy.MAX_HP - 1
         self.capture('combat-air-escape')
 
-        self.tap(pico.SDLK_r)
+        push_restart()
         yield .04
         prior = entry, escape
         entry, escape = self.level.charges[2:4]
@@ -126,7 +126,7 @@ class ChargeSmoke(CharacterScene):
         assert self.character.x == escape.position[0] and entry.spent and escape.spent
         self.capture('charge-buffered-chain')
 
-        self.tap(pico.SDLK_r)
+        push_restart()
         yield .04
         actor, enemy = self.character, self.level.enemy
         entry = self.level.charges[2]
@@ -143,7 +143,7 @@ class ChargeSmoke(CharacterScene):
 
         for key, name in ((pico.SDLK_F6, 'resized'), (pico.SDLK_F11, 'fullscreen')):
             self.tap(key)
-            self.tap(pico.SDLK_r)
+            push_restart()
             yield .08
             entry = self.level.charges[2]
             count = self.teleports
@@ -156,7 +156,7 @@ class ChargeSmoke(CharacterScene):
         assert not any(isinstance(o, TeleportLink) for o in self.level.objects)
         self.capture('charge-settled')
 
-        self.tap(pico.SDLK_r)
+        push_restart()
         yield .04
         target = (-90, -30)
         for _ in range(20):
@@ -167,7 +167,7 @@ class ChargeSmoke(CharacterScene):
             yield .025
         else:
             raise AssertionError('SDL 커서가 생성 위치에 도달하지 않았습니다.')
-        self.tap(pico.SDLK_e)
+        self.tap(pico.SDLK_r)
         yield .025
         skill = self.level.skill_charge
         assert skill is not None and skill.active, (
@@ -193,7 +193,7 @@ class ChargeSmoke(CharacterScene):
         self.capture('charge-environment-regenerated')
 
         self.passed = True
-        push_key(pico.SDLK_ESCAPE)
+        push_quit()
         yield .1
 
     def update(self, dt):

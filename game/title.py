@@ -34,6 +34,37 @@ class MenuItem(Button):
         super().draw(origin, transform, opacity)
 
 
+class DisplaySettings:
+    def __init__(self, canvas, engine, sizes, back, **layout):
+        self.engine = engine
+        self.sizes = sizes
+        self.panel = canvas.add(UIElement(visible=False, **layout))
+        canvas.add(Label('Settings', size=66, font_path=DISPLAY_FONT,
+                         color=TITLE_COLOR), self.panel)
+        self.mode = canvas.add(MenuItem(
+            'Display Mode', self._toggle_mode, width=440, y=138), self.panel)
+        size = canvas.add(MenuItem(
+            'Window Size', self._cycle_size, width=440, y=200), self.panel)
+        self.mode_value = canvas.add(Label('', x=250, y=7, size=32,
+                                               font_path=MENU_FONT), self.mode)
+        self.size_value = canvas.add(Label('', x=250, y=7, size=32,
+                                               font_path=MENU_FONT), size)
+        canvas.add(MenuItem('Back', back, y=298), self.panel)
+
+    def update(self):
+        self.mode_value.text = 'Fullscreen' if self.engine.fullscreen else 'Windowed'
+        width, height = self.engine.windowed_size
+        self.size_value.text = f'{width} × {height}'
+
+    def _toggle_mode(self):
+        self.engine.set_display(fullscreen=not self.engine.fullscreen)
+
+    def _cycle_size(self):
+        current = self.engine.windowed_size
+        index = self.sizes.index(current) if current in self.sizes else -1
+        self.engine.set_display(fullscreen=False, window_size=self.sizes[(index + 1) % len(self.sizes)])
+
+
 class TitleScene(Scene):
     def __init__(self, new_game, *, sizes, art_path):
         self.new_game = new_game
@@ -47,8 +78,6 @@ class TitleScene(Scene):
         self._starting = False
 
         self.menu = self.canvas.add(UIElement(anchor=(.5, .5), x=-512, y=-222))
-        self.settings = self.canvas.add(UIElement(
-            anchor=(.5, .5), x=-512, y=-222, visible=False))
         self.canvas.add(Label('CIRCUIT WARDEN', size=102, font_path=DISPLAY_FONT,
                               color=TITLE_COLOR), self.menu)
         self.start = self.canvas.add(MenuItem('New Game', self._start_game, y=204), self.menu)
@@ -56,17 +85,6 @@ class TitleScene(Scene):
             'Settings', lambda: self._show_settings(True), y=266), self.menu)
         self.canvas.add(MenuItem('Quit', lambda: self.engine.stop(), y=328), self.menu)
 
-        self.canvas.add(Label('Settings', size=66, font_path=DISPLAY_FONT,
-                              color=TITLE_COLOR), self.settings)
-        self.mode = self.canvas.add(MenuItem(
-            'Display Mode', self._toggle_mode, width=440, y=138), self.settings)
-        size = self.canvas.add(MenuItem(
-            'Window Size', self._cycle_size, width=440, y=200), self.settings)
-        self.mode_value = self.canvas.add(Label('', x=250, y=7, size=32,
-                                                font_path=MENU_FONT), self.mode)
-        self.size_value = self.canvas.add(Label('', x=250, y=7, size=32,
-                                                font_path=MENU_FONT), size)
-        self.canvas.add(MenuItem('Back', lambda: self._show_settings(False), y=298), self.settings)
         self.input.focus(self.start)
 
     @property
@@ -76,7 +94,9 @@ class TitleScene(Scene):
 
     def enter(self, engine):
         self.engine = engine
-        self._windowed_size = engine.window_size if not engine.fullscreen else self.sizes[0]
+        self.settings = DisplaySettings(self.canvas, engine, self.sizes,
+                                        lambda: self._show_settings(False),
+                                        anchor=(.5, .5), x=-512, y=-222)
         pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden')
         image = self.images.load(self.art_name)
         self.backdrop = SpriteFrame(image, (0, 0, image.width, image.height))
@@ -91,19 +111,14 @@ class TitleScene(Scene):
     def handle_escape(self):
         if self._starting:
             return True
-        if self.settings.visible:
+        if self.settings.panel.visible:
             self._show_settings(False)
             return True
         return False
 
     def update(self, dt):
-        if not self.engine.fullscreen and self.engine.output_valid:
-            self._windowed_size = self.engine.window_size
-        if self.settings.visible:
-            mode = 'Fullscreen' if self.engine.fullscreen else 'Windowed'
-            self.mode_value.text = mode
-            width, height = self._windowed_size
-            self.size_value.text = f'{width} × {height}'
+        if self.settings.panel.visible:
+            self.settings.update()
         self.canvas.update(dt)
 
     def draw(self):
@@ -121,6 +136,7 @@ class TitleScene(Scene):
 
     def exit(self):
         self.input.reset()
+        self.settings = None
         try:
             self.canvas.close()
         finally:
@@ -132,15 +148,7 @@ class TitleScene(Scene):
         self.engine.change_scene(self.new_game())
 
     def _show_settings(self, visible):
-        self.settings.visible = visible
+        self.settings.panel.visible = visible
         self.menu.visible = not visible
         self.input.reset()
-        self.input.focus(self.mode if visible else self.open_settings)
-
-    def _toggle_mode(self):
-        self.engine.set_display(fullscreen=not self.engine.fullscreen)
-
-    def _cycle_size(self):
-        index = self.sizes.index(self._windowed_size) if self._windowed_size in self.sizes else -1
-        size = self.sizes[(index + 1) % len(self.sizes)]
-        self.engine.set_display(fullscreen=False, window_size=size)
+        self.input.focus(self.settings.mode if visible else self.open_settings)

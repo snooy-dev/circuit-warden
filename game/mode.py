@@ -13,7 +13,6 @@ MIN_TELEPORT_DISTANCE = 1e-6
 
 class GameplayMode(GameMode):
     def on_start(self):
-        self.reset_held = False
         self.cast_held = False
 
     def __init__(self):
@@ -75,30 +74,28 @@ class GameplayMode(GameMode):
         self.level.combat_clips.clear()
         self.pending_charge = self.teleport_link = None
 
+    def clear_input(self):
+        self.cast_held = False
+        self.pending_charge = None
+        self.level.player.clear_input()
+
     def on_event(self, event):
         if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w and self.level.power_supply:
             if not getattr(event, 'repeat', False) and self.teleport_link is None:
                 self.level.layout.interact(self.level.player)
             return
-        if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_r:
-            if not self.reset_held:
-                self.level.reset_combat()
-                self.reset_held = True
-            return
         if event.type == pico.SDL_KEYUP:
             if event.key == pico.SDLK_r:
-                self.reset_held = False
-            elif event.key == pico.SDLK_e:
                 self.cast_held = False
         if event.type == pico.SDL_WINDOWEVENT and event.event in (
                 pico.SDL_WINDOWEVENT_FOCUS_LOST, pico.SDL_WINDOWEVENT_MINIMIZED):
-            self.reset_held = self.cast_held = False
-            self.pending_charge = None
+            self.clear_input()
+            return
         player = self.level.player
         if player.level is self.level and player.hp > 0:
             if player.view_bounds is None:
                 self.pending_charge = None
-            if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_e:
+            if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_r:
                 if not self.cast_held and self.cursor_to_world is not None:
                     self.cast_held = True
                     self.level.cast_charge(self.cursor_to_world())

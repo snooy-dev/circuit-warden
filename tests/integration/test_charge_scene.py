@@ -37,16 +37,16 @@ class ChargeSceneTests(unittest.TestCase):
         x, y = actor.center
         aim = (x + 420, y)
         level.mode.cursor_to_world = lambda: aim
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r)
         self.assertIsNone(level.skill_charge)
-        self.key(pico.SDLK_e, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
         level.layout.buffer_cell = True
         aim = (x + 421, y)
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r)
         self.assertIsNone(level.skill_charge)
-        self.key(pico.SDLK_e, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
         aim = (x + 420, y)
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r)
         self.assertIsNotNone(level.skill_charge)
         self.assertTrue(level.skill_charge.active)
         self.click(aim)
@@ -72,7 +72,7 @@ class ChargeSceneTests(unittest.TestCase):
         aim = (-100, -25)
         level.mode.cursor_to_world = lambda: aim
 
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r)
         charge = level.skill_charge
         self.assertEqual((charge.position, charge.active), (aim, True))
         self.assertIs(charge.art, level.charges[0].art)
@@ -85,27 +85,27 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertNotIn(charge, level.charges)
         aim = (75, -10)
         scene.update(CAST_COOLDOWN - .001)
-        self.key(pico.SDLK_e, pico.SDL_KEYUP)
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
         self.assertIsNone(level.skill_charge)
         scene.update(.001)
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r)
         self.assertIsNone(level.skill_charge, '키 반복은 재사용 대기가 끝나도 새 입력이 아니다.')
-        self.key(pico.SDLK_e, pico.SDL_KEYUP)
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
         second = level.skill_charge
         self.assertEqual(second.position, aim)
 
         aim = (65, 75)
         scene.update(CAST_COOLDOWN)
-        self.key(pico.SDLK_e, pico.SDL_KEYUP)
-        self.key(pico.SDLK_e)
-        self.assertIs(level.skill_charge, second)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.key(pico.SDLK_r)
+        self.assertIs(level.skill_charge, second)
+        self.scene.restart_from_pause()
         self.assertIsNone(second.level)
         self.assertIsNone(level.skill_charge)
-        self.key(pico.SDLK_e, pico.SDL_KEYUP)
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
         self.assertEqual(level.skill_charge.position, aim)
 
     def test_skill_rejects_unusable_aim_without_charging_cooldown(self):
@@ -115,19 +115,19 @@ class ChargeSceneTests(unittest.TestCase):
                     level.charges[2].position, (level.enemy.x, actor.center[1])):
             with self.subTest(aim=aim):
                 level.mode.cursor_to_world = lambda: aim
-                self.key(pico.SDLK_e)
-                self.key(pico.SDLK_e, pico.SDL_KEYUP)
+                self.key(pico.SDLK_r)
+                self.key(pico.SDLK_r, pico.SDL_KEYUP)
                 self.assertIsNone(level.skill_charge)
 
         low, high = (-100, -20), (100, -20)
         level.mode.cursor_to_world = lambda: low
         self.app.output_valid = False
-        self.key(pico.SDLK_e)
-        self.key(pico.SDLK_e, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.assertIsNone(level.skill_charge)
         self.app.output_valid = True
         level.mode.cursor_to_world = lambda: high
-        self.key(pico.SDLK_e)
+        self.key(pico.SDLK_r)
         self.assertEqual(level.skill_charge.position, high)
 
     def test_skill_cursor_uses_current_window_to_output_mapping(self):
@@ -142,11 +142,11 @@ class ChargeSceneTests(unittest.TestCase):
 
         with (patch.object(pico, 'SDL_GetWindowFlags', return_value=0) as flags,
               patch.object(pico, 'SDL_GetMouseState', side_effect=mouse_state)):
-            self.key(pico.SDLK_e)
+            self.key(pico.SDLK_r)
             self.assertIsNone(scene.level.skill_charge)
-            self.key(pico.SDLK_e, pico.SDL_KEYUP)
+            self.key(pico.SDLK_r, pico.SDL_KEYUP)
             flags.return_value = pico.SDL_WINDOW_MOUSE_FOCUS
-            self.key(pico.SDLK_e)
+            self.key(pico.SDLK_r)
             for actual, expected in zip(scene.level.skill_charge.position, aim):
                 self.assertAlmostEqual(actual, expected, delta=1)
 
@@ -284,7 +284,7 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertEqual(actor.buffered_action, 'attack')
         self.assertEqual(actor.center, before)
 
-        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+        scene.restart_from_pause()
         self.assertIsNone(first.level)
         self.assertIsNone(second.level)
         fresh = scene.level.charges[2]
@@ -356,7 +356,7 @@ class ChargeSceneTests(unittest.TestCase):
         scene = self.open_scene()
         for viewport, ratio in (((20, 10, 1280, 720), 1), ((0, 0, 1920, 1080), 2),
                                 ((0, 0, 1024, 720), 1)):
-            scene.level.reset_combat()
+            scene.restart_from_pause()
             target = scene.level.charges[2]
             self.app.viewport = viewport
             scene.update(0)

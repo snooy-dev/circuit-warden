@@ -13,7 +13,7 @@ from game.character import BODY_HEIGHT, SPEED
 from game.region_scene import RegionScene
 from game.room_camera import clamp_camera
 from game.scene import CharacterScene
-from tests.smoke.character_smoke import push_key
+from tests.smoke.character_smoke import push_quit, push_key
 
 
 WALL_JUMPS = {
@@ -86,7 +86,7 @@ class CameraCapture:
                 next(self.steps)
             except StopIteration:
                 self.finished = True
-                push_key(pico.SDLK_ESCAPE)
+                push_quit()
 
     def capture(self):
         actor = self.character

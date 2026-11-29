@@ -63,3 +63,5 @@ SDL 이벤트 주입·픽셀 검사는 사람의 플레이 품질 평가와 다�
 기존 재사용 전하 배치의 같은 클릭 시나리오를 양쪽에서 별도 워밍업한 뒤 기본 5쌍 교대 측정한다. 비교에 쓰는 장면에서 전하 소비, 추가 적중·소모 효과와 적 행동을 끈다. 양쪽 순간이동12회와 변경 후 업로드0회를 확인한다. 측정은 update/draw/SDL 소프트웨어 present이며 이벤트 처리·SDL_RenderClear·실제 창/GPU/VSync·프레임 대기는 제외한다. p95는 실행별95백분위의 중앙값이고 최대/초과는전체900프레임 기준이다. 로딩은 장면 enter 시간, RGBA는 구운 이미지 크기의 합계이며 프로세스 최대 메모리가 아니다. 시각 차이가 허용되므로 전후 전체 출력 바이트 일치를 요구하지 않는다.
 
 제작 합성과 사전 생성 PNG 검사: `.\.local-tools\python\Scripts\python.exe -X utf8 -B scripts/bake-effects/check.py --output-dir $testOutput`. 기존 합성1,944샘플 기준·원본154프레임·구운2,376프레임을 확인하고648전환 샘플의 색 차이와 비교 이미지를 출력한다. 전류 생성기는 승인 원본을 직접 호출하고 첫 섬광 끝점·기존48px RGBA SHA를 자체 검사한다. 생성/검사 방법은 [도구 구성](../docs/tooling.md#효과-png-재생성)을 따른다.
+
+전하 발판 활성·R 생성·Esc 메뉴 변경은 `tests.smoke.charge_controls_smoke --output-dir <출력 폴더>`로 실제 SDL 입력을 확인한다. 메뉴의 정지·설정·사망 재시작은 `tests.integration.test_pause_menu`를 사용한다. 과거 게임 검사에서 R 재시작을 사용하던 경로는 메뉴 재시작으로 변경했으며, 게임 smoke의 종료는 SDL_QUIT를 사용한다.

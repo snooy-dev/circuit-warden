@@ -10,7 +10,7 @@ from engine import Engine
 from game.character import BODY_HEIGHT, GROUND_Y
 from game.effects import SpriteEffect
 from game.scene import CharacterScene, DEFAULT_SIZE
-from tests.smoke.character_smoke import CharacterSmoke, push_click, push_key
+from tests.smoke.character_smoke import push_quit, push_restart, CharacterSmoke, push_click, push_key
 
 
 class BasicEnemySmoke(CharacterScene):
@@ -82,12 +82,12 @@ class BasicEnemySmoke(CharacterScene):
         push_key(pico.SDLK_a, pico.SDL_KEYUP)
         push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
         push_key(pico.SDLK_LSHIFT, pico.SDL_KEYUP)
-        push_key(pico.SDLK_r)
+        push_restart()
         yield .05
         assert self.character is not actor and self.level.enemy is not enemy
         assert self.character.hp == 5 and self.level.enemy.hp == 3
         assert not self.character.pressed
-        push_key(pico.SDLK_r, pico.SDL_KEYUP)
+        push_key(pico.SDLK_RETURN, pico.SDL_KEYUP)
         self.capture('enemy-restarted')
 
         actor, enemy = self.character, self.level.enemy
@@ -137,9 +137,9 @@ class BasicEnemySmoke(CharacterScene):
         assert actor.invulnerability_remaining > 0
         self.capture('player-air-counter')
 
-        push_key(pico.SDLK_r)
+        push_restart()
         yield .05
-        push_key(pico.SDLK_r, pico.SDL_KEYUP)
+        push_key(pico.SDLK_RETURN, pico.SDL_KEYUP)
         actor, enemy = self.character, self.level.enemy
         enemy.state, enemy.state_remaining = 'recover', 10.0
         actor.x, actor.facing = enemy.x - 70, 1
@@ -160,9 +160,9 @@ class BasicEnemySmoke(CharacterScene):
             assert enemy.hp == hp, (enemy.hp, hp)
         assert enemy.level is None
         self.capture('enemy-defeated')
-        push_key(pico.SDLK_r)
+        push_restart()
         yield .05
-        push_key(pico.SDLK_r, pico.SDL_KEYUP)
+        push_key(pico.SDLK_RETURN, pico.SDL_KEYUP)
         actor, enemy = self.character, self.level.enemy
         assert enemy.hp == 3 and actor.hp == 5
         enemy.state, enemy.state_remaining = 'recover', 10.0
@@ -175,7 +175,7 @@ class BasicEnemySmoke(CharacterScene):
         yield .1
         self.capture('enemy-resized')
         self.passed = True
-        push_key(pico.SDLK_ESCAPE)
+        push_quit()
         yield .1
 
     def update(self, dt):

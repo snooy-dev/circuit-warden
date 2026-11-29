@@ -248,7 +248,7 @@ class CharacterSceneTests(unittest.TestCase):
                     self.assertGreaterEqual(scene.transform.bounds[0], WORLD_BOUNDS[0])
                     self.assertLessEqual(scene.transform.bounds[2], WORLD_BOUNDS[2])
 
-                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_r))
+                    scene.restart_from_pause()
                     self.assertIsNot(scene.character, actor)
                     self.assertEqual((scene.character.x, scene.character.y), (0, GROUND_Y))
                     self.assertEqual(scene.camera_center, (0, 0))

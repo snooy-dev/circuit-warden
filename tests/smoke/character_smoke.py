@@ -22,6 +22,18 @@ def push_key(symbol, kind=pico.SDL_KEYDOWN):
     assert pico.SDL_PushEvent(byref(event)) == 1
 
 
+def push_restart():
+    for key in (pico.SDLK_ESCAPE, pico.SDLK_DOWN, pico.SDLK_RETURN):
+        push_key(key)
+        push_key(key, pico.SDL_KEYUP)
+
+
+def push_quit():
+    event = pico.SDL_Event()
+    event.type = pico.SDL_QUIT
+    assert pico.SDL_PushEvent(byref(event)) == 1
+
+
 def push_focus_loss():
     event = pico.SDL_Event()
     event.type = pico.SDL_WINDOWEVENT
@@ -234,7 +246,7 @@ class CharacterSmoke(CharacterScene):
         assert {'rise', 'fall', 'land'} <= self.jump_captures
         assert len(self.attack_captures) == 8
         self.passed = True
-        push_key(pico.SDLK_ESCAPE)
+        push_quit()
         yield
 
     def update(self, dt):

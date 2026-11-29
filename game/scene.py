@@ -19,6 +19,7 @@ from .effects import DashEffect, SpriteEffect
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
+from .pause_menu import PauseMenu
 from .power_supply_map import PowerSupplyMap
 from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
 from .room_camera import CameraRig, CameraZone, clamp_camera
@@ -36,7 +37,7 @@ ALTERNATE_SIZE = (1024, 720)
 WORLD_PIXEL_HEIGHT = 360
 POWER_ENTRY_SHAKE_STEP = .025
 POWER_ENTRY_SHAKE = ((2, 3), (0, -2), (1, 1), (0, -1))
-POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.SDLK_e}
+POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.SDLK_r}
 CAST_COOLDOWN = .8
 ENVIRONMENT_RECHARGE = 2.5
 TOP_EXIT_MARGIN = 24
@@ -520,6 +521,7 @@ class CharacterScene(LevelScene):
         self._pixel_size = None
         self._story_intro = story_intro
         self.opening = None
+        self.pause_menu = None
         self.map_open = False
         self.service_run = run or ServiceRun()
         self.service_entry = entry
@@ -530,7 +532,7 @@ class CharacterScene(LevelScene):
         hint = None
         if self.opening is None:
             if self.character.hp == 0:
-                hint = 'WARDEN DOWN  /  R RESTART'
+                hint = 'WARDEN DOWN  /  ESC: PAUSE MENU'
             elif not self.level.power_supply:
                 if standby_mouth().nearby(self.character):
                     hint = 'FAN INTAKE  >'
@@ -550,8 +552,6 @@ class CharacterScene(LevelScene):
     def draw(self):
         if not self.engine.output_valid:
             return super().draw()
-        if self.power_hint is not None:
-            self._update_power_hint()
         width, height = self.engine.viewport[2:]
         grid_height = WORLD_PIXEL_HEIGHT
         grid_width = max(1, round(width * grid_height / height))
@@ -603,7 +603,14 @@ class CharacterScene(LevelScene):
         if self.opening is not None:
             canvas = self.opening.canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
-        elif self.power_hint is not None and self.power_hint.visible:
+        else:
+            self._draw_hud()
+        if self.pause_menu.visible:
+            self.pause_menu.draw(self.renderer)
+
+    def _draw_hud(self):
+        self._update_power_hint()
+        if self.power_hint.visible:
             canvas = self.power_canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
 
@@ -618,6 +625,9 @@ class CharacterScene(LevelScene):
             if self.power_canvas is not None:
                 self.power_canvas.close()
                 self.power_canvas = None
+            if self.pause_menu is not None:
+                self.pause_menu.close()
+                self.pause_menu = None
         finally:
             super().exit()
 
@@ -635,6 +645,8 @@ class CharacterScene(LevelScene):
 
     def enter(self, engine):
         super().enter(engine)
+        self.pause_menu = PauseMenu(engine, (DEFAULT_SIZE, ALTERNATE_SIZE),
+                                    self.restart_from_pause, self._main_menu_from_pause)
         if self.service_entry:
             self._restore_service_entry()
         self._follow_camera(0, self.character.x)
@@ -693,9 +705,15 @@ class CharacterScene(LevelScene):
             name += b' | W: interact | Tab: map'
         else:
             name += b' | Standby Power'
-        pico.SDL_SetWindowTitle(pico.window, name + b' | A/D | Space: jump | J: attack | Air S+J: downstrike | E: create charge | Shift: dash | LMB: charge / attack | RMB: nearest charge | R: restart | F6 / F11 | Esc')
+        pico.SDL_SetWindowTitle(pico.window, name + b' | A/D | Space: jump | J: attack | Air S+J: downstrike | R: create charge | Shift: dash | LMB: charge / attack | RMB: nearest charge | F6 / F11 | Esc: pause')
 
     def handle_event(self, event):
+        if self.pause_menu.visible:
+            if event.type in (pico.SDL_RENDER_DEVICE_RESET, pico.SDL_RENDER_TARGETS_RESET):
+                super().handle_event(event)
+            elif not self.leaving:
+                self.pause_menu.handle_event(event)
+            return
         if event.type == pico.SDL_KEYDOWN:
             if event.key == pico.SDLK_F6:
                 size = ALTERNATE_SIZE if self.engine.window_size == DEFAULT_SIZE else DEFAULT_SIZE
@@ -719,9 +737,8 @@ class CharacterScene(LevelScene):
             if event.type == pico.SDL_WINDOWEVENT and event.event in (pico.SDL_WINDOWEVENT_FOCUS_LOST,
                                                                        pico.SDL_WINDOWEVENT_MINIMIZED):
                 self.map_open = False
-        previous_player = self.character
-        previous_position = previous_player.center
-        previous_player.view_bounds = self.transform.bounds
+        previous_position = self.character.center
+        self.character.view_bounds = self.transform.bounds
         if self.level.power_entry_effect is not None and (
                 event.type == pico.SDL_KEYDOWN and event.key in POWER_ENTRY_KEYS
                 or event.type == pico.SDL_MOUSEBUTTONDOWN
@@ -732,25 +749,43 @@ class CharacterScene(LevelScene):
                 and self.character.center != previous_position):
             # 권선 접점은 먼 목적지로 즉시 이동한다. 통로 보행에는 이 초기화를 적용하지 않는다.
             self.active_room = None
-        if self.character is not previous_player:
-            self.service_entry = None
-            if self.level.power_supply:
-                self.service_run = ServiceRun()
-            elif self.service_run.induction:
-                self.character.induction_jump = True
-            self.arrival_guard = None
-            self.leaving = False
-            self.map_open = False
-            self.active_room = None
-            self._set_title()
         self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
 
     def handle_escape(self):
-        if self.opening is None:
-            return False
-        self._finish_opening()
+        if self.leaving:
+            return True
+        if self.pause_menu.visible:
+            self.pause_menu.handle_escape()
+        else:
+            self.map_open = False
+            self.level.mode.clear_input()
+            if self.opening is not None:
+                self.opening.input.reset()
+            self.pause_menu.show()
         return True
+
+    def restart_from_pause(self):
+        if self.opening is not None:
+            self._finish_opening()
+        self.level.reset_combat()
+        self.service_entry = None
+        if self.level.power_supply:
+            self.service_run = ServiceRun()
+        elif self.service_run.induction:
+            self.character.induction_jump = True
+        self.arrival_guard = None
+        self.leaving = False
+        self.map_open = False
+        self.active_room = None
+        self._set_title()
+        self._follow_camera(0, self.character.x)
+        self.character.view_bounds = self.transform.bounds
+        self.pause_menu.hide()
+
+    def _main_menu_from_pause(self):
+        self.leaving = True
+        self.engine.change_scene(_title_scene())
 
     def _finish_opening(self):
         opening, self.opening = self.opening, None
@@ -758,6 +793,8 @@ class CharacterScene(LevelScene):
         self.character.view_bounds = self.transform.bounds
 
     def update(self, dt):
+        if self.pause_menu.visible:
+            return
         if self.opening is not None:
             self._follow_camera(0, self.character.x)
             if self.engine.output_valid and self.opening.update(dt):
@@ -845,19 +882,22 @@ class CharacterScene(LevelScene):
             self._track_camera(dt, previous_x, 'standby', (CameraZone(self.level.world_bounds),), mouths, 0)
 
 
+def _title_scene():
+    return TitleScene(lambda: CharacterScene(power_supply=True, story_intro=True),
+                      sizes=(DEFAULT_SIZE, ALTERNATE_SIZE),
+                      art_path=ASSETS / 'levels/layered/power/far.png')
+
+
 def main():
     parser = argparse.ArgumentParser(description='Circuit Warden')
     entry = parser.add_mutually_exclusive_group()
     entry.add_argument('--training', action='store_true', help='PSU 대기전원부에서 시작')
     entry.add_argument('--area', choices=('storage', 'cooling'), help='지정한 탐색 구역에서 시작')
     args = parser.parse_args()
-    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / E 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / R 전투 재시작 / F6 창 크기 / F11 전체화면 / Escape 종료', flush=True)
+    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / R 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / F6 창 크기 / F11 전체화면 / Esc 일시정지 메뉴', flush=True)
     if args.area:
         from .region_scene import RegionScene
         Engine(*DEFAULT_SIZE).run(RegionScene(args.area))
         return
-    scene = CharacterScene() if args.training else TitleScene(
-        lambda: CharacterScene(power_supply=True, story_intro=True),
-        sizes=(DEFAULT_SIZE, ALTERNATE_SIZE),
-        art_path=ASSETS / 'levels/layered/power/far.png')
+    scene = CharacterScene() if args.training else _title_scene()
     Engine(*DEFAULT_SIZE).run(scene)
