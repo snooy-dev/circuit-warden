@@ -1,0 +1,118 @@
+{
+  "art_source": "host_image",
+  "route": "built-in image_gen edit, then fixed-scale palette/grid packaging",
+  "source_sha256": "6a59b5702042f69b742c21c3caafffc857094754099d6140b76fe8103adc9a48",
+  "output_sha256": "8926c887f3811c7cd093462715453d83f17c6c1aa69176085304b72dcf417ba0",
+  "eyeCenterRangeBeforePx": 8.714285714285722,
+  "eyeCenterRangeAfterPx": 2.2307692307692264,
+  "registration": "Whole-frame -2px y on frames1,2,4; other frames0. No per-frame scaling, no limb stretch in packaging.",
+  "frames": [
+    {
+      "frame": 1,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        62,
+        154,
+        136
+      ]
+    },
+    {
+      "frame": 2,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        62,
+        154,
+        136
+      ]
+    },
+    {
+      "frame": 3,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        64,
+        154,
+        136
+      ]
+    },
+    {
+      "frame": 4,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        64,
+        154,
+        136
+      ]
+    },
+    {
+      "frame": 5,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        66,
+        154,
+        136
+      ]
+    },
+    {
+      "frame": 6,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        64,
+        154,
+        136
+      ]
+    },
+    {
+      "frame": 7,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        64,
+        154,
+        136
+      ]
+    },
+    {
+      "frame": 8,
+      "components": 1,
+      "supportBottomY": 135,
+      "bbox": [
+        86,
+        64,
+        154,
+        136
+      ]
+    }
+  ],
+  "palettePreserved": true,
+  "pixelGrid": 2,
+  "durationsMs": [
+    62,
+    48,
+    60,
+    65,
+    62,
+    48,
+    60,
+    65
+  ],
+  "limitations": [
+    "4/8번 겹침에서 다리 정체는 단독 프레임으로 불명확",
+    "가려진 관절의 실제 길이는 측정 불가",
+    "자동 수치가 자연스러움의 합격을 의미하지 않음"
+  ],
+  "validation": "PASS: game scene SDL software renderer, 8 run frames x 2 directions; exact 470ms clip, unique outputs, clean resource release. No real-time window/input test.",
+  "status": "게임용 달리기 시트 교체. 미술 선호와 실제 조작 중 발 미끄러짐은 사용자 확인 전."
+}
