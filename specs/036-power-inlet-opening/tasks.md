@@ -40,7 +40,7 @@ T001~002 이후 T003과 T004를 각각 제작할 수 있다. 두 자산과 기�
 ## Phase 5: User Story 1 - 승인된 네 컷 재구현
 
 - [x] T013 `spec.md`, `plan.md`, `docs/game-design.md`, `docs/art-direction.md`, `docs/progress.md`에 사용자가 승인한 구도와 GIF 확인 방식을 기록한다. FR-001~003, SC-DOC
-- [x] T014 [P] [US1] `assets/levels/power-supply/`에 `board-power-off.png`, `board-power-on.png`, `power-inlet-v2.png`와 출처 기록을 준비한다. FR-001~002
+- [x] T014 [P] [US1] `assets/levels/power-supply/`에 `board-power-off.png`, `board-power-on.png`, `power-inlet-terminals.png`와 출처 기록을 준비한다. FR-001~002
 - [x] T015 [US1] `game/story_intro.py`에서 같은 기판 구도의 점등 전후를 합성하고 이전 전체 PC·팬 오버뷰의 전용 출력을 제거한다. FR-001
 - [x] T016 [US1] `game/story_intro.py`, `game/power_supply_map.py`에서 기존 `power_entry`를 인렛 단자에 맞춘다. 인렛 근접 스파크에서 아래 바닥으로 시야를 넓혀 방전, 착지, 같은 구도의 대기·조작을 연결한다. FR-002~003
 

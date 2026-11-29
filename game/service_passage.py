@@ -137,7 +137,7 @@ class PassageArt(GameObject):
     def __init__(self, mouths, images, *, material, seams=()):
         super().__init__()
         self.mouths = mouths
-        self.texture = images.load('levels/art-v4/passage-mouth.png')._borrow()
+        self.texture = images.load('levels/environment/structure/passage-mouth.png')._borrow()
         self.stock = images.load('levels/layered/power/case-stock.png')._borrow()
         self.material = material
         self.seams = seams

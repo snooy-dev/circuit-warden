@@ -120,7 +120,7 @@ class PowerSupplyMap(GameObject):
         self.rotor_angle = 0.0
         self.items = list(self.scenery.items)
         self.items.append(RenderItem(self._draw_intake_fan, -8))
-        self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet-v2.png')._borrow()
+        self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet-terminals.png')._borrow()
         self.items.append(RenderItem(self._draw_power_inlet, -3))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:

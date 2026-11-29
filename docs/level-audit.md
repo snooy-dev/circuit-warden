@@ -14,7 +14,7 @@
 
 ## 칩과 변압기 원화의 실장 형태 정정
 
-2026-11-29. 아래 설치 높이 보정 후에도 세워진 칩 윗면과 허공으로 뻗은 핀의 문제를 놓쳤다. 이미지 관찰을 했다는 사실이 올바른 미술 판정을 뜻하지 않았으며, 해당 부품의 접지 판정은 정정한다. 광결합기와 변압기 원화를 내장 이미지 생성으로 다시 제작해 기판·받침과 몸체의 연결을 명시했다. [실제 교체 전후](figures/level-environments/chip-mounted-v6.jpg) · [원화·제작 지시·해시](../assets/levels/art-v6/provenance.json)
+2026-11-29. 아래 설치 높이 보정 후에도 세워진 칩 윗면과 허공으로 뻗은 핀의 문제를 놓쳤다. 이미지 관찰을 했다는 사실이 올바른 미술 판정을 뜻하지 않았으며, 해당 부품의 접지 판정은 정정한다. 광결합기와 변압기 원화를 내장 이미지 생성으로 다시 제작해 기판·받침과 몸체의 연결을 명시했다. [실제 교체 전후](figures/level-environments/chip-mounted-v6.jpg) · [원화·제작 지시·해시](../assets/levels/environment/provenance/mounted-components.json)
 
 실제 SDL `scripts/survey-levels.py art/levels/chip-mounted-v6/installed --native --areas training power`와 `installed-narrow --native --areas training --size 1024 720`로 촬영했다. 직접 관찰한 범위는 대기전원부 두 크기의 전체 28시점과 주 변환부 대표 20시점이다. 원화와 경로만 교체했으며 충돌·시차·게임 규칙 검사 및 전체 회귀는 재실행하지 않았다. 아래 전수 감사·설치 높이 보정의 이미지는 이 교체 이전 기록이다.
 
@@ -42,7 +42,7 @@
 | 거리 대비와 전경 가림 | 중경·근경·후판의 공기색 강도를 정리. 기존 여섯 패스와 0.42/0.64/0.88/0.96/1/1.12 시차 유지. 수직 점프 및 높은 출구와 겹친 모서리 배선 제거. |
 | 대기전원 원경과 S08의 약한 구역 식별 | 대기전원 원경을 작은 부품 열로 재제작. S08은 분배 기판 대신 소켓·고정부로 연결된 출력 하니스를 드러냄. 네 구역은 전력 변환 / 여과·분배 / 공기 유도·방열·배기 / 기동·보조 전원의 부품 구성으로 구분. |
 
-새 원화 9종은 내장 이미지 생성으로 제작하고 [패킹 스크립트](../scripts/pack-level-audit.py)로 비례 축소했다. [원화 경로·해시·제작 지시 요약](../assets/levels/art-v4/provenance.json)과 [지속 적용할 크기·실장 기준](art-direction.md#환경의-크기와-실장-기준)을 함께 유지한다.
+새 원화 9종은 내장 이미지 생성으로 제작하고 [패킹 스크립트](../scripts/pack-level-audit.py)로 비례 축소했다. [원화 경로·해시·제작 지시 요약](../assets/levels/environment/provenance/assemblies.json)과 [지속 적용할 크기·실장 기준](art-direction.md#환경의-크기와-실장-기준)을 함께 유지한다.
 
 ![주 변환부 1](figures/level-audit/v4-power-0.jpg)
 ![주 변환부 2](figures/level-audit/v4-power-1.jpg)
@@ -73,7 +73,7 @@
 
 ![승인 시안과 수정된 실제 SDL 화면](figures/level-environments/art-v3-compare-S02.jpg)
 
-[수정 전·시안·실제 화면·카메라 이동](../art/levels/art-direction-v3/review.html) · [생성 프롬프트](../assets/levels/art-v3/generation.json) · [출처·해시](../assets/levels/art-v3/provenance.json)
+[수정 전·시안·실제 화면·카메라 이동](../art/levels/art-direction-v3/review.html) · [생성 프롬프트](../assets/levels/environment/provenance/surfaces-generation.json) · [출처·해시](../assets/levels/environment/provenance/surfaces.json)
 
 실제 SDL 39실·115시점을 촬영하고 대표 화면과 수정 구역을 눈으로 대조했다. `tests.smoke.layered_environment_smoke --output-dir tmp/art-v3-air-focus`에서 여섯 층 시차와 배우 초점 보존을 확인했다. 거리 합성 전후 SDL 배율·viewport 복원도 확인했다. `scripts/check-level-art.py tmp/art-v3-air-geometry` 및 `tmp/art-v3-air-geometry-narrow --size 1024 720` 검사에서 지형 비침·지정 배우 표본의 전경 가림 0을 확인했으며, `tests.integration.test_region_scene -q` 13개가 통과했다. 이 검사는 시각적 완성도 판정을 대신하지 않는다. 실제 레벨의 충돌면·캐릭터 크기·출입구를 유지하므로 시안과 모든 실루엣이 일치하는 것은 아니다.
 
@@ -83,7 +83,7 @@
 
 ![주 변환부·출력부·방열부·대기전원부의 실제 SDL 화면](figures/level-environments/art-v2-rooms.jpg)
 
-- **에셋과 형태:** 새 런타임 PNG 33개는 부품 23개, 지지판·실장대·핀·먼지·코너 배선 5개, 구역 원경 4개, 두 상태 출구 센서 시트 1개다. 콘덴서의 상면 타원과 원통, 코일 구멍과 권선, 평행 방열핀, 소켓 구멍, 배선 연결·끝을 원화와 실제 게임 배율에서 확인했다. 기존 지형 단면과 인터랙션 장치의 원화도 확인했다. 잘린 끝이 공중에 보이던 배선은 코너용으로 재생성했고, 센서의 녹색 기판은 흑연색으로 재제작했다. [생성 프롬프트](../assets/levels/art-v2/generation.json) · [출처·크기·해시](../assets/levels/art-v2/provenance.json)
+- **에셋과 형태:** 새 런타임 PNG 33개는 부품 23개, 지지판·실장대·핀·먼지·코너 배선 5개, 구역 원경 4개, 두 상태 출구 센서 시트 1개다. 콘덴서의 상면 타원과 원통, 코일 구멍과 권선, 평행 방열핀, 소켓 구멍, 배선 연결·끝을 원화와 실제 게임 배율에서 확인했다. 기존 지형 단면과 인터랙션 장치의 원화도 확인했다. 잘린 끝이 공중에 보이던 배선은 코너용으로 재생성했고, 센서의 녹색 기판은 흑연색으로 재제작했다. [생성 프롬프트](../assets/levels/environment/provenance/components-generation.json) · [출처·크기·해시](../assets/levels/environment/provenance/components.json)
 - **깊이와 연결:** 큰 부품 하나 대신 작은 실장군·원경 반복·가까운 인접 부품을 배치했다. 지형 뒤 지지판에는 0.96 시차를 주고, 먼 합성에서만 흐림을 적용한다. 케이블은 1.12 시차지만 케이스 몸체가 그 끝을 가린다. 높은 이동 경로가 모서리에 닿는 열 개 방·구간에서는 해당 쪽 전경을 비웠다. 연속 정비대는 전체 구간의 원경 부품과 양 끝 케이블을 같은 좌표계로 그린다.
 - **먼지:** 부품 원화의 상면·체결 틈에 얇은 막과 일부 뭉침을 넣었다. 이 위에 구형 먼지 윤곽 마스크를 중복하지 않는다. 지형은 노출된 상면의 일부에 5~12월드 단위 높이의 끊긴 퇴적을 붙인다. 전체 외곽을 밝은 띠로 덮지 않는다.
 - **참조:** [실제 교차로 1920×1080 캡처](https://cdn.4news.it/wp-content/uploads/2019/08/Hollow-Knight_20190809210840.jpg)의 어두운 이동면·밝은 빈 공간·반복과 가림을 비교했다. [실제 PC 내부 사진](https://www.pugetsystems.com/support/guides/preventative-maintenance-dust-buildup/)은 수평면의 얇은 퇴적과 배선 틈의 뭉침을, [공식 일러스트 과정](https://tips.clip-studio.com/en-us/articles/1640)은 희미한 먼지층과 부분 흐림을 참고했다. 참고 게임의 에셋을 복사하지 않았다.

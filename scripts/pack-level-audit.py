@@ -8,7 +8,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'art/levels/full-audit-v4/source'
-DEST = ROOT / 'assets/levels/art-v4'
+DEST = ROOT / 'assets/levels/environment'
 PROMPT_SUMMARIES = {
     'rear-panel': '무광 청회색 흑연 판금, 기울어진 상단, 소수의 세로 홈과 볼트, 얇은 먼지. 낮은 대비와 완전한 외곽.',
     'equipment-plinth': 'PSU 부품을 받치는 연속된 판금 몸체와 상단 레일. 매달린 짧은 다리 없이 접지 가능한 구조.',
@@ -23,7 +23,8 @@ PROMPT_SUMMARIES = {
 
 
 def main():
-    DEST.mkdir(parents=True, exist_ok=True)
+    for folder in ('components', 'structure', 'backgrounds', 'provenance'):
+        (DEST / folder).mkdir(parents=True, exist_ok=True)
     records = []
     for name, width in (('rear-panel', 700), ('equipment-plinth', 640),
                         ('intake-frame', 380), ('intake-rotor', 380),
@@ -46,7 +47,10 @@ def main():
         image = image.resize((width, round(image.height*width/image.width)), Image.Resampling.LANCZOS)
         # 논리 픽셀의 외곽만 이진화한다. 원화의 색이나 내부 무늬는 다시 그리지 않는다.
         image.putalpha(image.getchannel('A').point(lambda a: 255 if a >= 128 else 0))
-        path = DEST / (name + '.png')
+        folder = ('backgrounds' if name.startswith('far-') else 'structure'
+                  if name in ('rear-panel', 'equipment-plinth', 'shutter', 'passage-mouth')
+                  else 'components')
+        path = DEST / folder / (name + '.png')
         image.save(path, optimize=True)
         records.append({'id': name, 'art_source': 'host_image', 'route': 'image_gen',
                         'prompt_summary': PROMPT_SUMMARIES[name],
@@ -54,7 +58,7 @@ def main():
                         'source_sha256': sha256(source.read_bytes()).hexdigest(),
                         'source_box': box, 'size': image.size,
                         'sha256': sha256(path.read_bytes()).hexdigest()})
-    (DEST/'provenance.json').write_text(json.dumps({
+    (DEST/'provenance/assemblies.json').write_text(json.dumps({
         'prompt_note': 'prompt_summary는 제작 지시의 한국어 요약이며 원문 전사가 아니다. 공통 기준은 승인 시안의 무광 청회색 PSU 미술이다.',
         'packing': '원화의 알파 경계로 잘라 비례 축소. 회전자는 모터 중심 정렬. 런타임 외곽 알파 이진화.',
         'assets': records}, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

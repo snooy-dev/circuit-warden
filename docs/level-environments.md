@@ -8,7 +8,7 @@
 
 ![왼쪽 위부터 주 변환부, 출력부, 방열부, 대기전원부](figures/level-environments/art-v7-rooms.jpg)
 
-대기전원부는 앞서 교체한 기판 실장형 광결합기와 받침 일체형 변압기를 유지한다. [원화 두 종과 제작 지시](../assets/levels/art-v6/provenance.json) · [칩 교체 전후](figures/level-environments/chip-mounted-v6.jpg)
+대기전원부는 앞서 교체한 기판 실장형 광결합기와 받침 일체형 변압기를 유지한다. [원화 두 종과 제작 지시](../assets/levels/environment/provenance/mounted-components.json) · [칩 교체 전후](figures/level-environments/chip-mounted-v6.jpg)
 
 | 구역 | 원경과 중경 | 실제 이동면과 전경 |
 |---|---|---|
@@ -73,4 +73,4 @@
 
 주 변환부와 냉각 C06의 장식 부품은 근경으로 물리고, 워든이 딛는 판재·지지대는 충돌면과 같은 깊이에 놓는다. C03의 플레이 면은 한 덩어리로 이어진 압출 방열판과 왼쪽 측벽에서 나온 유도판이다. 두 부품의 윗면을 실제 착지 높이에 맞추고, 뒤에 보이는 핀 열과 배기판은 중경에 둔다.
 
-현재 C03의 압출핀은 `art-v2/fin`의 직선 몸체만 실제 높이에 맞춰 늘리고 머리·체결부의 비율을 보존한다. 같은 무광 덮개 `walk-shroud`로 윗면을 닫는다. 이전의 광택이 강한 `gorge-extrusion`·`gorge-guide`는 런타임에서 사용하지 않는다. 위에 있는 과거 통과·재질 비교 이미지는 각 보정 당시의 기록이며, 현재 모습은 첫 화면과 전체 감사의 방별 화면을 따른다.
+현재 C03의 압출핀은 `environment/components/fin`의 직선 몸체만 실제 높이에 맞춰 늘리고 머리·체결부의 비율을 보존한다. 같은 무광 덮개 `walk-shroud`로 윗면을 닫는다. 이전의 광택이 강한 `gorge-extrusion`·`gorge-guide`는 런타임에서 사용하지 않는다. 위에 있는 과거 통과·재질 비교 이미지는 각 보정 당시의 기록이며, 현재 모습은 첫 화면과 전체 감사의 방별 화면을 따른다.

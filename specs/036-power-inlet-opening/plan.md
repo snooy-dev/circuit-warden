@@ -37,7 +37,7 @@
 | `game/story_intro.py` | 점등·PSU 단자·워든 등장 큐, 카메라와 Skip |
 | `game/scene.py`, `main.py` | 오프닝 생성·그리기, 조작 인계, R·훈련장의 기존 진입 경로 재사용 |
 | `game/power_supply_map.py` | 기존 `power_entry` 좌표와 첫 방의 부품 그리기 |
-| `assets/levels/power-supply/` | `board-power-off.png`, `board-power-on.png`, `power-inlet-v2.png`, 이미지 출처·생성 근거 `opening-v2-art.json` |
+| `assets/levels/power-supply/` | `board-power-off.png`, `board-power-on.png`, `power-inlet-terminals.png`, 이미지 출처·생성 근거 `board-opening-art.json` |
 | `tests/integration/test_power_supply_flow.py` | 건너뛰기 직후 입력, 자연 인계와 R의 상태 전이 |
 
 [상태와 좌표](data-model.md)를 기준으로 기존 내부 호출을 이어간다.

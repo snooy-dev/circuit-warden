@@ -3,10 +3,10 @@
 from pathlib import Path
 
 
-ART_V2 = Path(__file__).resolve().parents[1] / 'assets/levels/art-v2'
-ART_V3 = ART_V2.parent / 'art-v3'
-ART_V4 = ART_V2.parent / 'art-v4'
-ART_V6 = ART_V2.parent / 'art-v6'
+ENVIRONMENT_ART = Path(__file__).resolve().parents[1] / 'assets/levels/environment'
+COMPONENT_ART = ENVIRONMENT_ART / 'components'
+STRUCTURE_ART = ENVIRONMENT_ART / 'structure'
+BACKGROUND_ART = ENVIRONMENT_ART / 'backgrounds'
 COMPONENTS = {
     'ac-inlet': 'inlet', 'fan-baffle': 'fan-shroud', 'emi-filter': 'emi',
     'transformer': 'transformer', 'isolation-slot': 'barrier', 'aux-bobbin': 'bobbin',
@@ -74,30 +74,30 @@ RECESSED_CORNERS = {
 
 def asset_path(region, name):
     if name == 'optocoupler':
-        return ART_V6 / 'optocoupler-mounted.png'
+        return COMPONENT_ART / 'optocoupler-mounted.png'
     if name in ('transformer', 'standby-transformer'):
-        return ART_V6 / 'transformer-mounted.png'
-    if name in ('rear-panel', 'equipment-plinth', 'shutter', 'corner-cables'):
-        return ART_V4 / (name + '.png')
+        return COMPONENT_ART / 'transformer-mounted.png'
+    if name in ('rear-panel', 'equipment-plinth', 'shutter', 'board-seat'):
+        return STRUCTURE_ART / (name + '.png')
+    if name == 'corner-cables':
+        return COMPONENT_ART / 'corner-cables.png'
     if region == 'power' and name in ('rotor', 'fan-shroud'):
-        return ART_V4 / ('intake-rotor.png' if name == 'rotor' else 'intake-frame.png')
+        return COMPONENT_ART / ('intake-rotor.png' if name == 'rotor' else 'intake-frame.png')
     if name.startswith('far'):
-        if region == 'training':
-            return ART_V4 / 'far-training.png'
-        return ART_V3 / ('far-' + region + '.png')
+        return BACKGROUND_ART / ('far-' + region + '.png')
     if name == 'wall':
-        return ART_V3 / 'wall.png'
+        return STRUCTURE_ART / 'wall.png'
     if name in ('section-roof', 'section-foot'):
-        return ART_V3 / 'face.png'
+        return STRUCTURE_ART / 'face.png'
     if name == 'terrain' or name.startswith('walk-') or name in (
             'secondary-bus', 'board-edge', 'socket-sill', 'turned-lip'):
-        return ART_V3 / 'ledge.png'
+        return STRUCTURE_ART / 'ledge.png'
     if name in COMPONENTS:
         if COMPONENTS[name] == 'harness':
-            return ART_V4 / 'harness.png'
-        return ART_V2 / (COMPONENTS[name] + '.png')
+            return COMPONENT_ART / 'harness.png'
+        return COMPONENT_ART / (COMPONENTS[name] + '.png')
     if name in STOCK:
-        return ART_V2 / (name + '.png')
+        return COMPONENT_ART / (name + '.png')
     return None
 
 

@@ -92,7 +92,7 @@ $previewRoot = Join-Path $env:TEMP 'circuit-warden-power-opening/v2'
 
 ### 문서와 남은 확인
 
-게임 설계, 아트 기준, 기술 구조, 진행 상태를 구현과 대조했다. 인렛은 기존 `power_entry`에 맞췄고 시작 바닥과 방 연결 데이터에는 변경이 없다. [원화 근거](../../assets/levels/power-supply/opening-v2-art.json)
+게임 설계, 아트 기준, 기술 구조, 진행 상태를 구현과 대조했다. 인렛은 기존 `power_entry`에 맞췄고 시작 바닥과 방 연결 데이터에는 변경이 없다. [원화 근거](../../assets/levels/power-supply/board-opening-art.json)
 
 보이는 네이티브 게임 창은 사용자의 GIF 확인 요청에 따라 실행하지 않았다. 전체 회귀 검사는 범위 밖이며, 기존 오디오 비활성 설정을 유지했다. 사용자가 승인한 대상은 네 컷의 구도다. 최종 GIF의 아트 평가와 사용자 직접 플레이는 남아 있다.
 
