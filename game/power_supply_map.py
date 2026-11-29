@@ -120,7 +120,7 @@ class PowerSupplyMap(GameObject):
         self.rotor_angle = 0.0
         self.items = list(self.scenery.items)
         self.items.append(RenderItem(self._draw_intake_fan, -8))
-        self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet.png')._borrow()
+        self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet-v2.png')._borrow()
         self.items.append(RenderItem(self._draw_power_inlet, -3))
         self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
         for kind, bounds in self.devices:
@@ -326,12 +326,13 @@ class PowerSupplyMap(GameObject):
         if self._visible_room() != self.start_room:
             return
         x, y = self.power_entry
-        # 원화 중앙 단자 끝(49%, 89.7%)을 방전 원점에 맞춘다.
+        # 오른쪽 나사 단자의 바깥 모서리를 방전 원점에 맞춘다.
         # 상단 실장판은 천장 단면 뒤로 들어가고 플레이 동선은 건드리지 않는다.
-        width = 440
+        width = 1520
         height = width * self.power_inlet.h / self.power_inlet.w
-        bounds = (x - width * .49, y - height * .103,
-                  x + width * .51, y + height * .897)
+        u, v = .753, .542
+        bounds = (x - width * u, y - height * (1-v),
+                  x + width * (1-u), y + height * v)
         draw_image(self.power_inlet, transform, bounds, opacity)
 
     def _visible_device(self, bounds):

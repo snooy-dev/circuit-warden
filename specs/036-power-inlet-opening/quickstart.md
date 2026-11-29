@@ -1,14 +1,15 @@
-# Quickstart: 시작 연출 확인
+# Quickstart: 네 컷 오프닝 미리보기 확인
 
-게임 의존성이 준비된 프로젝트 PowerShell에서 실행한다. 별도 워크트리에 `.venv/`가 없는 경우 해당 워크트리를 현재 폴더로 두고, 원본 프로젝트의 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe`를 아래와 같은 인수로 실행한다.
+별도 워크트리를 현재 폴더로 두고 기존 게임 가상 환경을 사용한다. 아래 캡처는 SDL dummy/software로 실행한다.
 
 ```powershell
-.\.venv\Scripts\python.exe main.py
-.\.venv\Scripts\python.exe main.py --training
+$previewRoot = Join-Path $env:TEMP 'circuit-warden-power-opening/v2'
+& D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B scripts/preview-power-opening.py --width 1280 --output-dir (Join-Path $previewRoot '1280')
+& D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B scripts/preview-power-opening.py --width 1024 --output-dir (Join-Path $previewRoot '1024')
 ```
 
-1. New Game을 선택하고 조작을 넘길 때까지 시간을 확인한다. PC 내부 점등, 냉각 팬 회전, PSU 내부 인렛 뒷단자의 스파크, 아래 바닥에서 워든 등장 순서가 보여야 한다. 플레이로 넘어가면 A/D로 바로 이동한다.
-2. 새 실행에서 PC 내부 화면 중 Escape를 누른다. 또 다른 실행에서 인렛 화면의 Skip을 누른다. 같은 첫 방의 시작 위치에서 이동할 수 있어야 한다.
-3. 기본 창과 1024×720 창에서 점등 화면, 인렛 단자와 스파크 위치, 워든 접지, Skip 표시·클릭을 확인한다.
-4. 플레이 중 R을 누르면 짧은 등장만 보이고 훈련장은 바로 조작할 수 있어야 한다.
-5. 기존 인계 검사에서 Skip 이후 같은 배치의 후속 입력을 확인한다. 실행 및 관찰 결과를 `verification.md`에 기록한다.
+1. 두 크기의 프레임에서 기판 일부의 상태등이 켜지고 인렛 후면 단자의 근접 스파크로 전환되는지 확인한다.
+2. 인렛의 같은 단자에서 바닥으로 방전이 이어지는지 확인한다. 워든의 착지 전신과 대기 자세가 같은 플레이 카메라 구도에 들어와야 한다.
+3. 약 5초에 조작이 인계되고 인계 전 Skip이 보이는지 확인한다. GIF와 대표 시점을 뽑는다.
+4. 관련 전원 구역 통합 검사에서 두 방식의 건너뛰기, 같은 이벤트 묶음의 후속 이동, 자연 인계, R과 기존 시작 위치를 확인한다. 훈련장은 기존 별도 진입 경로를 코드와 대조한다.
+5. 실제 명령과 결과를 `verification.md`에 남긴다. 사용자 확인은 GIF로 진행한다.

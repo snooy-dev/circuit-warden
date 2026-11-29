@@ -1,7 +1,9 @@
-# Tasks: PC 점등과 전원 인렛에서 시작하는 오프닝
+# Tasks: 기판 상태등과 전원 인렛에서 시작하는 오프닝
 
 **Input**: [명세](spec.md), [계획](plan.md), [실행 확인](quickstart.md), 관련 docs
 **Implementation authorization**: 사용자가 별도 워크트리에서 구현 미리보기를 요청했다.
+
+T001~T012는 이전 PC 전경 미리보기의 확인 기록이다. 현재 승인된 네 컷 재구현은 T013부터 추적한다.
 
 ## Phase 1: Design & Documentation Readiness
 
@@ -28,9 +30,29 @@
 
 - [x] T009 `docs/game-design.md`, `docs/art-direction.md`, `docs/architecture.md`를 실제 구현과 대조해 갱신한다. SC-DOC
 - [x] T010 `specs/036-power-inlet-opening/verification.md`에 실제 명령, 개별 검사·창 관찰·사용자 확인 상태, 미실행과 문서 영향을 정리한다. `docs/progress.md`를 갱신한다. SC-DOC
-- [x] T011 spec.md, plan.md, 	asks.md, 구현·docs·증거를 대조해 converge의 남은 기능 작업을 확인한다. SC-DOC
+- [x] T011 spec.md, plan.md, `tasks.md`, 구현·docs·증거를 대조해 converge의 남은 기능 작업을 확인한다. SC-DOC
 - [x] T012 검증된 미리보기 증분을 관련 코드·아트·docs·증거와 함께 커밋한다. SC-DOC
 
 ## Dependencies & Execution Order
 
 T001~002 이후 T003과 T004를 각각 제작할 수 있다. 두 자산과 기존 오프닝에 대한 확인을 바탕으로 T005를 연결한다. T006과 T007~008은 화면 인계가 준비되면 확인한다. 구현·실행 근거가 확보되면 T009~012를 마무리한다. 커밋 범위는 별도 워크트리의 검증된 미리보기 증분이다.
+
+## Phase 5: User Story 1 - 승인된 네 컷 재구현
+
+- [x] T013 `spec.md`, `plan.md`, `docs/game-design.md`, `docs/art-direction.md`, `docs/progress.md`에 사용자가 승인한 구도와 GIF 확인 방식을 기록한다. FR-001~003, SC-DOC
+- [x] T014 [P] [US1] `assets/levels/power-supply/`에 `board-power-off.png`, `board-power-on.png`, `power-inlet-v2.png`와 출처 기록을 준비한다. FR-001~002
+- [x] T015 [US1] `game/story_intro.py`에서 같은 기판 구도의 점등 전후를 합성하고 이전 전체 PC·팬 오버뷰의 전용 출력을 제거한다. FR-001
+- [x] T016 [US1] `game/story_intro.py`, `game/power_supply_map.py`에서 기존 `power_entry`를 인렛 단자에 맞춘다. 인렛 근접 스파크에서 아래 바닥으로 시야를 넓혀 방전, 착지, 같은 구도의 대기·조작을 연결한다. FR-002~003
+
+## Phase 6: User Story 2 - 기존 인계와 두 해상도 검증
+
+- [x] T017 [US2] `tests/integration/test_power_supply_flow.py`의 건너뛰기·자연 인계·R 관련 개별 검사를 실행한다. `main.py`에서 호출하는 `game/scene.py`의 훈련장 진입 경로와 기존 시작 위치·충돌·방 연결을 대조한다. FR-003~005, SC-002
+- [x] T018 [US1] `quickstart.md`의 SDL dummy/software 캡처에서 두 출력 크기의 네 컷과 Skip 표시를 확인한다. `docs/figures/power-inlet-opening/preview-v2.gif`와 `contact-v2.jpg`를 작성한다. SC-001, SC-003
+
+## Phase 7: Documentation & Completion (mandatory)
+
+- [x] T019 `verification.md`, `docs/progress.md`, `docs/game-design.md`, `docs/art-direction.md`, `docs/architecture.md`를 구현과 대조하고 실제 결과와 확인 범위를 기록한다. SC-DOC
+- [x] T020 명세·계획·작업·구현·영상·기준 문서를 converge로 대조한다. SC-DOC
+- [x] T021 이 증분을 검증 근거 및 관련 파일과 함께 커밋한다. SC-DOC
+
+T013 이후 T014를 바탕으로 T015~016을 연결한다. 연결된 버전에서 T017~018을 완료하고 T019~021에서 문서 및 근거를 마무리한다.

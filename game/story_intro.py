@@ -1,12 +1,6 @@
-"""컴퓨터 점등과 전원 인렛 방전에서 플레이로 이어지는 연출."""
+"""기판 일부의 점등과 인렛 방전에서 플레이로 이어지는 연출."""
 
-from ctypes import c_int
-from math import cos, sin, tau
 from pathlib import Path
-
-import pico2d.pico2d as pico
-
-from engine.rendering.drawing import _sdl
 
 from game_framework import (
     Button, ButtonInput, Canvas, SpritePlayer, draw_image, draw_rect, draw_sprite,
@@ -18,9 +12,9 @@ from .title import MENU_FONT
 COMPUTER_END = 1.3
 SPARK_AT = 1.55
 SECOND_SPARK_AT = 1.94
-STRIKE_AT = 2.3
+STRIKE_AT = 2.8
 HANDOFF_AT = 5.0
-CLOSE_VIEW = 600
+CLOSE_VIEW = 500
 ART = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply'
 
 
@@ -34,7 +28,8 @@ class PowerOpening:
         self.level = level
         self.elapsed = 0.0
         self.skipped = False
-        self.computer = level.images.load(ART / 'computer-power-on.png')._borrow()
+        self.board_off = level.images.load(ART / 'board-power-off.png')._borrow()
+        self.board_on = level.images.load(ART / 'board-power-on.png')._borrow()
         self.sparks = [SpritePlayer(level.combat_clips['hit_spark']) for _ in range(2)]
         self.canvas = Canvas(reference_size)
         self.input = ButtonInput(self.canvas)
@@ -69,7 +64,7 @@ class PowerOpening:
             actor.player.update(landing_time / .65 * sum(land.durations)
                                 if landing_time < .65 else landing_time - .65)
         for charge in level.charges:
-            charge.spawn_opacity = _ease(t, 3.65, 4.65)
+            charge.spawn_opacity = _ease(t, 4.0, 4.75)
             charge.update(strike_dt)
         return t >= HANDOFF_AT
 
@@ -77,11 +72,11 @@ class PowerOpening:
         layout = self.level.layout
         cable_x, cable_y = layout.power_entry
         left = layout.rooms[layout.start_room][0]
-        close_x = max(cable_x + 100, left + CLOSE_VIEW * aspect / 2)
-        progress = _ease(self.elapsed, COMPUTER_END, 2.25)
+        close_x = max(cable_x + 90, left + CLOSE_VIEW * aspect / 2)
+        progress = _ease(self.elapsed, 1.9, STRIKE_AT - .1)
         if progress == 1:
             return gameplay_center, gameplay_view
-        close_y = cable_y - 80
+        close_y = cable_y + 60
         x, y = gameplay_center
         return ((close_x + (x - close_x) * progress, close_y + (y - close_y) * progress),
                 CLOSE_VIEW + (gameplay_view - CLOSE_VIEW) * progress)
@@ -91,15 +86,13 @@ class PowerOpening:
         ui = self.canvas.transform(world.viewport)
         _, _, width, height = ui.bounds
         if t < COMPUTER_END:
-            # 화면비가 달라도 원화 비율을 유지하고 중앙의 PC 내부를 보여준다.
-            zoom = 1 + .035 * _ease(t, 0, COMPUTER_END)
-            scale = max(width / self.computer.w, height / self.computer.h) * zoom
-            w, h = self.computer.w * scale, self.computer.h * scale
-            draw_image(self.computer, ui, ((width-w)/2, (height-h)/2,
-                                          (width+w)/2, (height+h)/2))
-            self._draw_computer_fan(ui, width, height, w, h)
-            dark = .97 * (1 - _ease(t, .12, .55))
-            draw_rect(ui, ui.bounds, (0, 0, 0), dark)
+            # 같은 구도의 소등/점등 원화를 겹쳐 상태등 주변만 밝아지게 한다.
+            zoom = 1 + .02 * _ease(t, 0, COMPUTER_END)
+            scale = max(width / self.board_on.w, height / self.board_on.h) * zoom
+            w, h = self.board_on.w * scale, self.board_on.h * scale
+            bounds = ((width-w)/2, (height-h)/2, (width+w)/2, (height+h)/2)
+            draw_image(self.board_off, ui, bounds)
+            draw_image(self.board_on, ui, bounds, _ease(t, .18, .48))
         else:
             # 짧은 디졸브 대신 컷으로 크기를 바꾼다. 장치의 소등으로 보이지 않게 한다.
             for spark, start in zip(self.sparks, (SPARK_AT, SECOND_SPARK_AT)):
@@ -110,33 +103,10 @@ class PowerOpening:
             flash = max(0, 1 - abs(t - (STRIKE_AT + .08)) / .065)
             if flash:
                 draw_rect(ui, ui.bounds, (185, 224, 239), flash * .22)
-        bar = height * .07 * (1 - _ease(t, 1.8, STRIKE_AT))
+        bar = height * .06 * (1 - _ease(t, 1.9, STRIKE_AT - .1))
         if bar:
             draw_rect(ui, (0, 0, width, bar), (0, 0, 0))
             draw_rect(ui, (0, height - bar, width, height), (0, 0, 0))
-
-    def _draw_computer_fan(self, ui, width, height, w, h):
-        # 원화의 회전자 원판만 회전시킨다. 외곽 LED와 쿨러 프레임은 고정한다.
-        u, v, radius = 683 / 1672, 263 / 941, 128 / 1672
-        x, y = (width-w)/2 + u*w, (height-h)/2 + v*h
-        cx, cy = ui.point(x, y)
-        rx, _ = ui.point(x + radius*w, y)
-        screen_radius = rx-cx
-        t = max(0, self.elapsed - .12)
-        angle = (t*t / 1.06 if t < .53 else t-.265) * 3.8
-        white = pico.SDL_Color(255, 255, 255, 255)
-        vertices = [pico.SDL_Vertex(pico.SDL_FPoint(cx, cy), white, pico.SDL_FPoint(u, v))]
-        segments = 64
-        for i in range(segments):
-            a = tau*i/segments
-            vertices.append(pico.SDL_Vertex(
-                pico.SDL_FPoint(cx + screen_radius*cos(a+angle), cy + screen_radius*sin(a+angle)),
-                white, pico.SDL_FPoint(u + radius*cos(a),
-                                      v + radius*self.computer.w/self.computer.h*sin(a))))
-        indices = [value for i in range(segments) for value in (0, i+1, (i+1)%segments+1)]
-        _sdl(pico.SDL_RenderGeometry(pico.renderer, self.computer.texture,
-                                    (pico.SDL_Vertex*len(vertices))(*vertices), len(vertices),
-                                    (c_int*len(indices))(*indices), len(indices)))
 
     def close(self):
         if self.level.power_entry_effect is not None:
