@@ -96,3 +96,15 @@
 - **가림 수정 재확인:** 같은 서비스 캡처 명령에 `--recheck`를 붙여 S06→S07, C01→C08, C08→배기구, 대기전원→흡기구의 네 화면을 다시 촬영하고 문틀·배우·접지면 노출을 직접 확인했다. 최종 네 곳의 좁은 창 화면은 추가 촬영하지 않았다.
 - **문서·Git:** FR-007·계획·T010 및 docs/level-environments.md·progress.md를 현행 기준으로 맞췄다. `git fetch origin`과 `git merge --no-commit origin/main`은 최신 반영 상태였다. 무관한 아트·지침 미커밋 변경은 보존한다.
 - **범위 밖:** 전체 회귀·시작점부터 전 구역 탐험·사용자 직접 조작감 평가는 실행하지 않았다. 동일 방향으로 열린 방 쌍의 입구에서 계속 같은 키를 누르면 벽 쪽을 향하는 기존 입력 인계는 위치 조정 범위에서 바꾸지 않았다. 수직 경계 일부 시점에서 하단 방 이름 HUD가 발 부근을 가리는 현상은 별도 UI 검토 대상이다.
+
+
+## 출구 일부 노출과 화면 경계 전환
+
+2026-11-29 후속 수정. 위 공극 경계 정렬만으로 화면에 남는 통로 문제를 해결하지 못했으므로 현행 기준은 이 절로 대체한다.
+
+- **구현:** 공통 ExitView로 출구 노출 깊이(기본 월드 64, 실제 공간에 따라 제한), 카메라 끝면, 전환선을 묶었다. 주 변환부 25통로 양방향과 서비스 출입점 43곳에 적용했다. 출구 직전에도 배우를 화면 안으로 끌어오던 카메라 보정을 출구 축에서 해제하고, 도착 위치와 카메라를 목적지 입구에 함께 맞췄다. 대기전원 내부의 연속 구간 구분은 장면 전환이 아니며 기존 연속 동작을 유지한다.
+- **자동 검사:** 게임 Python으로 `-m unittest tests.integration.test_region_scene`의 13개와 `tests.integration.test_power_supply_flow.PowerSupplyFlowTests`의 `test_passage_ownership_waits_for_the_visible_exit_edge`, `test_room_outlines_doors_and_charge_clearance`, `test_charge_activation_requires_open_path_and_visible_destination`를 선택 실행했다. 총 16개 통과. 첫 실행에서 예전 차폐판 끝면·화면 밖 전하 선택 기대가 남은 두 검사가 실패해 현행 화면 경계 기준으로 수정하고 해당 두 개를 재실행해 통과했다. 주 변환부 50방향의 정지·전환·도착·되튐 방지와 서비스 왕복·셔터·화면상 발 높이·창 크기 변경을 포함한다.
+- **실제 창 전체 출구:** `.venv/Scripts/python.exe tmp/exit-camera/capture_all.py`로 1280×720과 1024×720에서 93방향씩 총 186장을 촬영했다. 열린 출구의 전환선 1단위 전에서 화면 끝면 일치, 전환선 앞/위의 배치 가능, 수평 출구 접지와 끝면까지 이동 가능 검사를 통과했다. 13개 비교 시트를 직접 열어 배우와 통로가 의도한 화면 끝에 있고 긴 남은 통로가 노출되지 않는지 관찰했다. 이 검사는 모든 출구까지 시작점부터 걸어간 것이 아니라 각 출구 직전 배치 검사다.
+- **실제 이동:** `.venv/Scripts/python.exe tmp/exit-camera/walk_intake.py`로 두 해상도에서 SDL 이동 입력과 실제 업데이트·렌더를 통해 FAN INTAKE↔FAN BAFFLE 왕복을 확인했다. 카메라 정지, 화면 끝 통과 전환, 목적지 입구 도착, 반대 입력 귀환을 확인했다. [실제 왕복 기록](../../art/levels/exit-camera/intake-roundtrip.gif).
+- **문서·Git:** FR-007·계획·T011, docs/level-environments.md와 progress.md를 현행 기준으로 갱신했다. `git diff --check` 통과. 원격 main 병합은 Already up to date였으며 무관한 사용자 변경은 보존한다.
+- **미실행·한계:** 전체 회귀와 시작점부터 모든 이동 경로 재탐험은 요청 범위 밖으로 실행하지 않았다. 사용자 직접 조작감 평가는 남아 있다. 같은 쪽으로 열린 서비스 방 쌍의 키 입력 인계는 기존 동작이며 이번 카메라·전환선 변경에서 조작 규칙을 추가하지 않았다.

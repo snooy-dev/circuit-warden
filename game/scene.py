@@ -21,6 +21,7 @@ from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
 from .mode import GameplayMode
 from .power_supply_map import PowerSupplyMap
 from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
+from .room_camera import EXIT_REVEAL, frame_exits
 from .story_intro import PowerOpening
 from .teleport_link import DURATION, LinkArt, TeleportLink
 from .title import MENU_FONT, TitleScene
@@ -801,11 +802,25 @@ class CharacterScene(LevelScene):
         left, bottom, right, top = self.level.world_bounds
         cut = False
         initial = self.active_room is None
+        old_camera = self.camera_center
+        crossed = None
         if self.level.power_supply:
             layout = self.level.layout
             room = layout._visible_room()
             left, bottom, right, top = layout.rooms[room]
             cut = room != self.active_room
+            if cut and not initial:
+                crossed = next((gate for gate in layout.exit_views[self.active_room]
+                                if gate.destination == room
+                                and gate.low <= player.center[1-gate.axis] <= gate.high
+                                and 0 < (player.center[gate.axis]-gate.edge)*gate.side <= EXIT_REVEAL), None)
+                if crossed:
+                    back = next(gate for gate in layout.exit_views[room] if gate.destination == self.active_room)
+                    shift = back.edge-crossed.edge
+                    if crossed.axis == 0:
+                        player.x += shift
+                    else:
+                        player.y += shift
             self.active_room = room
             layout.visited.add(room)
         width, height = transform.viewport[2:]
@@ -821,7 +836,7 @@ class CharacterScene(LevelScene):
             if contact is not None and contact <= CONTACT_EPSILON:
                 target_x = camera_x
         follow = -expm1(-dt / CAMERA_FOLLOW_SECONDS)
-        camera_x = target_x if cut and initial else camera_x + (target_x - camera_x) * follow
+        camera_x = target_x if cut else camera_x + (target_x - camera_x) * follow
         camera_y = self.camera_center[1]
         if self.level.power_supply:
             half_height = min(self.view_height / 2, (top - bottom) / 2)
@@ -831,7 +846,12 @@ class CharacterScene(LevelScene):
                 intake_y = layout.player_start[1]
                 target_y = max(layout.start_camera_y, player.y) + min(0, player.y - intake_y)
             target_y = min(max(target_y, low), high)
-            camera_y = target_y if cut and initial else camera_y + (target_y - camera_y) * follow
+            camera_y = target_y if cut else camera_y + (target_y - camera_y) * follow
+            if crossed:
+                if crossed.axis == 0:
+                    camera_y = old_camera[1]
+                else:
+                    camera_x = old_camera[0]
             # 방의 기존 구도를 유지하다가 통로 끝이나 빠른 낙하에서만 배우의 윤곽을 따라간다.
             body_left, feet, body_right, head = player.hurt_box
             margin = 24
@@ -839,7 +859,11 @@ class CharacterScene(LevelScene):
             camera_y = min(max(camera_y, head+margin-self.view_height/2), feet-margin+self.view_height/2)
         else:
             camera_y += (0-camera_y)*follow
-        self.camera_center = (camera_x, camera_y)
+        exits = list(self.level.layout.exit_views[self.active_room]) if self.level.power_supply else []
+        exits.extend(mouth.view(player) for mouth in self.level.service_mouths())
+        self.camera_center = frame_exits((camera_x, camera_y), old_camera, player.center,
+                                        (view_half_width, self.view_height/2), exits, follow,
+                                        snap=cut or initial or bool(self.service_entry and dt == 0))
 
 
 def main():

@@ -7,9 +7,9 @@ import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 
 from game_framework import GameObject, RenderItem, draw_image, draw_rect
-from game_framework.collision import CONTACT_EPSILON
 from game_framework.drawing import draw_horizontal_gradient
 from .character import BODY_HEIGHT, MOVE_KEYS
+from .room_camera import EXIT_REVEAL, ExitView
 
 
 @dataclass(frozen=True)
@@ -28,19 +28,23 @@ class Mouth:
         leading_edge = player.hurt_box[2] if self.side > 0 else player.hurt_box[0]
         return (self.edge - leading_edge) * self.side
 
+    def view(self, player):
+        inset = player.body.bounds[2] if self.side > 0 else -player.body.bounds[0]
+        reveal = min(EXIT_REVEAL, max(0, self.depth(self.edge) - inset))
+        return ExitView(self.destination, 0, self.x + self.side * reveal, self.side,
+                        self.feet, self.feet + BODY_HEIGHT)
+
     def entered(self, player):
         return (player.hp > 0 and player.grounded and abs(player.y - self.feet) <= 10
                 and player.move_direction == self.side
-                and abs(self.distance_to_edge(player)) <= CONTACT_EPSILON)
+                and (player.x - self.view(player).edge) * self.side >= 0)
 
     def nearby(self, player):
         return (player.grounded and abs(player.y - self.feet) <= 10
                 and -74 <= self.depth(player.x) <= self.depth(self.edge))
 
     def land(self, player):
-        # 출발 때 닿았던 몸의 앞면과 도착 통로의 끝을 맞춘다.
-        inset = player.body.bounds[2] if self.side > 0 else -player.body.bounds[0]
-        player.arrive_at_charge((self.edge-self.side*inset, self.feet+BODY_HEIGHT/2))
+        player.arrive_at_charge((self.view(player).edge - self.side, self.feet + BODY_HEIGHT/2))
         player.facing = -self.side
 
 

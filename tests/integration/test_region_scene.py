@@ -139,8 +139,8 @@ class RegionSceneTests(unittest.TestCase):
         self.assertTrue(actor.grounded, mouth)
         self.key(scene, pico.SDLK_a if mouth.side < 0 else pico.SDLK_d)
         origin = scene.level.layout.room_id if isinstance(scene, RegionScene) else None
-        for _ in range(int(mouth.distance_to_edge(actor) / (SPEED / 60)) + 3):
-            distance = mouth.distance_to_edge(actor)
+        for _ in range(int((mouth.view(actor).edge-actor.x)*mouth.side / (SPEED / 60)) + 3):
+            distance = (mouth.view(actor).edge-actor.x)*mouth.side
             previous = actor.x
             scene.update(1/60)
             if scene.leaving or (origin and scene.level.layout.room_id != origin):
@@ -191,7 +191,7 @@ class RegionSceneTests(unittest.TestCase):
         self.assertEqual(returned.active_room, returned.level.layout.start_room)
         self.assertTrue(returned.character.grounded and returned.level.layout.boss_defeated)
 
-    def test_each_region_port_uses_the_far_edge_and_grounds_the_return(self):
+    def test_each_region_port_uses_the_screen_edge_and_grounds_the_return(self):
         scene = self.open_scene(RegionScene('storage'))
         level, actor = scene.level, scene.character
         level.layout.opened.update(('storage', 'cooling'))
@@ -207,7 +207,7 @@ class RegionSceneTests(unittest.TestCase):
                         self.assertEqual(mouth.edge, wall)
                         actor.pressed.clear()
                         key = pico.SDLK_d if mouth.side > 0 else pico.SDLK_a
-                        actor.x = wall - (actor.body.bounds[2] + 1) * mouth.side
+                        actor.x = mouth.view(actor).edge-mouth.side
                         actor.y = mouth.feet
                         self.key(scene, key)
                         self.assertTrue(actor.grounded)
@@ -229,7 +229,7 @@ class RegionSceneTests(unittest.TestCase):
                             self.assertTrue(back.nearby(actor))
                             self.assertEqual(actor.y, back.feet)
                             self.assertEqual(actor.facing, -back.side)
-                            self.assertLess((back.edge - actor.x) * back.side, 48)
+                            self.assertAlmostEqual((back.view(actor).edge-actor.x)*back.side, 1)
                             for _ in range(10):
                                 scene.update(1/60)
                             self.assertEqual(level.layout.room_id, mouth.destination)
@@ -258,7 +258,8 @@ class RegionSceneTests(unittest.TestCase):
                             after = scene.transform.point(actor.x, actor.y)[1]
                             back = next(m for m in scene.level.layout.mouths if m.destination == room_id)
                             self.assertAlmostEqual(before, after)
-                            self.assertAlmostEqual(back.distance_to_edge(actor), 0)
+                            self.assertAlmostEqual(actor.x, back.view(actor).edge-back.side)
+                            self.assertAlmostEqual(scene.transform.bounds[2 if back.side > 0 else 0], back.view(actor).edge)
                             self.assertTrue(actor.grounded and actor.can_place_center(actor.center))
                             # 다음 프레임에도 방의 카메라 한계로 즉시 재고정하지 않는다.
                             old_y = scene.camera_center[1]
@@ -301,37 +302,43 @@ class RegionSceneTests(unittest.TestCase):
                 self.assertAlmostEqual(expected, actual)
                 self.assertTrue(returned.character.grounded)
 
-    def test_continuous_power_room_cut_does_not_snap_camera(self):
+    def test_power_exits_stop_at_screen_edge_and_arrive_at_opposite_edge(self):
         scene = self.open_scene(CharacterScene(power_supply=True))
         scene.level.finish_power_entry()
-        layout = scene.level.layout
-        checked = 0
-        for first, second, _, map_x, map_y, axis in layout.passages:
-            l, b, r, t = layout.passage_bounds[first, second]
-            coordinate = 0 if axis == 'v' else 1
-            low_room, high_room = sorted((first, second), key=lambda key: layout.rooms[key][coordinate])
-            edge = layout._point(map_x, map_y)[coordinate]
-            for previous, destination, direction in ((low_room,high_room,1),
-                                                     (high_room,low_room,-1)):
-                with self.subTest(source=previous, destination=destination):
-                    actor = scene.character
-                    actor.x, actor.y = ((edge-direction,b) if axis == 'v' else
-                                        ((l+r)/2,edge-direction-BODY_HEIGHT/2))
-                    layout._last_room = previous
-                    scene.active_room = None
-                    scene._follow_camera(0, actor.x)
-                    camera = scene.camera_center
-                    old_x = actor.x
-                    if axis == 'v':
-                        actor.x += 2*direction
-                    else:
-                        actor.y += 2*direction
-                    scene._follow_camera(0, old_x)
-                    self.assertEqual(scene.active_room, destination)
-                    self.assertLessEqual(abs(scene.camera_center[0]-camera[0]), 2.01)
-                    self.assertLessEqual(abs(scene.camera_center[1]-camera[1]), 2.01)
-                    checked += 1
-        self.assertEqual(checked, 2*len(layout.passages))
+        layout, actor = scene.level.layout, scene.character
+        layout.power_restored = layout.hatch_released = True
+        layout.defeat_boss()
+        for viewport in ((0, 0, 1280, 720), (30, 20, 800, 600)):
+            self.app.viewport = viewport
+            for source, gates in layout.exit_views.items():
+                for gate in gates:
+                    with self.subTest(source=source, destination=gate.destination, viewport=viewport):
+                        point = [0., 0.]
+                        point[gate.axis] = gate.edge-gate.side*10
+                        point[1-gate.axis] = (gate.low+BODY_HEIGHT/2 if gate.axis == 0
+                                             else (gate.low+gate.high)/2)
+                        actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
+                        layout._last_room = scene.active_room = source
+                        scene._follow_camera(0, actor.x)
+                        camera = scene.camera_center
+                        point[gate.axis] += gate.side*9
+                        actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
+                        scene._follow_camera(1/60, actor.x)
+                        self.assertEqual(scene.active_room, source)
+                        self.assertAlmostEqual(scene.camera_center[gate.axis], camera[gate.axis])
+                        boundary = gate.axis+(2 if gate.side > 0 else 0)
+                        self.assertAlmostEqual(scene.transform.bounds[boundary], gate.edge)
+                        point[gate.axis] += gate.side*2
+                        actor.x, actor.y = point[0], point[1]-BODY_HEIGHT/2
+                        scene._follow_camera(1/60, actor.x)
+                        back = next(g for g in layout.exit_views[gate.destination] if g.destination == source)
+                        self.assertEqual(scene.active_room, gate.destination)
+                        self.assertAlmostEqual(actor.center[gate.axis], back.edge+gate.side)
+                        boundary = back.axis+(2 if back.side > 0 else 0)
+                        self.assertAlmostEqual(scene.transform.bounds[boundary], back.edge)
+                        self.assertTrue(actor.can_place_center(actor.center))
+                        scene._follow_camera(1/60, actor.x)
+                        self.assertEqual(scene.active_room, gate.destination)
 
     def test_standby_internal_divisions_keep_the_same_floor_and_player(self):
         scene = self.open_scene(CharacterScene())
@@ -445,9 +452,11 @@ class RegionSceneTests(unittest.TestCase):
         actor.view_bounds = scene.transform.bounds
         target = mouth.x+70, actor.center[1]
         self.assertTrue(actor.can_place_center(target))
+        self.assertTrue(level.layout.blocks_teleport(actor, *target))
         level.cast_charge(target)
         self.assertIsNone(level.skill_charge)
         level.layout.opened.add('cooling')
         level.layout.set_colliders()
+        self.assertFalse(level.layout.blocks_teleport(actor, *target))
         level.cast_charge(target)
-        self.assertEqual(level.skill_charge.position, target)
+        self.assertIsNone(level.skill_charge)  # 열린 출구도 화면 바깥으로 전하를 만들지 않는다.

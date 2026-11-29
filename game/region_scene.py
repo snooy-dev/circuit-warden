@@ -13,6 +13,7 @@ from .charge import ChargeArt
 from .effects import SpriteEffect
 from .layered_environment import LayeredEnvironment
 from .region_rooms import REGIONS
+from .room_camera import frame_exits
 from .scene import ASSETS, CAMERA_FOLLOW_SECONDS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
 from .service_passage import PassageArt, ServiceRun, region_mouths
 from .teleport_link import LinkArt, TeleportLink
@@ -298,20 +299,26 @@ class RegionScene(CharacterScene):
         if not transform.valid:
             return
         layout = self.level.layout
+        player = self.character
         width, height = layout.room.size
-        half_w = min(self.view_height * transform.viewport[2] / transform.viewport[3] / 2, width / 2)
-        half_h = min(self.view_height / 2, height / 2)
-        tx = min(max(self.character.x, half_w), width - half_w)
-        ty = min(max(self.character.center[1], half_h), height - half_h)
-        if layout.room_id != self.active_room:
+        view_width, view_height = transform.viewport[2:]
+        half_size = (self.view_height * view_width / view_height / 2, self.view_height / 2)
+        half_w, half_h = min(half_size[0], width / 2), min(half_size[1], height / 2)
+        tx = min(max(player.x, half_w), width - half_w)
+        ty = min(max(player.center[1], half_h), height - half_h)
+        previous = self.camera_center
+        follow = -expm1(-dt / CAMERA_FOLLOW_SECONDS)
+        cut = layout.room_id != self.active_room
+        if cut:
             self.active_room = layout.room_id
-            self.camera_center = tx, ty if self._entry_camera_y is None else self._entry_camera_y
+            center = tx, ty if self._entry_camera_y is None else self._entry_camera_y
             self._entry_camera_y = None
             self._set_title()
         else:
-            x, y = self.camera_center
-            follow = -expm1(-dt / CAMERA_FOLLOW_SECONDS)
-            self.camera_center = x + (tx - x) * follow, y + (ty - y) * follow
+            x, y = previous
+            center = x + (tx - x) * follow, y + (ty - y) * follow
+        self.camera_center = frame_exits(center, previous, player.center, half_size,
+                                         [mouth.view(player) for mouth in layout.mouths], follow, snap=cut)
 
     def draw(self):
         super().draw()

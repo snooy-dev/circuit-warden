@@ -12,50 +12,22 @@ from .test_power_supply_enemies import PowerSupplyFixture
 
 
 class PowerSupplyFlowTests(PowerSupplyFixture):
-    def test_all_passages_switch_at_the_physical_room_seam(self):
-        layout, actor = self.level.layout, self.scene.character
-        layout.power_restored = layout.hatch_released = True
-        layout.defeat_boss()
-        for first, second, _, map_x, map_y, axis in layout.passages:
-            x, y = layout._point(map_x, map_y)
-            l, b, r, t = layout.passage_bounds[first, second]
-            if axis == 'v':
-                start, end = (l, b+BODY_HEIGHT/2), (x, b+BODY_HEIGHT/2)
-                step = (1, 0)
-            else:
-                self.assertLess(b, y)
-                self.assertLess(y, t)
-                start, end = (x, t), (x, y)
-                step = (0, -1)
-            dx, dy = step
-            forward = ((start[0]-dx, start[1]-dy, first),
-                       (end[0]-dx, end[1]-dy, first), (*end, second),
-                       (end[0]+dx, end[1]+dy, second))
-            backward = ((end[0]+dx, end[1]+dy, second), (*end, second),
-                        (end[0]-dx, end[1]-dy, first), (*start, first))
-            for source, target, samples in ((first, second, forward), (second, first, backward)):
-                with self.subTest(source=source, target=target):
-                    for cx, cy, expected in samples:
-                        for previous in (first, second):
-                            self.assertEqual(layout.room_at((cx, cy), previous), expected)
-                        actor.x, actor.y = cx, cy-BODY_HEIGHT/2
-                        if abs(cx-end[0]) <= 1 and abs(cy-end[1]) <= 1:
-                            self.assertTrue(actor.can_place_center(actor.center))
-                        self.scene._follow_camera(1, cx)
-                        self.assertEqual(self.scene.active_room, expected)
-                        self.assertEqual(layout.scenery.current_room(), expected)
-                        left, bottom, right, top = self.scene.transform.bounds
-                        fl, feet, fr, head = actor.hurt_box
-                        self.assertTrue(left <= fl <= fr <= right and bottom <= feet <= head <= top)
-                    if axis == 'v':
-                        # 양쪽 방 각각에서 통로 끝에 걸친 두 발의 전체 너비를 받친다.
-                        for surfaces in (layout.scenery.terrain(), layout.teleport_barriers):
-                            floor = sorted((a, c) for a, _, c, top in surfaces if top == b)
-                            edge = l+actor.body.bounds[0]
-                            for a, c in floor:
-                                if a <= edge:
-                                    edge = max(edge, c)
-                            self.assertGreaterEqual(edge, r+actor.body.bounds[2])
+    def test_passage_ownership_waits_for_the_visible_exit_edge(self):
+        layout = self.level.layout
+        for source, gates in layout.exit_views.items():
+            for gate in gates:
+                with self.subTest(source=source, destination=gate.destination):
+                    back = next(g for g in layout.exit_views[gate.destination] if g.destination == source)
+                    transverse = gate.low+BODY_HEIGHT/2 if gate.axis == 0 else (gate.low+gate.high)/2
+                    for distance in (10, 1, 0):
+                        point = [0., 0.]
+                        point[gate.axis] = gate.edge-gate.side*distance
+                        point[1-gate.axis] = transverse
+                        self.assertEqual(layout.room_at(point, source), source)
+                    point[gate.axis] = gate.edge+gate.side
+                    self.assertEqual(layout.room_at(point, source), gate.destination)
+                    point[gate.axis] += back.edge-gate.edge
+                    self.assertEqual(layout.room_at(point, gate.destination), gate.destination)
 
     def test_room_outlines_doors_and_charge_clearance(self):
         layout = self.level.layout

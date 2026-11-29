@@ -10,6 +10,7 @@ from game_framework.collision import blocking_contact, overlaps
 
 from .character import BODY_HEIGHT, Character
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
+from .room_camera import EXIT_REVEAL, ExitView
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -78,11 +79,20 @@ class PowerSupplyMap(GameObject):
         self.scenery.platform_footprints = self.scenery.openings
         self.scenery.doors = {key: [] for key in self.rooms}
         self.passage_bounds = {}
+        self.exit_views = {key: [] for key in self.rooms}
         for first, second, _, map_x, map_y, axis in self.passages:
             x, y = self._point(map_x, map_y)
             doorway = self._passage_bounds(x, y, axis, first, second)
             self.passage_bounds[first, second] = doorway
             l, b, r, t = doorway
+            axis_index = 0 if axis == 'v' else 1
+            edge = x if axis == 'v' else y
+            first_side = 1 if axis == 'v' else -1
+            low, high = (b, t) if axis == 'v' else (l, r)
+            minimum, maximum = (l, r) if axis == 'v' else (b, t)
+            for source, destination, side in ((first, second, first_side), (second, first, -first_side)):
+                plane = min(max(edge+side*EXIT_REVEAL, minimum), maximum)
+                self.exit_views[source].append(ExitView(destination, axis_index, plane, side, low, high))
             # 절단면의 발판과 천장 두께까지 이웃 방에서 가져온다.
             half = BODY_HEIGHT / 2
             foot_l, _, foot_r, _ = Character.body.bounds
@@ -158,9 +168,17 @@ class PowerSupplyMap(GameObject):
 
     def room_at(self, position, from_room=None):
         x, y = position
-        # 그림자·이웃 지형 표시 여백은 소속 판정에 쓰지 않는다.
-        return next((room for room, parts in self.footprints.items()
+        room = next((room for room, parts in self.footprints.items()
                      if any(left <= x < right and bottom < y <= top for left,bottom,right,top in parts)), None)
+        if from_room and room and room != from_room:
+            for gate in self.exit_views[from_room]:
+                if gate.destination != room or not gate.low <= position[1-gate.axis] <= gate.high:
+                    continue
+                back = next(g for g in self.exit_views[room] if g.destination == from_room)
+                low, high = sorted((gate.edge, back.edge))
+                if low <= position[gate.axis] <= high:
+                    return from_room
+        return room
 
     def update(self, dt):
         self.scenery.update(dt)
