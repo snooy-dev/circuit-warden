@@ -3,6 +3,25 @@
 **확인일**: 2026-11-29
 **대상**: `feature/power-inlet-opening`의 분리된 워크트리. 게임 의존성은 원본 프로젝트의 게임 가상 환경을 사용한다.
 
+## 카메라 이동과 방전 접촉 시점
+
+인렛 컷부터 카메라를 움직이고, 두 번째 스파크 직후 접촉 방전을 이어 붙였다. 기존 시트가 나타나기 전에 보였던 방전 줄기와 섬광을 제거했다.
+
+```powershell
+$env:PIXELFX_DIR = 'D:/GitHub/circuit-warden/.local-tools/pixelfx'
+node scripts/bake-effects/power-entry.mjs
+$env:SDL_VIDEODRIVER = 'dummy'
+$env:SDL_AUDIODRIVER = 'dummy'
+$env:SDL_RENDER_DRIVER = 'software'
+& D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m unittest tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_cutscene_skip_accepts_following_movement_before_update tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_cutscene_hands_off_naturally_and_restart_only_plays_short_entry
+```
+
+시트 생성 검사에서 접촉 전 네 프레임의 모든 RGBA 값이 0임을 확인했다. 기존 단자·바닥 접점, 시트 경계와 마지막 빈 프레임 검사도 통과했다. Skip·Escape, 같은 입력 묶음의 후속 이동, 자연 인계 및 R 검사 2개가 통과했다(0.828초).
+
+PowerShell에서 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -`에 캡처용 Python을 전달했다. `scripts/preview-power-opening.py`를 로드하고 `CAPTURE_FPS = 60`과 `--width 1280` 또는 `--width 1024`, 각 `--output-dir`을 적용해 실행했다. SDL dummy/software에서 각 크기 360프레임을 저장했고 두 실행 모두 종료 코드 0이다.
+
+첫 스파크 전인 1.533초에 이미 카메라가 물러나고 있었다. 2.167초와 2.200초 표본까지 긴 방전·섬광이 없었고, 목표 접촉 시점 2.20초 뒤의 60Hz 첫 출력 표본인 2.217초에서 바닥이 들어온 구도와 함께 방전이 보였다. 두 크기에서 프레임 133–135와 137–139의 두 펄스를 확인했다. 1024×720의 접촉·착지 표본에서 워든 전신이 잘리지 않았다. 전체 GIF는 640×360·6초다. 사용자가 GIF 확인을 요청해 보이는 게임 창은 실행하지 않았다. 전체 회귀는 범위 밖이며 최종 미술 평가는 사용자 확인 대기다. [전체 GIF](../../docs/figures/power-inlet-opening/preview-v8.gif) · [전후 비교](../../docs/figures/power-inlet-opening/before-after-entry-v8.gif) · [대표 시점](../../docs/figures/power-inlet-opening/contact-entry-v8.jpg)
+
 ## 단자 스파크와 바닥 방전의 움직임
 
 초기 스파크를 7개의 짧고 각진 가지가 퍼졌다가 분리된 잔류 조각으로 사라지는 전용 클립으로 바꿨다. 바닥 방전은 양끝의 접점을 유지하며 매 시트 프레임의 경로와 가지를 바꾼다. 기존 가로 막대 대신 바닥 접점에서 짧은 방전이 퍼진다.

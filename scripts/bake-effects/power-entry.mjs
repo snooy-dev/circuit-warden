@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const toolkit=pathToFileURL(resolve(process.env.PIXELFX_DIR ?? fileURLToPath(new URL('../../.local-tools/pixelfx/',import.meta.url)))+'/');
 const {composite,createFrame,hex,painterFor,Rng}=await import(new URL('src/core/index.js',toolkit));
-const {zigzag,stroke,trace,flight,spark}=await import(new URL('src/fx/lightning/_lib.js',toolkit));
+const {zigzag,stroke,flight,spark}=await import(new URL('src/fx/lightning/_lib.js',toolkit));
 const zap=await import(new URL('src/fx/lightning/zap-hit.js',toolkit));
 const {encodePNG}=await import(new URL('tools/lib/png.mjs',toolkit));
 const out=new URL('../../assets/levels/power-supply/',import.meta.url);
@@ -43,9 +43,7 @@ const frames=[]; let connected=0;
 for(let i=0;i<count;i++){
   const frame=createFrame(width,height),p=painterFor(frame).place(...pivot),after=i-impactFrame;
   p.lightK=.28;
-  if(i<impactFrame){
-    trace(p,bolts[0].paths[0].pts,C[5],1,0,Math.floor(bolts[0].paths[0].pts.length*(i+1)/impactFrame*.85));
-  }else if(after<3||after===4||after===5){
+  if(after>=0&&(after<3||after===4||after===5)){
     const second=after>=4,age=second?after-4:after;
     stroke(p,bolts[second?1:0],[1,.72,.45][age],C,1,{core:1.1,light:.24,hero:age===0});
     connected++;
@@ -62,6 +60,7 @@ for(let i=0;i<count;i++){
     }
   }
   const rgba=rgbaOf(frame);
+  if(i<impactFrame)assert(!rgba.some(Boolean),'등장 전 방전은 완전히 숨긴다.');
   if(i===impactFrame)for(const[x,y]of[[sourceX,0],[landingX,landingY]])
     assert.equal(rgba[((pivot[1]+y)*width+pivot[0]+x)*4+3],255,'접점');
   frames.push(rgba);

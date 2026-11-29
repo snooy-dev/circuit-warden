@@ -70,3 +70,10 @@ T013 이후 T014를 바탕으로 T015~016을 연결한다. 연결된 버전에�
 - [x] T027 `assets/levels/power-supply/`에 전용 단자 스파크를 만들고 `game/story_intro.py`에서 해당 클립을 사용한다. 기존 `power-entry` 시트의 각진 가지·경로와 바닥 접점의 잔류 효과를 보정한다. FR-002
 - [x] T028 관련 검사와 두 출력 크기의 SDL 캡처에서 전용 스파크, 경로 변화, 접점, 두 펄스와 조작 인계를 확인한다. `verification.md`와 관련 docs에 실제 결과를 남긴다. SC-001~003, SC-DOC
 - [x] T029 구현·영상·문서의 대응을 확인하고 검증한 증분을 관련 파일과 함께 커밋한다. SC-DOC
+
+## Phase 10: 카메라 이동과 방전 접촉 시점
+
+- [x] T030 사용자 피드백을 `spec.md`, `plan.md`, `docs/progress.md`에 반영한다. FR-002~003
+- [x] T031 `game/story_intro.py`에서 인렛 컷 동시 카메라 이동, 두 번째 스파크와 방전 간격, 접촉 섬광을 조정한다. `scripts/bake-effects/power-entry.mjs`에서 접촉 전 네 프레임을 완전히 비운다. FR-002
+- [x] T032 관련 자동 검사와 두 크기의 SDL 캡처에서 접촉 직전 표시, 카메라 이동, 두 펄스와 조작 인계를 확인한다. `verification.md`와 기준 docs에 실제 결과를 기록한다. SC-001~003, SC-DOC
+- [x] T033 구현·영상·문서의 대응을 확인하고 검증한 증분을 커밋한다. SC-DOC

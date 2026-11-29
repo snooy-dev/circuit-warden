@@ -13,8 +13,9 @@ from .character import _load_clip
 
 COMPUTER_END = 1.3
 SPARK_AT = 1.55
-SECOND_SPARK_AT = 1.94
-STRIKE_AT = 2.8
+SECOND_SPARK_AT = 1.82
+STRIKE_AT = 2.12
+CAMERA_OUT_AT = COMPUTER_END
 HANDOFF_AT = 5.0
 CLOSE_VIEW = 500
 ART = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply'
@@ -76,7 +77,7 @@ class PowerOpening:
         cable_x, cable_y = layout.power_entry
         left = layout.rooms[layout.start_room][0]
         close_x = max(cable_x + 90, left + CLOSE_VIEW * aspect / 2)
-        progress = _ease(self.elapsed, 1.9, STRIKE_AT - .1)
+        progress = _ease(self.elapsed, CAMERA_OUT_AT, STRIKE_AT - .04)
         if progress == 1:
             return gameplay_center, gameplay_view
         close_y = cable_y + 60
@@ -103,10 +104,11 @@ class PowerOpening:
                     frame = spark.frame
                     draw_sprite(frame, world, self.level.layout.power_entry,
                                 (frame.rect[2] * 2.0, frame.rect[3] * 2.0))
-            flash = max(0, 1 - abs(t - (STRIKE_AT + .08)) / .065)
+            impact = STRIKE_AT + self.level.power_entry_impact
+            flash = max(0, 1 - (t - impact) / .1) if t >= impact else 0
             if flash:
                 draw_rect(ui, ui.bounds, (185, 224, 239), flash * .08)
-        bar = height * .06 * (1 - _ease(t, 1.9, STRIKE_AT - .1))
+        bar = height * .06 * (1 - _ease(t, CAMERA_OUT_AT, STRIKE_AT - .04))
         if bar:
             draw_rect(ui, (0, 0, width, bar), (0, 0, 0))
             draw_rect(ui, (0, height - bar, width, height), (0, 0, 0))

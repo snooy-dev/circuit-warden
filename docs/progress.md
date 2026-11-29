@@ -4,7 +4,7 @@
 
 ## 현재 단계
 
-- **pixelfx 오프닝 효과 보정:** 사용자 요청으로 초기 스파크를 원본 `zap-hit` 시뮬레이션으로 교체하고, 긴 방전을 `tesla-coil`의 분기·명암·재방전과 불꽃 운동을 바탕으로 보정했다. 기존 클립 크기·시간·접점과 런타임을 유지한다. 원본 효과 검사 2개와 시트 검사를 통과했고 두 크기의 창 없는 캡처에서 비교했다. 최종 미술 평가는 사용자 확인 대기다. [전후 비교](figures/power-inlet-opening/before-after-entry-v7.gif) · [전체 GIF](figures/power-inlet-opening/preview-v7.gif) · [기존 런타임 검증](../specs/036-power-inlet-opening/verification.md)
+- **오프닝 방전 시점 보정:** 인렛 장면이 시작되면 카메라가 바로 물러나고, 두 번째 스파크 직후 바닥 방전이 이어진다. 방전 줄기와 섬광은 접촉부터 보인다. 두 크기의 창 없는 캡처와 관련 통합 검사 2개를 확인했다. 최종 미술 평가는 사용자 확인 대기다. [전체 GIF](figures/power-inlet-opening/preview-v8.gif) · [전후 비교](figures/power-inlet-opening/before-after-entry-v8.gif) · [검증](../specs/036-power-inlet-opening/verification.md)
 
 - **다른 구역의 근경 레이어 접지 보정:** 사용자가 설명한 문제는 원경·중경 위에 근경 물체가 떠 보이는 배치다. 주 변환부·출력부·냉각부 36실을 확인해 높은 플레이 턱을 따라 올라가던 근경 부품을 낮추고, 기존 판재를 같은 근경 깊이의 연속 설치면으로 배치했다. 일반 화면 101시점과 좁은 화면 대표 36시점을 직접 관찰했으며 네 구역 시차·배우 초점 검사를 통과했다. [전후 비교](figures/level-environments/depth-grounding-v7.jpg) · [36실 비교](../art/levels/mount-audit-v7/comparison.html)
 
