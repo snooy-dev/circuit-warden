@@ -1,0 +1,193 @@
+{
+  "frames": [
+    {
+      "filename": "a-down 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 224
+      },
+      "duration": 25
+    },
+    {
+      "filename": "a-down 1",
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 224
+      },
+      "duration": 25
+    },
+    {
+      "filename": "a-down 2",
+      "frame": {
+        "x": 512,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 224
+      },
+      "duration": 25
+    },
+    {
+      "filename": "a-down 3",
+      "frame": {
+        "x": 0,
+        "y": 224,
+        "w": 256,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 224
+      },
+      "duration": 25
+    },
+    {
+      "filename": "a-down 4",
+      "frame": {
+        "x": 256,
+        "y": 224,
+        "w": 256,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 224
+      },
+      "duration": 25
+    },
+    {
+      "filename": "a-down 5",
+      "frame": {
+        "x": 512,
+        "y": 224,
+        "w": 256,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 224
+      },
+      "duration": 25
+    },
+    {
+      "filename": "a-down 6",
+      "frame": {
+        "x": 0,
+        "y": 448,
+        "w": 256,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 224
+      },
+      "duration": 25
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/patch-gg/pixelfx",
+    "version": "1",
+    "image": "a-down.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 768,
+      "h": 672
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "a-down",
+        "from": 0,
+        "to": 6,
+        "direction": "forward"
+      }
+    ],
+    "pixelfx": {
+      "id": "cleave/a-down",
+      "name": "Arc cleave",
+      "fps": 40,
+      "loop": false,
+      "frames": 7,
+      "frameSize": [
+        256,
+        224
+      ],
+      "pivot": [
+        96,
+        110
+      ],
+      "columns": 3
+    }
+  }
+}
