@@ -11,7 +11,7 @@ from game.mode import GameplayMode
 from game.effects import SpriteEffect
 from game.environment_atmosphere import AtmosphereTarget, atmospheric_pass
 from game.service_passage import draw_passage_shade
-from game.character import GROUND_Y, SPEED, WARDEN_ART
+from game.character import ATTACK_SECONDS, GROUND_Y, SPEED, WARDEN_ART
 from game.training_map import LOW_WALL, PLATFORMS, WALLS, WORLD_BOUNDS
 from game_framework import GameObject
 
@@ -67,11 +67,11 @@ class CharacterSceneTests(unittest.TestCase):
                     self.assertNotEqual(self.pixels(), before)
                     attack = actor.clips['attack']
                     self.assertFalse(attack.loop)
-                    self.assertAlmostEqual(sum(attack.durations), .34)
+                    self.assertAlmostEqual(sum(attack.durations), ATTACK_SECONDS)
                     self.assertNotIn('sword_trail', actor.clips)
                     air_attack = actor.clips['air_attack']
                     self.assertFalse(air_attack.loop)
-                    self.assertAlmostEqual(sum(air_attack.durations), .30)
+                    self.assertAlmostEqual(sum(air_attack.durations), ATTACK_SECONDS)
                     for clip in (attack, air_attack):
                         self.assertEqual(len(clip.frames), 5)
                         for frame in clip.frames:
@@ -80,7 +80,8 @@ class CharacterSceneTests(unittest.TestCase):
                             self.assertLessEqual(x + width, frame.image.width)
                             self.assertLessEqual(y + height, frame.image.height)
                             self.assertEqual(frame.pivot, (.5, 136 / 224))
-                    refs = tuple(clip.frames[0].image for clip in actor.clips.values())
+                    hurt_image = actor.clips['hurt'].frames[0].image
+                    refs = (*[clip.frames[0].image for clip in actor.clips.values()], hurt_image.flash_image)
                 finally:
                     scene.exit()
                 self.assertTrue(all(ref.closed for ref in refs))
@@ -378,7 +379,7 @@ class CharacterSceneTests(unittest.TestCase):
             self.assertTrue(scene.images.closed)
             self.assertEqual(scene.level.objects, ())
 
-    def test_buffered_ground_attack_preserves_first_composite_frame_after_slow_frame(self):
+    def test_buffered_ground_attack_advances_composite_by_time_after_dash(self):
         scene = CharacterScene()
         scene.enter(self.app)
         self.addCleanup(scene.exit)
@@ -395,11 +396,15 @@ class CharacterSceneTests(unittest.TestCase):
 
         self.assertEqual(actor.state, 'attack')
         self.assertIs(actor.player.clip, actor.clips['attack'])
-        self.assertEqual(actor.player.elapsed, 0)
-        self.assertIs(actor.player.frame, actor.clips['attack'].frames[0])
+        self.assertAlmostEqual(actor.player.elapsed, .0796)
+        attack_frame = actor.clips['attack'].frames[3]
+        self.assertIs(actor.player.frame, attack_frame)
+        self.assertIs(actor.attack_overlays[attack_frame], actor.clips['ground_fx'].frames[3])
         scene.update(.05)
-        self.assertAlmostEqual(actor.player.elapsed, .04)
-        self.assertIs(actor.player.frame, actor.clips['attack'].frames[1])
+        self.assertAlmostEqual(actor.player.elapsed, .1296)
+        attack_frame = actor.clips['attack'].frames[4]
+        self.assertIs(actor.player.frame, attack_frame)
+        self.assertIs(actor.attack_overlays[attack_frame], actor.clips['ground_fx'].frames[4])
 
     def test_ground_attack_moves_then_runs_in_latest_direction(self):
         scene = CharacterScene()
@@ -414,10 +419,10 @@ class CharacterSceneTests(unittest.TestCase):
             with self.subTest(facing=facing):
                 actor.x, actor.facing = 0, facing
                 scene.handle_event(click)
-                scene.update(.1)
+                scene.update(.02)
                 scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=key))
-                scene.update(.18)
-                self.assertAlmostEqual(actor.x, -facing * SPEED * .18)
+                scene.update(.02)
+                self.assertAlmostEqual(actor.x, -facing * SPEED * .02)
                 position = actor.x, actor.y
                 self.assertEqual(scene.level.objects, objects)
                 with patch('game.character.draw_sprite') as draw:
@@ -426,13 +431,13 @@ class CharacterSceneTests(unittest.TestCase):
                     call(frame, scene.transform, position, frame.rect[2:], 1, flip_x=facing < 0)
                     for frame in (attack.frames[2], actor.clips['ground_fx'].frames[2])
                 ])
-                scene.update(.244)
-                self.assertAlmostEqual(actor.x, -facing * SPEED * .424)
+                scene.update(ATTACK_SECONDS - .041)
+                self.assertAlmostEqual(actor.x, -facing * SPEED * (ATTACK_SECONDS - .021))
                 self.assertEqual(actor.state, 'attack')
                 scene.update(.002)
-                self.assertAlmostEqual(actor.x, -facing * SPEED * .426)
+                self.assertAlmostEqual(actor.x, -facing * SPEED * (ATTACK_SECONDS - .019))
                 self.assertEqual((actor.state, actor.facing), ('run', -facing))
                 scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=key))
-                scene.update(0)
+                scene.update(.06)
                 self.assertIs(actor.player.clip, actor.clips['idle'])
                 self.assertEqual(scene.level.objects, objects)
