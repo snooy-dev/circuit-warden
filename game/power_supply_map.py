@@ -253,7 +253,7 @@ class PowerSupplyMap(GameObject):
             return self.notice
         if room == 'breaker' and not self.power_restored:
             return 'TEST INTERLOCK  /  RESTORE EARTH BOND'
-        return self.room_names[room] + '  /  TAB MAP'
+        return None
 
     def interact(self, player):
         key = self._interaction(player)

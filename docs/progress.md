@@ -4,6 +4,8 @@
 
 ## 현재 단계
 
+- **하단 상시 안내 제거:** 중앙 하단의 구역명·TAB MAP 안내를 제거했다. 실제 SDL 화면에서 숨김과 Tab 지도 열기·닫기를 확인했다. 상호작용·사망·진행 알림은 유지한다. [화면](figures/gameplay-hud/no-area-hint.png). 로컬 적용이며 후속 PR은 미게시.
+
 - **공중 전하 생성 개선:** R당 배터리1칸·전하3개, 연속3회 총9개 생성으로 변경했다. 상단·전방을 우선하고 기존 전하와 예약을 유지하며 각 전하가 독립적으로 만료한다. 표적 자동11개·두 창 크기 네 구역의 지상/공중 SDL16사례를 통과했다. 사용자 직접 조작감은 미확인이다. [검증](../specs/045-aerial-charge-generation/verification.md). [명세](../specs/045-aerial-charge-generation/spec.md) · [영역 이펙트 제안·미적용](../specs/045-aerial-charge-generation/effect-proposal.md).
 - **우클릭 대상 예고:** 실제 자동 선택 전하 하나에 흰 네 귀퉁이를 표시한다. 선택 함수 공유·표적2검사와 실제 SDL 소비 전후를 확인했다. [화면](figures/gameplay-hud/auto-target/before.png) · [검증](../specs/043-gameplay-hud/verification.md#우클릭-대상-표시). 로컬 적용이며 후속 PR은 아직 게시하지 않았다.
 
