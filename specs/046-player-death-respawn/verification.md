@@ -37,3 +37,7 @@ D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m tests.smoke.player_death
 ## 문서 및 미확인 사항
 
 게임 설계에 사용자 결정, 기본 적 전투·조작·전하·방별 경로에 상세 규칙, 기술 구조와 아트 기준에 구현과 연출을 반영했다. 테스트 안내에 표적 실행법을 연결하고 진행과 [작업](tasks.md)에 검사 상태를 반영했다. `git diff --check`와 새로 추가하거나 수정한 Markdown의 로컬 링크 32개 경로 검사를 통과했다. 사용자 직접 난이도·연출 선호는 미확인이다. 전체 회귀는 이번 검사 범위에서 선택하지 않았다.
+
+## PR 준비 시 main 통합
+
+최신 origin/main의 a033451(하단 상시 구역 안내 제거)을 merge했다. progress 충돌은 두 기능 기록을 모두 보존했다. 기존 게임 Python으로 -B -m unittest tests.integration.test_player_death.PlayerDeathTests.test_blackout_covers_world_and_hud_then_new_scene_fades_in -v 1개와 -B -m tests.smoke.player_death_smoke --menu-restart --output-dir art/verification/player-death/main-sync 실제 SDL 1사례를 통과했다. 나머지 사망 규칙은 변경되지 않아 앞선 결과를 재사용한다.
