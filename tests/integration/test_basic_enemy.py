@@ -67,12 +67,12 @@ class BasicEnemySceneTests(unittest.TestCase):
             scene.enter(self.app)
             try:
                 actor, enemy = scene.character, scene.level.enemy
-                actor.x = enemy.x - facing * 70
-                actor.facing = facing
                 enemy.state = 'recover'
                 enemy.state_remaining = 10.0
                 scene.update(0)
                 for hp in (2, 1, 0):
+                    actor.x = enemy.x - facing * 70
+                    actor.facing = facing
                     scene.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
                                                        button=pico.SDL_BUTTON_LEFT))
                     scene.update(0)
@@ -88,7 +88,7 @@ class BasicEnemySceneTests(unittest.TestCase):
 
     def test_air_attack_misses_at_apex_but_hits_once_on_descent(self):
         for facing in (-1, 1):
-            for flight, expected in ((.35, 3), (.57, 2)):
+            for flight, expected in ((.35, 3), (.66, 2)):
                 with self.subTest(facing=facing, flight=flight):
                     scene = CharacterScene()
                     scene.enter(self.app)
@@ -104,9 +104,9 @@ class BasicEnemySceneTests(unittest.TestCase):
                                                            button=pico.SDL_BUTTON_LEFT))
                         scene.update(0)
                         self.assertIs(actor.player.clip, actor.clips['air_attack'])
-                        scene.update(.11)
+                        scene.update(.013)
                         self.assertEqual(enemy.hp, 3)
-                        scene.update(.04)
+                        scene.update(.077)
                         self.assertFalse(actor.grounded)
                         self.assertEqual(enemy.hp, expected)
                         scene.update(.04)
@@ -166,7 +166,7 @@ class BasicEnemySceneTests(unittest.TestCase):
             enemy.x, enemy.state, enemy.state_remaining = 70, 'recover', 10
             actor._queue_action('attack')
             scene.update(0)
-            scene.update(.15)
+            scene.update(.02)
             self.assertIsNotNone(actor.active_attack)
             self.assertEqual(enemy.hp, 2)
             actor.hp, actor.invulnerability_remaining = 4, .4
@@ -201,7 +201,8 @@ class BasicEnemySceneTests(unittest.TestCase):
                         (before[0]-20, before[1]), before, scene.level.link_art))
                     mode.teleport_link.update(0)
                     mode.pending_charge = charge
-                    enemy.x, enemy.facing = (60, -1) if lethal else (0, 1)
+                    enemy.x_limits = (-400, 400)
+                    enemy.x, enemy.facing = (70, -1) if lethal else (0, 1)
                     enemy.state, enemy.state_remaining = 'charge', .28
                     scene.update(dt)
                     self.assertIsNone(mode.pending_charge)
@@ -264,6 +265,9 @@ class BasicEnemySceneTests(unittest.TestCase):
         scene.handle_event(click)
         self.assertEqual(actor.center, entry.position)
         self.assertEqual(actor.teleport_guard_remaining, DURATION)
+        scene.update(0)
+        scene.update(DURATION)
+        self.assertIsNone(scene.level.mode.teleport_link)
 
         attack = SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j)
         scene.handle_event(attack)
@@ -271,7 +275,7 @@ class BasicEnemySceneTests(unittest.TestCase):
         self.assertIs(actor.player.clip, actor.clips['air_attack'])
         scene.handle_event(attack)
         self.assertIsNone(actor.buffered_action)
-        scene.update(.15)
+        scene.update(.02)
         self.assertEqual((actor.state, enemy.hp), ('attack', 2))
         self.assertFalse(actor.grounded)
         hit_spark, = (obj for obj in scene.level.objects if isinstance(obj, SpriteEffect))

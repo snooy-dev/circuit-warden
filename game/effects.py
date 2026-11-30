@@ -3,7 +3,11 @@
 from game_framework import GameObject, RenderItem, SpritePlayer, draw_sprite
 
 
-class SpriteEffect(GameObject):
+class TransientEffect(GameObject):
+    """전투 재시작·사망·방 이동 시 함께 정리하는 화면 효과."""
+
+
+class SpriteEffect(TransientEffect):
     def __init__(self, clip, position, facing, scale, draw_order=-1, *, angle=0):
         super().__init__()
         self.player = SpritePlayer(clip)

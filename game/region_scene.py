@@ -8,7 +8,7 @@ from game_framework.collision import blocking_contact
 
 from .character import Character, load_clips
 from .charge import ChargeArt
-from .effects import SpriteEffect
+from .effects import SpriteEffect, TransientEffect
 from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
 from .layered_environment import LayeredEnvironment
@@ -174,8 +174,10 @@ class RegionLevel(GameplayLevel):
             enemy.destroy()
         self.enemies.clear()
         for obj in self.objects:
-            if isinstance(obj, (SpriteEffect, TeleportLink)):
+            if isinstance(obj, (TransientEffect, TeleportLink)):
                 obj.destroy()
+        self.impact_clock.clear()
+        self.impact_shake.clear()
         self.mode.pending_charge = self.mode.teleport_link = self.player.arrival_link = None
         self._remove_skill_charge()
         for charge in self.charges:
@@ -242,7 +244,7 @@ class RegionLevel(GameplayLevel):
         self.layout.opened.clear()
         self.layout.completed = False
         self.passage.arrival = 0.
-        self._cast_cooldown = self._sword_stop_remaining = 0.0
+        self._cast_cooldown = 0.0
         for enemy in self.enemies:
             enemy.destroy()
         self.enemies.clear()

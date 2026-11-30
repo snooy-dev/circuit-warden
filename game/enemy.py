@@ -8,13 +8,15 @@ from pathlib import Path
 import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
-from game_framework import Collider, GameObject, RenderItem, SpritePlayer, draw_rect, draw_sprite
+from game_framework import Collider, GameObject, RenderItem, SpriteFrame, SpritePlayer, draw_rect, draw_sprite
 from game_framework.collision import CollisionResponse
 
 from .character import BODY_HEIGHT as PLAYER_BODY_HEIGHT, GROUND_Y, _load_clip
+from .combat_feedback import REFERENCE_SCALE
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'enemies'
+FLASH_ASSETS = ASSETS.parent / 'combat' / 'flash'
 BODY_HEIGHT = 78
 HURT_HALF_WIDTH = 42
 SPAWN_X = 220.0
@@ -30,9 +32,12 @@ WINDUP_SECONDS = .45
 CHARGE_SPEED = 350
 CHARGE_SECONDS = .28
 RECOVER_SECONDS = .60
-HIT_REACTION_SECONDS = .18
-HIT_RECOIL_SECONDS = .065
-HIT_RECOIL_SPEED = 8 / HIT_RECOIL_SECONDS
+HIT_FLASH_AMOUNT = .85
+HIT_FLASH_RISE = .01
+HIT_FLASH_HOLD = .01
+HIT_FLASH_DECAY = .35
+HIT_REACTION_SECONDS = HIT_FLASH_RISE + HIT_FLASH_HOLD + HIT_FLASH_DECAY
+HIT_RECOIL_SPEED = 15 * REFERENCE_SCALE
 
 NEXT_STATE = {'idle': 'approach', 'windup': 'charge', 'charge': 'recover', 'recover': 'idle'}
 
@@ -51,10 +56,17 @@ def load_enemy_clips(images, kind='metal_dust'):
                 raise ValueError(f'{name}의 반복 설정이 전투 상태와 다릅니다.')
             if not clip.loop and abs(sum(clip.durations) - enemy_type.TIMINGS[name]) > 1e-9:
                 raise ValueError(f'{name} 클립 시간이 전투 시간과 다릅니다.')
+        body_images = {frame.image for name, clip in clips.items() if name != 'bolt' for frame in clip.frames}
+        for image in body_images:
+            mask = images.load(FLASH_ASSETS / (image.path.stem + '-flash.png'))
+            if (mask.width, mask.height) != (image.width, image.height):
+                raise ValueError(f'{mask.path.name} 크기가 원본과 다릅니다.')
+            image.flash_image = mask
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise ValueError(f'적 애니메이션 설정 오류: {path}: {error}') from error
     if enemy_type.DRAW_SCALE == 2:
-        for image in {clip.frames[0].image for clip in clips.values()}:
+        clip_images = {frame.image for clip in clips.values() for frame in clip.frames}
+        for image in clip_images | {image.flash_image for image in body_images}:
             _sdl(pico.SDL_SetTextureScaleMode(image._borrow().texture, pico.SDL_ScaleModeNearest))
     return clips
 
@@ -65,6 +77,7 @@ class Enemy(GameObject):
     CHARGE_SPEED = CHARGE_SPEED
     HITS_WHILE_BLOCKED = True
     DRAW_SCALE = 1
+    HIT_RECOIL_SECONDS = .15
     TIMINGS = {'idle': IDLE_SECONDS, 'approach': 0, 'windup': WINDUP_SECONDS,
                'charge': CHARGE_SECONDS, 'recover': RECOVER_SECONDS}
     CLIP_NAMES = tuple(TIMINGS)
@@ -88,7 +101,7 @@ class Enemy(GameObject):
         self.hp = self.MAX_HP
         self.hit_remaining = 0.0
         self._recoil_remaining = 0.0
-        self._recoil_direction = 0
+        self._recoil_direction = (0, 0)
         self.state = 'idle'
         self.state_remaining = self.TIMINGS['idle']
         self.motion = []
@@ -150,13 +163,15 @@ class Enemy(GameObject):
             self.hp -= 1
             self._decision_remaining = 0.0
             self.hit_remaining = HIT_REACTION_SECONDS
-            self._recoil_remaining = HIT_RECOIL_SECONDS if direction else 0.0
-            self._recoil_direction = direction
+            if direction and not self._recoil_remaining:
+                self._recoil_remaining = self.HIT_RECOIL_SECONDS
+                self._recoil_direction = direction if isinstance(direction, tuple) else (direction, 0)
             if self.hp == 0:
                 self.destroy()
 
     def update(self, dt):
         self.motion.clear()
+        self.hit_remaining = max(0.0, self.hit_remaining - dt)
         target = self.level.player
         if self.room is not None and self.level.layout._visible_room() != self.room:
             self._engaged = False
@@ -166,11 +181,15 @@ class Enemy(GameObject):
             self._turn_resume = 'approach'
             self._wait_for_target()
             return
-        self.hit_remaining = max(0.0, self.hit_remaining - dt)
         self.animation.play(self.clips[MOVEMENT_CLIPS.get(self.state, self.state)])
         elapsed = min(dt, self._recoil_remaining)
         if elapsed:
-            self._record_motion(0.0, elapsed, self._recoil_direction * HIT_RECOIL_SPEED * elapsed, None)
+            dx, dy = self._recoil_direction
+            distance = HIT_RECOIL_SPEED * elapsed
+            if dy:
+                self._record_vertical_recoil(elapsed, dy * distance)
+            else:
+                self._record_motion(0.0, elapsed, dx * distance, None)
             self._recoil_remaining -= elapsed
             dt -= elapsed
         while dt > 0:
@@ -312,12 +331,33 @@ class Enemy(GameObject):
             stationary_hit = charge_id if self.HITS_WHILE_BLOCKED else None
             self.motion.append(((travel_end, end), self.collision_position, (0, 0), stationary_hit))
 
+    def _record_vertical_recoil(self, step, distance):
+        position = self.collision_position
+        contact = self.level.blocking_contact(self, self.body, (0, distance))
+        fraction = 1 if contact is None else contact
+        if self.room is None and distance < 0:
+            # 훈련장 바닥은 워든만 막는 콜라이더를 쓴다.
+            fraction = min(fraction, max(0, (self.y - GROUND_Y) / -distance))
+        moved = distance * fraction
+        self.y += moved
+        end = step * fraction
+        if end > 0:
+            self.motion.append(((0, end), position, (0, moved), None))
+        if end < step:
+            self.motion.append(((end, step), self.collision_position, (0, 0), None))
+
     def _draw(self, transform, opacity):
-        if 0 < self.hit_remaining < HIT_REACTION_SECONDS and int(self.hit_remaining / .045) % 2 == 0:
-            opacity *= .3
-        width, height = self.frame.rect[2:]
-        draw_sprite(self.frame, transform, (self.x, self.y),
-                    (width * self.DRAW_SCALE, height * self.DRAW_SCALE), opacity, flip_x=self.facing < 0)
+        frame = self.frame
+        size = tuple(value * self.DRAW_SCALE for value in frame.rect[2:])
+        position = self.collision_position
+        flip_x = self.facing < 0
+        draw_sprite(frame, transform, position, size, opacity, flip_x=flip_x)
+        mask = getattr(frame.image, 'flash_image', None)
+        if mask is not None and 0 < self.hit_remaining < HIT_REACTION_SECONDS:
+            elapsed = HIT_REACTION_SECONDS - self.hit_remaining
+            strength = HIT_FLASH_AMOUNT * min(1, elapsed / HIT_FLASH_RISE, self.hit_remaining / HIT_FLASH_DECAY)
+            draw_sprite(SpriteFrame(mask, frame.rect, frame.pivot), transform, position, size,
+                        opacity * strength, flip_x=flip_x)
 
     def _room_item(self, draw, order=0):
         if self.room is not None:
@@ -333,6 +373,7 @@ class CoolingFan(Enemy):
     MAX_HP = 2
     DRAW_SCALE = 2
     HITS_WHILE_BLOCKED = False
+    HIT_RECOIL_SECONDS = .25
     TIMINGS = Enemy.TIMINGS | {'windup': .48, 'charge': .46, 'recover': .64}
     body = Collider((-26, 0, 26, 38), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
     attack_body = body
@@ -591,6 +632,7 @@ class PowerAssembly(Enemy):
     def update(self, dt):
         self.motion.clear()
         self.extra_attacks.clear()
+        self.hit_remaining = max(0.0, self.hit_remaining - dt)
         target = self.level.player
         if self.level.layout._visible_room() != self.room:
             if self.state != 'idle':
@@ -598,7 +640,6 @@ class PowerAssembly(Enemy):
                 self.bolt = None
                 self._set_state('idle')
             return
-        self.hit_remaining = max(0.0, self.hit_remaining - dt)
         elapsed = 0.0
         while elapsed + 1e-9 < dt:
             step = min(dt - elapsed, self.state_remaining)
