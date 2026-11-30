@@ -164,7 +164,7 @@ class ChargeSmoke(CharacterScene):
         self.tap(pico.SDLK_r)
         yield .025
         skills = tuple(self.level.skill_charges)
-        assert 2 <= len(skills) <= 6
+        assert 2 <= len(skills) <= 3
         environmental = self.level.charges[1]
         skill = min((charge for charge in skills if charge.active and charge.position[1] > self.character.center[1]),
                     key=lambda charge: dist(charge.position, environmental.position))

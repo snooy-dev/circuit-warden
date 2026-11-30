@@ -63,15 +63,15 @@ class ControlsSmoke(CharacterScene):
         yield .05
         self.tap(pico.SDLK_r)
         yield .04
-        assert self.character is actor and 2 <= len(self.level.skill_charges) <= 6
+        assert self.character is actor and 2 <= len(self.level.skill_charges) <= 3
         self.capture('r-charge-created')
         self.tap(pico.SDLK_ESCAPE)
         yield .05
         assert self.pause_menu.visible
-        frozen = actor.center, self.level._cast_cooldown, self.level._cast_lifetime
+        frozen = actor.center, self.level._cast_cooldown, self.level._cast_lifetimes.copy()
         self.capture('pause-menu')
         yield .25
-        assert frozen == (actor.center, self.level._cast_cooldown, self.level._cast_lifetime)
+        assert frozen == (actor.center, self.level._cast_cooldown, self.level._cast_lifetimes.copy())
         self.tap(pico.SDLK_DOWN)
         self.tap(pico.SDLK_DOWN)
         self.tap(pico.SDLK_RETURN)
