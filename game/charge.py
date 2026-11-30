@@ -12,6 +12,7 @@ from game_framework import GameObject, RenderItem, SpriteFrame, draw_sprite
 
 
 ACTIVATION_DISTANCE = 300
+MAX_CAST_CHARGES = 3
 CLICK_RADIUS = 48
 SIZE = 80
 ASSETS = Path(__file__).resolve().parents[1] / 'assets/charge/baked'

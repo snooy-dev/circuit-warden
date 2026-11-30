@@ -7,6 +7,7 @@ import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 
 from game_framework import GameObject, RenderItem, draw_image, draw_rect
+from .charge import MAX_CAST_CHARGES
 from .character import BODY_HEIGHT, MOVE_KEYS
 from .room_camera import EXIT_REVEAL, ExitView
 
@@ -88,15 +89,20 @@ class ServiceRun:
     held: set = field(default_factory=set)
     screen_feet_y: float | None = None
     cast_cooldown: float = 0.0
+    cast_charges: int = MAX_CAST_CHARGES
 
-    def leave(self, player):
+    def leave(self, level):
+        player = level.player
         self.hp, self.induction = player.hp, player.induction_jump
         self.held = player.pressed & MOVE_KEYS
+        self.cast_charges, self.cast_cooldown = level.cast_charges, level._cast_cooldown
 
-    def restore_player(self, player):
+    def restore(self, level):
+        player = level.player
         player.hp = self.hp
         player.induction_jump = self.induction
         player.pressed.update(self.held)
+        level.cast_charges, level._cast_cooldown = self.cast_charges, self.cast_cooldown
 
 
 def region_mouths(key, room):
