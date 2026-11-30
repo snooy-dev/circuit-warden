@@ -13,6 +13,7 @@ from game.charge import ACTIVATION_DISTANCE, ASSETS
 from game.character import BODY_HEIGHT, GROUND_Y
 from game.scene import CAST_COOLDOWN, CAST_LIFETIME, CAST_LIMIT, CAST_SPACING, ENVIRONMENT_RECHARGE, CharacterScene
 from game.teleport_link import DURATION, TeleportLink
+from game.training_map import TrainingMap
 from tests.integration import test_character_scene as fixtures
 
 
@@ -537,7 +538,9 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertIs(art.frame(.7, .5), art.frame(.7, .5))
         self.assertIs(art.frame(.7, 0), art.frames[0][16])
         self.assertIs(art.frame(.7, 1), art.frames[-1][16])
-        with patch.object(pico, 'SDL_UpdateTexture', side_effect=AssertionError('전하 업로드')):
+        # 소프트웨어 렌더러의 배경 안개 합성은 별도의 검사가 담당한다.
+        with (patch.object(TrainingMap, 'render_items', return_value=()),
+              patch.object(pico, 'SDL_UpdateTexture', side_effect=AssertionError('전하 업로드'))):
             for dt in (.08, .06, .1, .2, .6):
                 scene.update(dt)
                 scene.draw()

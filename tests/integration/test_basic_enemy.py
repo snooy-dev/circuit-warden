@@ -201,7 +201,8 @@ class BasicEnemySceneTests(unittest.TestCase):
                     mode.teleport_link.update(0)
                     mode.pending_charge = charge
                     enemy.x_limits = (-400, 400)
-                    enemy.x, enemy.facing = (70, -1) if lethal else (0, 1)
+                    enemy.x = actor.body.bounds[2] - enemy.body.bounds[0] + 4 if lethal else 0
+                    enemy.facing = -1 if lethal else 1
                     enemy.state, enemy.state_remaining = 'charge', .28
                     scene.update(dt)
                     self.assertIsNone(mode.pending_charge)

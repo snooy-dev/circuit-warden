@@ -348,6 +348,9 @@ class GameplayLevel(Level):
         self.pits.observe(self.player)
 
     def update(self, dt):
+        link = self.mode.teleport_link
+        if isinstance(link, TeleportLink) and link.level is self:
+            link.begin_frame()
         if self.player is not None:
             self.player.downstrike_impact = False
         if dt == 0:
@@ -396,7 +399,7 @@ class GameplayLevel(Level):
         if self.power_entry_effect is not None:
             self._update_power_entry()
         self._update_environment()
-        self._first_damage_time = float('inf')
+        damage_candidates = []
         if dt:
             velocity = ((self.player.x - player_position[0]) / dt,
                         (self.player.y - player_position[1]) / dt)
@@ -408,13 +411,30 @@ class GameplayLevel(Level):
                     if (hit is not None and charge_id is not None
                             and charge_id != enemy.last_contact_charge
                             and hit[0] + TIME_EPSILON >= protected_until):
-                        self._first_damage_time = min(self._first_damage_time, hit[0])
+                        damage_candidates.append((hit[0], enemy))
         downstrike_hits = []
+        sword_hits = []
+        interrupted = {}
         for enemy in self.enemies:
             if enemy.level is self:
-                self._resolve_sword(enemy, downstrike_hits)
+                hit = self._resolve_sword(enemy, downstrike_hits)
+                if hit is not None:
+                    sword_hits.append(hit)
+        for contact, enemy, attack_id, point, facing in sorted(sword_hits, key=lambda hit: hit[0]):
+            first_damage = min((time for time, source in damage_candidates
+                                if source.level is self
+                                and time <= interrupted.get(source, float('inf')) + TIME_EPSILON),
+                               default=float('inf'))
+            if contact > first_damage + TIME_EPSILON:
+                continue
+            enemy.last_hit_attack = attack_id
+            enemy.take_hit(facing)
+            self.player.recoil_from_attack(facing, attack_id)
+            self._show_sword_hit(enemy, point, (facing, 0))
+            if enemy._recoil_remaining > 0:
+                interrupted[enemy] = contact
         strike = min(downstrike_hits, key=lambda hit: hit[0], default=None)
-        self._resolve_enemy_contact(dt, player_position, protected_until, strike)
+        self._resolve_enemy_contact(dt, player_position, protected_until, strike, interrupted)
         if self.pits is not None and self.pits.resolve(self.player):
             return
         if self.power_supply:
@@ -467,17 +487,11 @@ class GameplayLevel(Level):
                     downstrike_hits.append((contact, enemy, sweep.attack_id, (point_x, point_y), sword_top))
                     return
                 facing = 1 if sweep.sword is self.player.swords[1] else -1
-                if contact > self._first_damage_time + TIME_EPSILON:
-                    continue
                 point = (max(left, sword_left) if facing > 0 else min(right, sword_right),
                          (max(bottom, sword_bottom) + min(top, sword_top)) / 2)
-                enemy.last_hit_attack = sweep.attack_id
-                enemy.take_hit(facing)
-                self.player.recoil_from_attack(facing, sweep.attack_id)
-                self._show_sword_hit(enemy, point, (facing, 0))
-                return
+                return contact, enemy, sweep.attack_id, point, facing
 
-    def _resolve_enemy_contact(self, dt, player_position, protected_until, strike=None):
+    def _resolve_enemy_contact(self, dt, player_position, protected_until, strike=None, interrupted=None):
         if dt == 0:
             return
         x0, y0 = player_position
@@ -491,6 +505,9 @@ class GameplayLevel(Level):
             if enemy.level is not self:
                 continue
             for hit, charge_id in self._enemy_impacts(enemy, player_position, player_box, (vx, vy)):
+                if (hit is not None and interrupted and enemy in interrupted
+                        and hit[0] > interrupted[enemy] + TIME_EPSILON):
+                    continue
                 if hit is not None and hit[0] < until:
                     contacts.append((hit, enemy, charge_id))
         # 같은 순간 몸통과 공격이 함께 닿으면 기존 피격 우선순위를 적용한다.
@@ -602,7 +619,9 @@ class GameplayLevel(Level):
 
     def _eject_from_enemy_top(self, enemy, contact_x, elapsed, damaged):
         player = self.player
-        player.x, player.y = contact_x, enemy.hurt_box[3]
+        repeat = player.body_bounce_used or player.state == 'hurt'
+        if damaged or not repeat:
+            player.x, player.y = contact_x, enemy.hurt_box[3]
         preferred = 1 if contact_x > enemy.x else -1
         if enemy.state == 'charge' or contact_x == enemy.x:
             preferred = -enemy.facing
@@ -624,6 +643,10 @@ class GameplayLevel(Level):
             height = player.y
             if player.take_hit(side):
                 self._show_player_hit((contact_x, height), side)
+        elif repeat:
+            # 재접촉으로 낙하 위치나 상승 속도를 되감으면 이동 입력만으로 체공할 수 있다.
+            player.move_enemy_push(target)
+            player.begin_enemy_push(side, elapsed)
         else:
             player.bounce_from_enemy(side, speed, elapsed)
 

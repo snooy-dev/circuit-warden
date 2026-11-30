@@ -33,8 +33,10 @@ class DownstrikeTests(unittest.TestCase):
     def press_downstrike(self, mouse=False):
         self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_s))
         if mouse:
+            x, y = self.scene.transform.point(
+                self.scene.character.x, self.scene.character.y - 100)
             self.scene.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
-                                                    button=pico.SDL_BUTTON_LEFT, x=0, y=0))
+                                                    button=pico.SDL_BUTTON_LEFT, x=x, y=y))
         else:
             self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
 
@@ -110,10 +112,11 @@ class DownstrikeTests(unittest.TestCase):
         self.press_downstrike()
         self.scene.update(0)
         x, y = actor.x, actor.y - enemy.body.bounds[3]
+        gap = actor.body.bounds[2] - enemy.body.bounds[0]
         enemy.motion = [
-            ((0, .005), (x - 67, y + 1), (2, 0), None),
-            ((.005, .010), (x - 65, y + 1), (0, -2), None),
-            ((.010, .020), (x - 65, y - 1), (0, 2), None),
+            ((0, .005), (x - gap - 1, y + 1), (2, 0), None),
+            ((.005, .010), (x - gap + 1, y + 1), (0, -2), None),
+            ((.010, .020), (x - gap + 1, y - 1), (0, 2), None),
         ]
         # 이 궤적에서는 15ms에 상단 반동이 먼저 시작되고 20ms의 공격은 닿지 않는다.
         enemy.extra_attacks = [(enemy.body, ((.020, .030), (x, y + 5), (0, 0), 9))]

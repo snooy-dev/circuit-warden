@@ -64,8 +64,8 @@ class CombatFixture(unittest.TestCase):
         self.enemy.x_limits = (-inf, inf)
 
     def click(self):
-        self.level.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
-                                               button=pico.SDL_BUTTON_LEFT))
+        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
+        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_j))
         self.level.update(0)
 
 class BasicEnemyTests(CombatFixture):
@@ -85,6 +85,7 @@ class BasicEnemyTests(CombatFixture):
                 self.assertEqual(actor.hp, 5)
 
     def test_rebound_persists_with_forward_input_then_gives_control_back(self):
+        self.enemy.x = self.actor.body.bounds[2] - self.enemy.body.bounds[0] + 4
         self.actor.pressed.add(pico.SDLK_d)
         self.level.update(.03)
         self.assertGreater(self.actor.pushback_remaining, 0)
@@ -126,6 +127,42 @@ class BasicEnemyTests(CombatFixture):
         self.assertTrue(self.actor.grounded)
         self.assertGreater(self.actor.hurt_box[0], self.enemy.hurt_box[2])
         self.assertEqual(self.actor.hp, 5)
+
+    def test_steering_back_into_enemy_cannot_repeat_air_bounce(self):
+        for facing in (-1, 1):
+            with self.subTest(facing=facing):
+                self.level.reset_combat()
+                actor, enemy = self.level.player, self.level.enemy
+                actor.view_bounds = (-500, -300, 500, 300)
+                enemy.x, enemy.facing = 70, facing
+                enemy.state, enemy.state_remaining = 'recover', 100
+                actor.x, actor.y = enemy.x, enemy.hurt_box[3] + 4
+                actor._machine.jump()
+                actor.jump_phase, actor.velocity_y = 'fall', -170
+                bounces = 0
+                for _ in range(200):
+                    actor.pressed = {pico.SDLK_d if actor.x < enemy.x else pico.SDLK_a}
+                    previous_speed = actor.velocity_y
+                    self.level.update(.01)
+                    bounces += previous_speed <= 0 < actor.velocity_y
+                    if actor.grounded:
+                        break
+                self.assertTrue(actor.grounded)
+                self.assertEqual(bounces, 1)
+                self.assertEqual(actor.hp, 5)
+                actor.pressed.clear()
+                self.level.update(.01)
+                self.assertFalse(actor.body_bounce_used)
+
+    def test_top_recontact_preserves_hurt_recoil(self):
+        actor, enemy = self.actor, self.enemy
+        actor.x, actor.y = enemy.x, enemy.hurt_box[3] - 1
+        actor.take_hit(1)
+        before = actor.y, actor.velocity_y, actor.hurt_remaining
+        self.level._eject_from_enemy_top(enemy, actor.x, .005, False)
+        self.assertEqual((actor.y, actor.velocity_y, actor.hurt_remaining), before)
+        self.assertEqual(actor.state, 'hurt')
+        self.assertEqual(actor.hp, 4)
 
     def test_enemy_body_blocks_teleport_but_can_be_passed_above(self):
         self.assertFalse(self.actor.teleport((self.enemy.x, self.actor.center[1])))
@@ -351,6 +388,7 @@ class EnemyChargeTests(CombatFixture):
 
     def test_ground_damage_interrupts_attack_and_has_a_distinct_recovery(self):
         self.start_charge()
+        self.enemy.x = self.actor.body.bounds[2] - self.enemy.body.bounds[0] + 4
         self.actor.facing = 1
         self.click()
         self.level.update(.04)
@@ -390,6 +428,7 @@ class EnemyChargeTests(CombatFixture):
 
     def test_air_damage_replaces_fall_with_recoil_before_resuming_air_control(self):
         self.start_charge()
+        self.enemy.x = self.actor.body.bounds[2] - self.enemy.body.bounds[0] + 4
         self.actor.y = self.enemy.hurt_box[3] - 9
         self.actor.velocity_y = -130
         self.actor._machine.jump()
@@ -508,6 +547,7 @@ class EnemyChargeTests(CombatFixture):
                 self.assertEqual(self.actor.hp, expected_hp)
                 if not airborne:
                     self.assertEqual(self.enemy.state, 'charge')
+                    self.finish_hurt_freeze()
                     self.level.update(self.enemy.state_remaining + .05)
                 self.assertEqual(self.enemy.state, 'recover')
                 self.assertIs(self.enemy.animation.clip, self.enemy.clips['recover'])
@@ -515,6 +555,7 @@ class EnemyChargeTests(CombatFixture):
 
     def test_animation_starts_new_clip_at_exact_state_boundary(self):
         self.start_charge()
+        self.actor.invulnerability_remaining = 1
         self.assertIs(self.enemy.animation.clip, self.enemy.clips['charge'])
         self.assertEqual(self.enemy.animation.elapsed, 0)
         self.level.update(enemy_rules.CHARGE_SECONDS)
@@ -565,8 +606,7 @@ class EnemyChargeTests(CombatFixture):
 
     def test_buffer_split_preserves_contact_in_first_substep(self):
         self.start_mid_swing()
-        self.level.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
-                                               button=pico.SDL_BUTTON_LEFT))
+        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
         self.actor.buffer_remaining = .005
         reach = ATTACK_REACH + enemy_rules.HURT_HALF_WIDTH
         self.enemy.x, self.enemy.facing = reach - 1, 1
@@ -609,7 +649,8 @@ class EnemyChargeTests(CombatFixture):
                 self.level.reset_combat()
                 actor, enemy = self.level.player, self.level.enemy
                 actor.teleport_guard_remaining = .1
-                enemy.x, enemy.facing = 66 + gap, -1
+                enemy.x = actor.body.bounds[2] - enemy.body.bounds[0] + gap
+                enemy.facing = -1
                 enemy.x_limits = (-inf, inf)
                 enemy.state, enemy.state_remaining = 'charge', enemy_rules.CHARGE_SECONDS
                 self.level.update(.11)

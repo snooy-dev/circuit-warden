@@ -216,6 +216,7 @@ class Character(GameObject):
         self.pushback_direction = 0
         self.pushback_remaining = 0.0
         self.pushback_speed = PUSHBACK_SPEED
+        self.body_bounce_used = False
         self.hurt_direction = 0
         self._attack_recoil_id = 0
         self._attack_recoil_direction = 0
@@ -378,6 +379,7 @@ class Character(GameObject):
         self.velocity_y = self.rise_pose_speed = speed
 
     def bounce_from_enemy(self, direction, speed, elapsed):
+        self.body_bounce_used = True
         if self.state == 'dash':
             self._cancel_dash()
             self._machine.end_dash()
@@ -598,6 +600,8 @@ class Character(GameObject):
         self.attack_sweeps.clear()
         if self.impact_frozen:
             return
+        if self.grounded:
+            self.body_bounce_used = False
         self.invulnerability_remaining = max(0.0, self.invulnerability_remaining - dt)
         self.teleport_guard_remaining = max(0.0, self.teleport_guard_remaining - dt)
         self._begin_fall()
