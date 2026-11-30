@@ -4,6 +4,7 @@
 
 ## 현재 단계
 
+- **보스전 테스트 바로가기·Shift 입력:** F8로 네 플레이 구역·오프닝·사망·정지 메뉴에서 새 보스전으로 이동하고 테스트 재시작도 보스 앞에서 시작한다. Windows 설정 쓰기 없이 전경 Shift만 키보드 훅에서 SDL로 전달한다. 보스전 표적 검사·실제 SDL 화면과 실제 Win32 Shift 전달을 확인했다. 이 PC의 고정 키 바로가기는 원래 꺼져 있어, 켜진 환경의 팝업 차단 자체는 미확인이다. [검증·제한](../specs/046-boss-test-hotkey/verification.md).
 - **워든 사망 연출·리스폰:** 체력 0에서 방전·소멸·암전 후 전원 초입(FAN INTAKE)으로 돌아가 사용자 선택대로 진행을 초기화한다. 사망 중 메뉴 Restart도 같은 시작점으로 복귀한다. 표적 자동 검사 8개와 네 구역·두 창 크기 및 사망 중 메뉴 재시작의 실제 SDL 9사례를 통과했다. 사용자 직접 난이도·연출 평가는 미확인이다. [연출 화면](figures/player-death/discharge.png) · [명세](../specs/046-player-death-respawn/spec.md) · [검증](../specs/046-player-death-respawn/verification.md).
 - **하단 상시 안내 제거:** 중앙 하단의 구역명·TAB MAP 안내를 제거했다. 실제 SDL 화면에서 숨김과 Tab 지도 열기·닫기를 확인했다. 상호작용·사망·진행 알림은 유지한다. [화면](figures/gameplay-hud/no-area-hint.png). PR #40으로 main에 반영했다.
 

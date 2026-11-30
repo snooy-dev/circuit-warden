@@ -285,7 +285,7 @@ class RegionScene(CharacterScene):
 
     def _set_title(self):
         area = b'Secondary Output Filter' if region_of(self.level.layout.room_id) == 'storage' else b'Heatsink and Exhaust'
-        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | Esc: pause')
+        pico.SDL_SetWindowTitle(pico.window, b'Circuit Warden | PSU ' + area + b' | W: service latch | F8: boss test | Esc: pause')
 
     def _restore_service_entry(self):
         self.level.enemy_health = dict(self.service_run.region_enemy_hp)
