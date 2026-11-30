@@ -98,7 +98,6 @@ def _load_clip(images, animation, root=None):
 WARDEN_ART = Path(__file__).resolve().parents[1] / 'assets/warden'
 WARDEN_FX = Path(__file__).resolve().parents[1] / 'assets/warden-fx'
 WARDEN_HURT_FLASH = WARDEN_FX.parent / 'combat' / 'flash' / 'warden-hurt.png'
-ATTACK_FX = {'ground-attack': 'ground', 'air-attack': 'air', 'downstrike': 'down'}
 WARDEN_MOTIONS = (
     'idle', 'walk', 'run-start', 'run', 'sprint', 'jump-start', 'jump-rise', 'jump-fall',
     'jump-land', 'ground-dash', 'air-dash', 'ground-attack', 'air-attack', 'downstrike',
@@ -130,6 +129,30 @@ def _attack_clip(clip):
     return SpriteClip(clip.frames, tuple(end - start for start, end in zip((0, *ends), ends)), loop=clip.loop)
 
 
+def _load_attack_fx(images, name, windup, active_end, duration):
+    path = WARDEN_FX / f'{name}.json'
+    data = json.loads(path.read_text(encoding='utf-8'))
+    image = images.load(WARDEN_FX / f'{name}.png')
+    width, height = data['meta']['pixelfx']['frameSize']
+    px, py = data['meta']['pixelfx']['pivot']
+    frames, times = [], []
+    for entry in data['frames']:
+        if entry['rotated'] or entry['trimmed']:
+            raise ValueError(f'{path}: 회전·잘린 프레임은 지원하지 않습니다.')
+        rect = entry['frame']
+        frames.append(SpriteFrame(image, tuple(rect[k] for k in ('x', 'y', 'w', 'h')),
+                                  (px / width, py / height)))
+        times.append(entry['duration'] / 1000)
+    source = SpriteClip(tuple(frames), tuple(times), loop=False)
+    # v8의 투명 준비 / 원호 전개 / 소멸을 기존 게임 공격 구간에 맞춘다.
+    mapped = []
+    for selection, seconds in ((slice(0, 1), windup), (slice(1, 7), active_end - windup),
+                               (slice(7, None), duration - active_end)):
+        segment = source.durations[selection]
+        mapped.extend(t * seconds / sum(segment) for t in segment)
+    return SpriteClip(source.frames, tuple(mapped), loop=False)
+
+
 def load_clips(images):
     path = WARDEN_ART / 'animations.json'
     clips = {}
@@ -147,10 +170,6 @@ def load_clips(images):
             if clip.loop != (name in ('idle', 'walk', 'run', 'sprint', 'jump-fall')):
                 raise ValueError('동작의 loop 설정을 확인하세요.')
             clips[name] = clip
-            if name in ATTACK_FX:
-                fx = ATTACK_FX[name]
-                effect = dict(animation, file=f'{fx}.png', frameSize=(512, 448), pivot=(256, 272))
-                clips[f'{fx}_fx'] = _load_clip(images, effect, WARDEN_FX)
             if name in ('ground-attack', 'air-attack'):
                 clips['attack' if name == 'ground-attack' else 'air_attack'] = _attack_clip(clip)
             if name == 'hurt':
@@ -161,6 +180,12 @@ def load_clips(images):
                 image.flash_image = mask
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise ValueError(f'애니메이션 설정 오류: {path} ({name}): {error}') from error
+
+    clips['ground_fx'] = _load_attack_fx(images, 'electric-crescent',
+                                        ATTACK_ACTIVE_START, ATTACK_ACTIVE_END, ATTACK_SECONDS)
+    clips['air_fx'] = clips['ground_fx']
+    clips['down_fx'] = _load_attack_fx(images, 'electric-down',
+                                      downstrike.WINDUP, downstrike.ACTIVE_END, downstrike.DURATION)
 
     # 조작을 잠그는 구간은 기존 게임 시간에 맞춰 원본 프레임의 비율을 유지한다.
     clips['downstrike'] = _timed_clip(clips['downstrike'], downstrike.DURATION)
@@ -194,10 +219,6 @@ class Character(GameObject):
         super().__init__()
         self.clips = clips
         self.emit_motion_fx = emit_motion_fx
-        self.attack_overlays = {}
-        for name, fx in ATTACK_FX.items():
-            if f'{fx}_fx' in clips:
-                self.attack_overlays.update(zip(clips[name].frames, clips[f'{fx}_fx'].frames, strict=True))
         self.player = SpritePlayer(clips['idle'])
         self.pose_player = SpritePlayer(clips['idle'])
         self.x = 0.0
@@ -1033,11 +1054,23 @@ class Character(GameObject):
                                                / (HURT_FLASH_END - HURT_FLASH_HOLD))
             draw_sprite(SpriteFrame(mask, frame.rect, frame.pivot), transform, position, size,
                         opacity * strength, flip_x=flip_x)
-        overlay = self.attack_overlays.get(frame)
-        if overlay is not None:
-            fx_width, fx_height = overlay.rect[2:]
-            draw_sprite(overlay, transform, position,
-                        (fx_width * DISPLAY_SCALE, fx_height * DISPLAY_SCALE), opacity, flip_x=flip_x)
+        if self.state in ('attack', 'downstrike') or self.downstrike_impact:
+            downward = self.state == 'downstrike' or self.downstrike_impact
+            effect = self.clips.get('down_fx' if downward else 'air_fx' if self.airborne_swing else 'ground_fx')
+            if effect is not None:
+                if self.downstrike_impact:
+                    overlay = effect.frames[2]
+                else:
+                    self.pose_player.play(effect, restart=True)
+                    self.pose_player.update(self.downstrike_elapsed if downward else self.player.elapsed)
+                    overlay = self.pose_player.frame
+                scale = (1.7 if downward else 1.3) * DISPLAY_SCALE
+                dx, dy = (-5, -31) if downward else (56, 46)
+                socket = (position[0] + dx * self.attack_facing * DISPLAY_SCALE,
+                          position[1] + dy * DISPLAY_SCALE)
+                fx_width, fx_height = overlay.rect[2:]
+                draw_sprite(overlay, transform, socket, (fx_width * scale, fx_height * scale),
+                            opacity, flip_x=self.attack_facing > 0)
 
     def render_items(self):
         return (RenderItem(self._draw, opacity=self.spawn_opacity),)
