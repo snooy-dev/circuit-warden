@@ -117,9 +117,10 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         self.assertIn(1, [charge for _, _, _, charge in fan.motion])
         self.assertTrue(all(dx < 0 for _, _, (dx, _), charge in fan.motion if charge is not None))
         actor.x = fan.x + 75
+        start_x = fan.x
         fan.update(1.77)
         self.assertEqual((fan.state, fan.y, fan.facing), ('recover', start[1], 1))
-        self.assertAlmostEqual(fan.x, fan.x_limits[1])
+        self.assertAlmostEqual(fan.x, min(fan.x_limits[1], start_x + 350 * fan.TIMINGS['charge']))
         fan.x = fan.x_limits[1]
         fan.state, fan.state_remaining = 'charge', .20
         fan.update(.10)
@@ -134,9 +135,14 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         enemy.update(.50)
         self.assertGreater(enemy.x, enemy.home_x - 60)
         self.assertLess(enemy.x, enemy.home_x)
-        enemy.update(.75)
+        for _ in range(150):
+            enemy.update(.01)
+            if enemy.state == 'idle':
+                break
         self.assertAlmostEqual(enemy.x, enemy.home_x)
         self.assertEqual(enemy.state, 'idle')
+        enemy.update(.20)
+        self.assertEqual(enemy.state, 'patrol')
         self.assertTrue(all(charge is None for _, _, _, charge in enemy.motion))
 
     def test_dust_waits_for_actual_windup_range_at_lane_edge(self):

@@ -65,8 +65,8 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
         for bounds in ((60, 0, 61, 180), (-100, 85, 200, 86)):
             with self.subTest(bounds=bounds):
                 level, enemy = self.make_enemy(DiodeHopper)
-                self.add_terrain(level, bounds)
                 self.start_attack(enemy)
+                self.add_terrain(level, bounds)
                 enemy.update(.64)
                 self.assertEqual(enemy.state, 'recover')
                 self.assertAlmostEqual(enemy.y, 0)
@@ -109,6 +109,7 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
         level, enemy = self.make_enemy(DiodeHopper)
         ledge = (100, 0, 200, 40)
         self.add_terrain(level, ledge)
+        level.player.y = 40
         self.start_attack(enemy)
         enemy.update(.64)
         self.assertAlmostEqual(enemy.y, 40)
@@ -149,8 +150,8 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
 
     def test_sentry_bolt_sweeps_wall_and_is_not_respawned_during_same_charge(self):
         level, enemy = self.make_enemy(CoilSentry)
-        self.add_terrain(level, (85, 0, 86, 150))
         self.start_attack(enemy)
+        self.add_terrain(level, (85, 0, 86, 150))
         enemy.update(.6)
         self.assertIsNone(enemy.bolt)
         motion = enemy.extra_attacks[0][1]
