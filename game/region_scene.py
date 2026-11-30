@@ -7,7 +7,7 @@ from game_framework import Canvas, Collider, GameObject, ImageStore, Label, Leve
 from game_framework.collision import blocking_contact, overlaps
 
 from .character import Character, load_clips
-from .charge import ChargeArt
+from .charge import MAX_CAST_CHARGES, ChargeArt
 from .effects import SpriteEffect, TransientEffect
 from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
@@ -347,12 +347,15 @@ class RegionLevel(GameplayLevel):
             self.enter_room(dest, layout.room_id)
 
     def reset_combat(self):
+        from .gameplay_hud import HudEffects
+        self.hud_effects = HudEffects()
         clips = self.player.clips
         self.player.destroy()
         self._spawn_player(clips)
         self.layout.opened.clear()
         self.layout.completed = False
         self.passage.arrival = 0.
+        self.cast_charges = MAX_CAST_CHARGES
         self._cast_cooldown = 0.0
         for enemy in self.enemies:
             enemy.destroy()
@@ -399,8 +402,7 @@ class RegionScene(CharacterScene):
         self.level.layout.opened.update(self.service_run.opened)
         self.level.layout.completed = self.service_run.completed
         self.level.layout.set_colliders()
-        self.service_run.restore_player(self.character)
-        self.level._cast_cooldown = self.service_run.cast_cooldown
+        self.service_run.restore(self.level)
 
     def handle_event(self, event):
         if not self.pause_menu.visible and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
@@ -424,8 +426,7 @@ class RegionScene(CharacterScene):
             self.service_run.region_enemy_hp = dict(self.level.enemy_health)
             self.service_run.opened = set(self.level.layout.opened)
             self.service_run.completed = self.level.layout.completed
-            self.service_run.leave(self.character)
-            self.service_run.cast_cooldown = self.level._cast_cooldown
+            self.service_run.leave(self.level)
             self._remember_passage_camera()
             self.service_run.buffer = self.level.layout.buffer_cell
             # --area로 바로 시작한 경우에도 출력 단자에서 회송 통로를 쓸 수 있다.
