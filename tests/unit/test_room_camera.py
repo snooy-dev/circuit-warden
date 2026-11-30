@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from game.room_camera import CameraRig, CameraZone, ExitView, clamp_camera
+from game.room_camera import CameraRig, CameraZone, ExitView, clamp_camera, vertical_spans
 
 
 class RoomCameraTests(TestCase):
@@ -70,6 +70,15 @@ class RoomCameraTests(TestCase):
         zone = CameraZone.with_passages(bounds, exits)
         self.assertEqual(zone.bounds, bounds)
         self.assertEqual(zone.passage_bounds, (0, 0, 784, 550))
+
+    def test_vertical_follow_respects_the_gap_between_stacked_halls(self):
+        footprint = ((0, 0, 1500, 400), (0, 500, 1500, 1000), (1000, 400, 1500, 500))
+        zone = CameraZone.with_passages(footprint[0], (), vertical_spans(footprint, ()))
+        camera = CameraRig()
+        for x, expected_y in ((100, 200), (1250, 300)):
+            position = (x, 300)
+            frame = camera.frame('room', (zone,), position, (), view_height=400)
+            self.assertEqual(clamp_camera(position, frame, (150, 200))[1], expected_y)
 
     def test_stacked_service_exits_keep_the_landing_floor_during_jump(self):
         camera = CameraRig()

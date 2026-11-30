@@ -12,7 +12,7 @@ from .character import BODY_HEIGHT, Character
 from .encounters import room_encounters
 from .environment_atmosphere import atmospheric_pass
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
-from .room_camera import EXIT_REVEAL, CameraZone, ExitView
+from .room_camera import EXIT_REVEAL, CameraZone, ExitView, vertical_spans
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'assets/levels/power-supply/map.json'
@@ -113,8 +113,9 @@ class PowerSupplyMap(GameObject):
         self.camera_zones = {}
         for room in data['camera']['rooms']:
             key = room['id']
+            spans = vertical_spans(self.footprints[key], self.exit_views[key]) if key in zones else ()
             self.camera_zones[key] = tuple(
-                CameraZone.with_passages(self._rect(*rect), self.exit_views[key])
+                CameraZone.with_passages(self._rect(*rect), self.exit_views[key], spans)
                 for rect in zones.get(key, [room['rect']]))
         rotor = data['layers'][0]['rotor']
         self.fan_bounds = self._rect(*rotor['rect'])

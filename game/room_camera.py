@@ -1,6 +1,7 @@
 """게임 카메라 구역, 출구 프레이밍과 축별 추적 상태."""
 
 from dataclasses import dataclass
+from itertools import pairwise
 from math import exp
 
 
@@ -18,14 +19,19 @@ class ExitView:
     high: float
     wall_edge: float | None = None
 
+    @property
+    def frame_edge(self):
+        return self.edge + (self.side*EXIT_REVEAL if self.axis == 1 else 0.)
+
 
 @dataclass(frozen=True)
 class CameraZone:
     bounds: tuple
     passage_bounds: tuple | None = None
+    vertical_spans: tuple = ()
 
     @classmethod
-    def with_passages(cls, bounds, exits):
+    def with_passages(cls, bounds, exits, vertical_spans=()):
         """영역의 벽에 실제로 맞닿은 개구부만 고정 프레임에 포함한다."""
         frame = list(bounds)
         for gate in exits:
@@ -34,13 +40,32 @@ class CameraZone:
             if (bounds[slot] == gate.wall_edge and
                     max(bounds[across], gate.low) < min(bounds[across+2], gate.high)):
                 # 수직 통로에서는 전환 직전까지 워든의 머리와 발이 보인다.
-                frame[slot] = gate.edge + (gate.side*EXIT_REVEAL if gate.axis == 1 else 0.)
-        return cls(bounds, tuple(frame))
+                frame[slot] = gate.frame_edge
+        return cls(bounds, tuple(frame), vertical_spans)
 
     def distance(self, position):
         x, y = position
         left, bottom, right, top = self.bounds
         return max(left-x, x-right, bottom-y, y-top, 0.)
+
+
+def vertical_spans(footprint, exits):
+    """같은 x에서 이어지는 방 단면만 합친다. 층 사이의 빈 구간은 보존한다."""
+    parts = list(footprint)
+    for gate in exits:
+        if gate.axis == 1:
+            bottom, top = sorted((gate.wall_edge, gate.frame_edge))
+            parts.append((gate.low, bottom, gate.high, top))
+    edges = sorted({x for left, _, right, _ in parts for x in (left, right)})
+    spans = []
+    for left, right in pairwise(edges):
+        intervals = sorted((b, t) for l, b, r, t in parts if l <= left and right <= r)
+        for bottom, top in intervals:
+            if spans and spans[-1][0] == left and bottom <= spans[-1][3]:
+                previous = spans.pop()
+                bottom, top = previous[1], max(previous[3], top)
+            spans.append((left, bottom, right, top))
+    return tuple(spans)
 
 
 def clamp_camera(center, bounds, half_size):
@@ -96,6 +121,19 @@ class CameraRig:
                 frame[3] = frame[1]+view_height
             elif upper_exit and not lower_exit:
                 frame[1] = frame[3]-view_height
+            elif zone.vertical_spans:
+                middle = (frame[1]+frame[3])/2
+                frame[1], frame[3] = middle-view_height/2, middle+view_height/2
+        # 내부 경계를 넘어 이어지는 방만큼 Y를 열되, 단면의 옆과 끝에서
+        # 기존 구도로 연속적으로 돌아가도록 각 축의 거리를 적용한다.
+        x, y = position
+        base_bottom, base_top = frame[1], frame[3]
+        for left, bottom, right, top in zone.vertical_spans:
+            depth = min(y-bottom, top-y)
+            if depth > 0:
+                distance = max(left-x, x-right, 0.)
+                frame[1] = min(frame[1], max(bottom+distance, base_bottom-depth))
+                frame[3] = max(frame[3], min(top-distance, base_top+depth))
         # 같은 벽의 여러 서비스 출구는 마지막으로 접지한 층의 전환선을 따른다.
         nearest = {}
         for gate in service_exits:
