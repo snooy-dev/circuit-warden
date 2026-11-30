@@ -5,6 +5,7 @@
 ## 현재 단계
 
 - **공중 전하 생성 개선:** R당 배터리1칸·전하3개, 연속3회 총9개 생성으로 변경했다. 상단·전방을 우선하고 기존 전하와 예약을 유지하며 각 전하가 독립적으로 만료한다. 표적 자동11개·두 창 크기 네 구역의 지상/공중 SDL16사례를 통과했다. 사용자 직접 조작감은 미확인이다. [검증](../specs/045-aerial-charge-generation/verification.md). [명세](../specs/045-aerial-charge-generation/spec.md) · [영역 이펙트 제안·미적용](../specs/045-aerial-charge-generation/effect-proposal.md).
+- **우클릭 대상 예고:** 실제 자동 선택 전하 하나에 흰 네 귀퉁이를 표시한다. 선택 함수 공유·표적2검사와 실제 SDL 소비 전후를 확인했다. [화면](figures/gameplay-hud/auto-target/before.png) · [검증](../specs/043-gameplay-hud/verification.md#우클릭-대상-표시). 로컬 적용이며 후속 PR은 아직 게시하지 않았다.
 
 - **회로형 HUD 적용·검증:** 왼쪽 세로 배터리3칸·오른쪽 권선5칸과 측면 접점·하단 복귀배선을 적용했다. 전류 이동·피격 방전·배터리 소모/회복 펄스·충전 진행은 게임 시간으로 동작하며 정지 메뉴에서 멈춘다. 표적4검사와 실제 SDL 네 구역·두 창 크기의 입력/화면 검사를 통과했다. [실제 효과](figures/gameplay-hud/coil/live-effects.gif) · [검증·한계](../specs/043-gameplay-hud/verification.md#회로형-hud와-실시간-효과). 사용자 직접 미술·조작 평가는 별도다.
 - **전기 베기 v8 적용·검증:** 가로·아래 원본을 기존 공격 시계에 연결했다. 아래 베기는 기존 시각 크기에 대응하는1.7배·소켓(-5×방향,-31)을 적용했다. 모션·피해·판정·쿨타임은 유지한다. 원본4파일 일치·표적11검사와 실제 SDL 양방향3종·적중·처치·피격·아래 반동을 확인했다. 사용자가 PR 생성·병합을 요청했다. 사용자 직접 조작감은 미확인이다. [화면](figures/electric-slash/index.html) · [검증](../specs/044-electric-slash/verification.md).

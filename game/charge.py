@@ -8,7 +8,7 @@ from pathlib import Path
 import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 
-from game_framework import GameObject, RenderItem, SpriteFrame, draw_sprite
+from game_framework import GameObject, RenderItem, SpriteFrame, draw_sprite, draw_rect
 
 
 ACTIVATION_DISTANCE = 300
@@ -91,6 +91,19 @@ class Charge(GameObject):
     def _draw(self, transform, opacity):
         frame = self.art.frame(self.elapsed, self.value)
         draw_sprite(frame, transform, self.position, frame.rect[2:], opacity)
+        if getattr(self.level, 'automatic_charge_target', None) is self:
+            # 화면 픽셀 배율에 따라 과도하게 커지는 원 대신 작은 네 귀퉁이.
+            x, y = self.position
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    cx, cy = x + sx * 25, y + sy * 25
+                    for w, h in ((8, 2), (2, 8)):
+                        left = cx - w if sx > 0 else cx
+                        bottom = cy - h if sy > 0 else cy
+                        draw_rect(transform, (left-1, bottom-1, left+w+1, bottom+h+1),
+                                  (10, 23, 33), opacity)
+                        draw_rect(transform, (left, bottom, left+w, bottom+h),
+                                  (216, 250, 240), opacity)
 
     def render_items(self):
         if self.spent:
