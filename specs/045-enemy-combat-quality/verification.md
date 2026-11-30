@@ -35,5 +35,11 @@ FR-001/002는 전 종 전후 평가·참고 분석, FR-003~006은 종류별 준�
 ### 연사 모션 후속 검사
 
 - 실제 발사 수와 상태 시계로 코일·보스의 반동 클립을 다시 시작한다. 첫 탄에 맞아 취소되어도 반동은 정착까지 이어지고 후속 반동을 만들지 않는다.
-- `EnemyCombatQualityTests.test_volley_body_recoils_on_each_real_shot_with_partition_independence` 및 취소 후 정착 표적 검사: 2개 통과. 실제 manifest의 코일2→3→0, 보스7→6→0 자세를 1회/7회 분할 시간에서 대조했다.
+- `EnemyCombatQualityTests.test_each_fired_round_restarts_body_pose_and_settles_between_shots` 및 취소 후 정착 표적 검사: 2개 통과. 실제 manifest의 코일2→3→0, 보스7→6→0 자세를 1회/7회 분할 시간에서 대조했다.
 - `-m tests.smoke.enemy_combat_quality_smoke --width 1024 --output art/combat-quality/after-play/1024-volley-motion --case coil_sentry --case shot`: 좌우4상황 모두 체력5/5·회복 반격 통과. 실발사별 시작·중간·정착30 PNG를 직접 확인했다.
+
+### 최신 main 통합
+
+- 2026-11-30 `git fetch origin main`으로 `a00713d`의 회로형 HUD·전하 재고 개선을 확인하고 `git merge --no-commit origin/main`으로 통합했다. progress의 두 진행 항목을 모두 보존했다. 전투 코드의 자동 병합 후 보스 이벤트·처치·HUD 시계가 함께 유지됨을 확인했다.
+- `-m unittest tests.integration.test_power_supply_boss tests.unit.test_enemy_combat_quality`: 18개 통과.
+- `-m tests.smoke.enemy_combat_quality_smoke --width 1024 --case battle --output art/combat-quality/after-main`: 최신 HUD와 보스4공격·과부하·처치·출구2440프레임, 체력5/5 통과.

@@ -51,6 +51,8 @@ SDL 이벤트 주입·픽셀 검사는 사람의 플레이 품질 평가와 다�
 
 ## 사용자 요청 시 전체 회귀
 
+전하 재고·소켓 HUD는 `tests.smoke.gameplay_hud_smoke --output-dir <출력 폴더> --width 1280`(또는1024)로 실제 SDL R 입력·회복·피격·정지·재시작과 코어 픽셀을 검사한다. 충전 경계·실패·장면 왕복은 `tests.integration.test_charge_scene`의 해당 개별 메서드를 선택한다. [표적 실행 명령과 근거](../specs/043-gameplay-hud/verification.md).
+
 전체 회귀는 사용자가 명시적으로 요청한 경우에만 실행한다. 기본적으로 이번 구현에서 바꾼 동작과 직접 영향을 받는 동작에 맞춰 검사를 선택한다.
 
 ```powershell
