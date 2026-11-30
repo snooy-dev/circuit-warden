@@ -13,6 +13,11 @@ from game.scene import CharacterScene
 
 
 class CombatImpactTests(test_basic_enemy.CombatFixture):
+    def click(self):
+        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
+        self.level.update(0)
+        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_j))
+
     def setUp(self):
         super().setUp()
         self.enemy.state, self.enemy.state_remaining = 'recover', 10
@@ -26,17 +31,33 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
         self.strike()
         self.assertEqual(self.enemy.hp, 2)
         self.assertIsNone(self.level.impact_clock.profile)
+        self.assertEqual(self.level.impact_shake.duration, .16)
         self.assertTrue(any(isinstance(obj, ImpactBurst) for obj in self.level.objects))
         before = self.actor.x, self.enemy.x
         self.level.update(.02)
         self.assertLess(self.actor.x, before[0])
         self.assertGreater(self.enemy.x, before[1])
+        self.assertTrue(any(self.level.impact_shake.offset))
+        elapsed = self.level.impact_shake.elapsed
+        self.level.update(.02)
+        self.assertGreater(self.level.impact_shake.elapsed, elapsed)
+        self.assertEqual(self.enemy.hp, 2)
+
+    def test_whiff_never_shakes_camera(self):
+        self.enemy.x = 400
+        self.click()
+        for _ in range(40):
+            self.level.update(.01)
+            self.assertEqual(self.level.impact_shake.offset, (0., 0.))
+            self.assertEqual(self.level.impact_shake.duration, 0.)
+        self.assertEqual(self.enemy.hp, 3)
 
     def test_kill_is_immediate_but_visuals_remain_and_reset_clears_them(self):
         self.enemy.hp = 1
         self.strike()
         self.assertIsNone(self.enemy.level)
         self.assertEqual(self.level.impact_clock.profile, KILL_FREEZE)
+        self.assertEqual(self.level.impact_shake.duration, .5)
         self.assertTrue(any(isinstance(obj, FallenEnemy) for obj in self.level.objects))
         self.level.update(max(0, .04 - self.level.impact_clock.elapsed))
         elapsed = self.actor.player.elapsed

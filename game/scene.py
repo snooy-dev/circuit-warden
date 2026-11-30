@@ -203,9 +203,6 @@ class GameplayLevel(Level):
                     x_limits=tuple(entry['x_limits']))))
 
     def _show_motion_fx(self, name, position, facing):
-        if name == 'attack':
-            self.impact_shake.trigger(attack=True)
-            return
         if name == 'dash':
             for obj in self.objects:
                 if isinstance(obj, DashEffect):
@@ -632,12 +629,12 @@ class GameplayLevel(Level):
         self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, facing, 1.5,
                                 draw_order=1, angle=90 if direction[1] else 0))
         self.spawn(ImpactBurst(point, direction, strong=enemy.hp == 0))
+        self.impact_shake.trigger(hit=enemy.hp > 0)
         if enemy.hp == 0:
             frame = enemy.frame
             size = tuple(value * enemy.DRAW_SCALE for value in frame.rect[2:])
             self.spawn(FallenEnemy(frame, (enemy.x, enemy.y), size, enemy.facing, direction))
             self.impact_clock.trigger(KILL_FREEZE)
-            self.impact_shake.trigger()
 
     def _show_player_hit(self, position, facing):
         self.impact_clock.trigger(HURT_FREEZE, 2)

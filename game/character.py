@@ -663,8 +663,6 @@ class Character(GameObject):
         started = action == 'attack'
         aim = self.buffered_attack_aim if started else None
         down = aim[1] if aim is not None else pico.SDLK_s in self.pressed
-        if started:
-            self._emit_motion('attack')
         if started and self.state == 'jump' and not self.grounded and down:
             self._machine.downstrike()
             self.downstrike_elapsed = 0.0
