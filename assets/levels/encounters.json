@@ -494,7 +494,7 @@
       "kind": "leaking_capacitor",
       "position": [
         778,
-        182
+        105
       ],
       "x_limits": [
         778,
@@ -537,7 +537,19 @@
       ]
     }
   ],
-  "S04": [],
+  "S04": [
+    {
+      "kind": "metal_dust",
+      "position": [
+        921,
+        250
+      ],
+      "x_limits": [
+        868,
+        974
+      ]
+    }
+  ],
   "S05": [
     {
       "kind": "leaking_capacitor",
@@ -555,12 +567,12 @@
     {
       "kind": "leaking_capacitor",
       "position": [
-        624.0,
-        175
+        674.7,
+        90
       ],
       "x_limits": [
-        624.0,
-        624.0
+        674.7,
+        674.7
       ]
     },
     {
@@ -781,12 +793,12 @@
     {
       "kind": "diode_hopper",
       "position": [
-        485,
+        1323,
         167
       ],
       "x_limits": [
-        405,
-        565
+        1302,
+        1344
       ]
     }
   ],

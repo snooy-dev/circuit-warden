@@ -187,8 +187,8 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
 
     def test_active_contact_gap_allows_basic_jumps_in_both_directions(self):
         actor, layout = self.scene.character, self.level.layout
-        for x, key in ((1698, pico.SDLK_d), (1855, pico.SDLK_a)):
-            actor.arrive_at_charge((x, -1400 + BODY_HEIGHT / 2))
+        for x, key in ((1715, pico.SDLK_d), (1864, pico.SDLK_a)):
+            actor.arrive_at_charge((x, -1330 + BODY_HEIGHT / 2))
             actor.clear_input()
             actor.view_bounds = layout.rooms['sump']
             layout.contact_elapsed = 1.83
@@ -197,9 +197,9 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
             crossed = False
             for _ in range(100):
                 self.level.update(.01)
-                if layout.contact_phase == 'active' and 1740 <= actor.x <= 1812:
+                if layout.contact_phase == 'active' and 1740 <= actor.x <= 1830:
                     crossed = True
-                    self.assertGreater(actor.y, -1360)
+                    self.assertGreater(actor.y, -1290)
             self.assertTrue(crossed and actor.grounded)
             self.assertEqual(actor.hp, actor.MAX_HP)
 

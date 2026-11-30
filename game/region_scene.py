@@ -6,7 +6,7 @@ from engine.rendering.drawing import _sdl
 from game_framework import Canvas, Collider, GameObject, ImageStore, Label, LevelScene, RenderItem, draw_image
 from game_framework.collision import blocking_contact, overlaps
 
-from .character import Character, load_clips
+from .character import FAN_EJECTION_SECONDS, Character, load_clips
 from .charge import MAX_CAST_CHARGES, ChargeArt
 from .effects import SpriteEffect, TransientEffect
 from .encounters import ENCOUNTERS, room_encounters
@@ -14,9 +14,8 @@ from .enemy import ENEMY_TYPES, load_enemy_clips
 from .gimmick_art import GimmickArt
 from .layered_environment import LayeredEnvironment
 from .level_gimmicks import (BOARD_BOUNDS, BOARD_DELAY, BOARD_REST, BOARD_SWING, FAN_CYCLE,
-                             FAN_OPENING, PIN_BOUNDS, SPRING_BOUNDS, SPRING_SPEED, WIND_BOUNDS,
-                             WIND_CYCLE, WIND_SPEED, cycle_phase, fan_angle, hits_spring,
-                             pin_contact, rotor_contact)
+                             FAN_JET_BOUNDS, PIN_BOUNDS, SPRING_BOUNDS, SPRING_SPEED,
+                             cycle_phase, fan_angle, hits_spring, pin_contact)
 from .level_pits import LevelPits
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
@@ -45,7 +44,6 @@ class RegionMap(GameObject):
 
     def load(self, room_id):
         self.room_id = room_id
-        self.wind_elapsed = 0.
         self.fan_elapsed = self.spring_fraction = self.board_load = self.board_fraction = 0.
         self.board_elapsed = None
         self.spring_attack = None
@@ -77,12 +75,7 @@ class RegionMap(GameObject):
     def update(self, dt):
         self.scenery.update(dt)
         player = self.level.player
-        if self.room_id == 'C03':
-            self.wind_elapsed += dt
-            if (self.wind_phase == 'active' and player.state not in ('dash', 'hurt')
-                    and not player.teleport_guard_remaining and overlaps(player.hurt_box, WIND_BOUNDS)):
-                player.x = player.clamped_horizontal_target(player.x + WIND_SPEED * dt)
-        elif self.room_id == 'C07':
+        if self.room_id == 'C07':
             self.fan_elapsed += dt
         elif self.room_id == 'S06':
             self._update_board(player, dt)
@@ -104,8 +97,8 @@ class RegionMap(GameObject):
             self.board_fraction = self.board_elapsed / BOARD_SWING
         elif self.board_elapsed <= BOARD_SWING + BOARD_REST:
             self.board_fraction = 1.
-        elif player.y < top and left < player.hurt_box[2] and player.hurt_box[0] < right:
-            # 회수턱에서 다시 올라갈 머리 공간을 워든이 나갈 때까지 열어 둔다.
+        elif overlaps(player.hurt_box, BOARD_BOUNDS):
+            # 기판의 원래 설치면 안에 몸이 남아 있을 때만 복귀를 늦춘다.
             self.board_elapsed = BOARD_SWING + BOARD_REST
             self.board_fraction = 1.
         else:
@@ -114,10 +107,6 @@ class RegionMap(GameObject):
                 self.board_elapsed = None
                 self.board_load = 0.
                 self.set_colliders()
-
-    @property
-    def wind_phase(self):
-        return cycle_phase(self.wind_elapsed, WIND_CYCLE)
 
     @property
     def fan_phase(self):
@@ -137,15 +126,15 @@ class RegionMap(GameObject):
                     player.rebound_from_downstrike(player.y, speed=SPRING_SPEED)
                     break
             return
-        if player.teleport_guard_remaining or player.invulnerability_remaining:
+        if player.teleport_guard_remaining:
             return
-        if self.room_id == 'S04' and pin_contact(player.hurt_box):
-            bounds = PIN_BOUNDS
-        elif self.room_id == 'C07' and self.fan_phase == 'active' and rotor_contact(player.hurt_box, self.fan_angle):
-            bounds = FAN_OPENING
-        else:
+        if self.room_id == 'C07' and self.fan_phase == 'active' and overlaps(player.hurt_box, FAN_JET_BOUNDS):
+            player.begin_fan_ejection()
+            self.level.mode.clear_input()
             return
-        direction = -1 if player.x < (bounds[0] + bounds[2]) / 2 else 1
+        if self.room_id != 'S04' or player.invulnerability_remaining or not pin_contact(player.hurt_box):
+            return
+        direction = -1 if player.x < (PIN_BOUNDS[0] + PIN_BOUNDS[2]) / 2 else 1
         if player.take_hit(direction):
             self.level._show_player_hit(player.center, direction)
 
@@ -224,16 +213,19 @@ class RegionMap(GameObject):
 
     def render_items(self):
         items = (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))
-        if self.room_id in ('S02', 'S04', 'S06', 'C03', 'C07'):
-            return (*items, RenderItem(self._draw_gimmick, draw_order=-3 if self.room_id == 'C07' else -1))
+        if self.room_id == 'C07':
+            return (*items, RenderItem(self._draw_gimmick, draw_order=-3), RenderItem(self._draw_blast, 1))
+        if self.room_id in ('S02', 'S04', 'S06'):
+            return (*items, RenderItem(self._draw_gimmick, draw_order=-1))
         return items
+
+    def _draw_blast(self, transform, opacity):
+        self.gimmick_art.draw_fan_blast(transform, opacity, FAN_JET_BOUNDS, self.fan_phase, self.fan_elapsed)
 
     def _draw_gimmick(self, transform, opacity):
         art = self.gimmick_art
-        if self.room_id == 'C03':
-            art.draw_wind(transform, opacity, WIND_BOUNDS, self.wind_phase, self.wind_elapsed)
-        elif self.room_id == 'C07':
-            art.draw_fan(transform, opacity, FAN_OPENING, self.fan_phase, self.fan_angle)
+        if self.room_id == 'C07':
+            art.draw_fan(transform, opacity, FAN_JET_BOUNDS, self.fan_phase, self.fan_angle, self.fan_elapsed)
         elif self.room_id == 'S02':
             art.draw_spring(transform, opacity, SPRING_BOUNDS, self.spring_fraction)
         elif self.room_id == 'S04':
@@ -447,7 +439,7 @@ class RegionScene(CharacterScene):
                 break
 
     def _follow_camera(self, dt, previous_x):
-        if not self.transform.valid:
+        if not self.transform.valid or self.character.fan_ejection_elapsed is not None:
             return
         layout, player = self.level.layout, self.character
         focus_y = player.center[1]
@@ -465,6 +457,7 @@ class RegionScene(CharacterScene):
         self.room_label.text = f'{layout.room_id}  {layout.room.name}'
         dest = layout.nearby_exit(self.character)
         self.exit_label.text = layout.hint(dest) if dest else ''
-        if self.character.hp == 0:
+        elapsed = self.character.fan_ejection_elapsed
+        if self.character.hp == 0 and (elapsed is None or elapsed >= FAN_EJECTION_SECONDS):
             self.exit_label.text = 'WARDEN DOWN  /  ESC: PAUSE MENU'
         self.renderer.draw_ui(self.power_canvas, self.power_canvas.transform(self.engine.viewport))

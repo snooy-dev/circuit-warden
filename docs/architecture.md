@@ -2,7 +2,7 @@
 
 ## 레벨 기믹 교체
 
-`level_gimmicks.py`는 주기·실장 좌표·검격 접촉·핀/회전 날개의 실제 피해 윤곽을 정의하고 `gimmick_art.py`는 같은 상태를 그린다. PowerSupplyMap은 접점 위상과 접지 해제를 소유하고 GameplayLevel은 기존 Charge로 잔류전하를 생성·소비·정리한다. RegionMap은 C03 공중 횡풍, S02 아래 베기 반발, S06 기판의 체류/기울기/복원, S04 핀, C07 팬을 갱신한다. 판은 배우가 아래 회수 공간을 벗어난 뒤 복귀하고, 복귀를 마친 뒤 충돌면을 되살린다. 팬 피해는 파손 가드 안에서 원화 마스크와 같은 회전각으로 판정한다. 폐기한 절연 덮개의 상태·게임 자산은 제거했고 C04의 원래 갭을 지형/피트 데이터에 함께 복원했다. [규칙](systems/level-gimmicks.md) · [작업](../specs/045-gimmick-traversal/plan.md).
+`level_gimmicks.py`는 주기·실장 좌표·검격 접촉·개별 핀 접촉·정면 송풍 범위를 정의하고 `gimmick_art.py`는 같은 상태를 그린다. PowerSupplyMap은 접점 위상과 접지 해제를 소유하고 GameplayLevel은 기존 Charge로 잔류전하를 생성·소비·정리한다. RegionMap은 S02 반발, S06 기판 체류/회전/복원, S04 핀, C07 분출을 갱신한다. 판은 아래 회수 공간을 배우가 비운 뒤 복귀한다. 팬의 강풍에 닿으면 Character.begin_fan_ejection으로 사망과 입력 차단을 확정하고, GameplayLevel의 사망 분기에서 앞쪽 낙하 시계만 진행한다. 실제 충돌/카메라 위치를 고정한 채 Character의 별도 RenderItem이 확대·하강하여 전경 앞으로 사라진다. 횡풍·절연 덮개·날개 픽셀 접촉 마스크는 폐기했다. [규칙](systems/level-gimmicks.md) · [작업](../specs/046-gimmick-level-design/plan.md).
 
 상태: **실행 기반·P1~P5 프레임워크·스프라이트·캐릭터 표시와 이동 검사 main 통합 / 자동·실제 SDL 검증 근거 보존 / 캐릭터 사용자 직접 품질 미확인**
 

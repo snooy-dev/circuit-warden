@@ -1,0 +1,89 @@
+{
+  "area": "C03",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        312.4814719996648,
+        175.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "CoilSentry",
+        "LeakingCapacitor",
+        "CoolingFan"
+      ],
+      "shutters": []
+    },
+    {
+      "check": "C02에서 횡풍 없는 네 단차로 C04 출구 도달 및 귀환",
+      "position": [
+        67.0,
+        715.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "C02",
+        "C03",
+        "C04",
+        "C03"
+      ],
+      "heights": [
+        305,
+        435,
+        575,
+        715
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "C03-installed-1280.png",
+      "stage": "installed",
+      "time": 1.385,
+      "position": [
+        312.4814719996648,
+        175.0
+      ],
+      "camera": [
+        731.0,
+        360.60407008073594
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "C03-fanless-upper-1280.png",
+      "stage": "fanless-upper",
+      "time": 4.606,
+      "position": [
+        618.7824000019581,
+        715.0
+      ],
+      "camera": [
+        731.3206973273274,
+        638.0215866125925
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [],
+  "motion_frames": 0
+}

@@ -16,15 +16,16 @@ class GimmickArt:
         self.textures = {}
 
     def _draw(self, name, transform, opacity, bounds, *, frame=0, frames=1, columns=1,
-              angle=0, folder='gimmicks'):
+              angle=0, folder='gimmicks', source=None):
         key = (folder, name)
         if key not in self.textures:
             image = self.images.load(f'levels/environment/{folder}/{name}.png')._borrow()
             _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
             self.textures[key] = image
         image = self.textures[key]
-        width, height = image.w//columns, image.h//(frames//columns)
-        source = None if frames == 1 else (width*(frame%columns), height*(frame//columns), width, height)
+        if frames > 1:
+            width, height = image.w//columns, image.h//(frames//columns)
+            source = (width*(frame%columns), height*(frame//columns), width, height)
         draw_image(image, transform, bounds, opacity, source=source, angle=angle)
 
     def draw_contacts(self, transform, opacity, bounds, phase, elapsed):
@@ -38,16 +39,6 @@ class GimmickArt:
             self._draw('discharge', transform, opacity, stock,
                        frame=frame + (8 if phase == 'active' else 0), frames=16)
 
-    def draw_wind(self, transform, opacity, bounds, phase, elapsed):
-        left, bottom, _, _ = bounds
-        floor = bottom-45
-        stock = (left-101, floor-16, left+3, floor+158)
-        self._draw('fan-duct', transform, opacity, stock)
-        if phase in ('warning', 'active', 'recovery'):
-            frame = int(elapsed*(30 if phase == 'active' else 17)) % 24
-            self._draw('fibres', transform, opacity, bounds,
-                       frame=frame + (24 if phase == 'active' else 0), frames=48, columns=4)
-
     def draw_spring(self, transform, opacity, bounds, fraction):
         left, floor, right, top = bounds
         stock = (left-12, floor-10, right+14, top+11)
@@ -59,19 +50,25 @@ class GimmickArt:
 
     def draw_board(self, transform, opacity, bounds, fraction, warning):
         left, _, right, top = bounds
-        width, height = right-left, 44
-        angle = 65*fraction + (2 if warning else 0)
+        width, height = right-left, 40
+        angle = 76*fraction + (1.3 if warning else 0)
         theta = radians(angle)
         # 가장 왼쪽 PCB 소켓에 물린 단면은 처져도 제자리에 남는다.
         dx, dy = width/2-4, -height/2+4
         cx = left+4 + dx*cos(theta) + dy*sin(theta)
         cy = top + dy*cos(theta) - dx*sin(theta)
-        self._draw('board-socket', transform, opacity, (left-40, top-98, left+20, top+6))
-        self._draw('carbon-board', transform, opacity, (cx-width/2, cy-height/2, cx+width/2, cy+height/2),
-                   frame=int(warning), frames=2, angle=angle)
+        # 기존 PCB 실장대의 단차·금속 기둥을 왼쪽 지형에 그대로 묻는다.
+        self._draw('board-seat', transform, opacity, (left-50,top-62,left+4,top-12),
+                   folder='structure', source=(33,15,98,123))
+        self._draw('board-catch', transform, opacity, (right-7,top-21,right+67,top+65))
+        stock = (cx-width/2,cy-height/2,cx+width/2,cy+height/2)
+        self._draw('ledge', transform, opacity, stock, angle=angle,
+                   folder='structure', source=(121,2,269,64))
+        self._draw('carbon-board', transform, opacity, stock, frame=int(warning), frames=2, angle=angle)
+        self._draw('board-socket', transform, opacity, (left-33,top-32,left+23,top+6))
 
-    def draw_fan(self, transform, opacity, bounds, phase, angle):
-        _, floor, right, _ = bounds
+    def draw_fan(self, transform, opacity, bounds, phase, angle, elapsed):
+        _, _, right, top = bounds
         cx, cy = FAN_CENTER
         radius = FAN_CANVAS_SIZE/2
         # 프레임 원화의 구멍 중심은 380×410 시트의 (190,184)다.
@@ -81,5 +78,17 @@ class GimmickArt:
         self._draw('intake-rotor', transform, opacity, (cx-radius, cy-radius, cx+radius, cy+radius),
                    angle=angle+FAN_PARK_ANGLE, folder='components')
         self._draw('fan-guard', transform, opacity, (cx-404, cy-404, cx+404, cy+404))
-        self._draw('fan-sensor', transform, opacity, (right+2, floor+87, right+36, floor+111),
-                   frame=('idle','warning','active','recovery').index(phase), frames=4)
+        sensor = ('idle','warning','active','recovery').index(phase)
+        if phase == 'warning' and int(elapsed*6)%2:
+            sensor = 3
+        self._draw('fan-sensor', transform, opacity, (right+4,top-33,right+38,top-9),
+                   frame=sensor, frames=4)
+
+    def draw_fan_blast(self, transform, opacity, bounds, phase, elapsed):
+        if phase == 'idle':
+            return
+        left, floor, right, top = bounds
+        x, y = (left+right)/2, (floor+top)/2
+        frame = int(elapsed*(30 if phase == 'active' else 16)) % 24
+        self._draw('fan-jet', transform, opacity, (x-140,y-192,x+152,y+170),
+                   frame=frame+(24 if phase == 'active' else 0), frames=48, columns=8)

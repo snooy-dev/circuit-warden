@@ -16,7 +16,8 @@ from engine.rendering.drawing import _sdl, draw_image
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
-from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, WARDEN_FX, Character, _load_clip, load_clips
+from .character import (DASH_SECONDS, DASH_KEYS, FAN_EJECTION_SECONDS, MOVE_KEYS, WARDEN_FX,
+                        Character, _load_clip, load_clips)
 from .effects import DashEffect, SpriteEffect, TransientEffect
 from .impact_effects import ImpactBurst, FallenEnemy
 from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE
@@ -408,6 +409,11 @@ class GameplayLevel(Level):
         if real_dt > 0 and not dt:
             return
         if self.player.hp == 0:
+            ejection = self.player.fan_ejection_elapsed
+            if ejection is not None and ejection < FAN_EJECTION_SECONDS:
+                step = min(real_dt, FAN_EJECTION_SECONDS - ejection)
+                self.layout.fan_elapsed += step
+                self.player.update_fan_ejection(step)
             for obj in self.objects:
                 if isinstance(obj, TransientEffect):
                     obj.update(dt)
@@ -433,6 +439,8 @@ class GameplayLevel(Level):
         if self.power_entry_effect is not None:
             self._update_power_entry()
         self._update_environment()
+        if not self.player.hp:
+            return
         damage_candidates = []
         if dt:
             velocity = ((self.player.x - player_position[0]) / dt,

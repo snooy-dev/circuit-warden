@@ -1,4 +1,4 @@
-"""PSU 접점, 냉각 덕트, 접지 스프링, 땜면과 팬 가드의 픽셀 시트를 굽는다."""
+"""접점, 판스프링, 기판 고정구, 땜면과 정면 송풍구의 픽셀 시트를 굽는다."""
 
 from math import cos, pi, sin
 from pathlib import Path
@@ -127,75 +127,6 @@ def save_sheet(name, frames, columns=1):
     sheet.save(OUTPUT / (name+'.png'), optimize=True)
 
 
-def air_guide():
-    image = blank((52, 87))
-    d = ImageDraw.Draw(image)
-    # 세 장의 얇은 절곡 날개가 냉각핀 사이에서 올라와 오른쪽으로 굽는다.
-    d.polygon([(1, 78), (9, 74), (39, 74), (44, 78), (39, 84), (4, 84)],
-              fill='#242c34')
-    d.line([(2, 78), (12, 76), (36, 76), (41, 78)], fill='#666c6b')
-    screw(d, 9, 80)
-    screw(d, 36, 80)
-    for x, top, reach in ((4, 13, 51), (12, 26, 49), (21, 38, 47)):
-        bend = [(x, 76), (x+1, top+21), (x+4, top+15), (x+10, top+8),
-                (x+18, top+4), (reach-4, top), (reach, top)]
-        inner = [(px+2, py+3) for px, py in reversed(bend)]
-        d.polygon(bend+inner, fill='#43515b')
-        d.line(bend, fill='#758189')
-        d.line([(x+2, 74), (x+3, top+21), (x+6, top+16)], fill='#2d3740')
-        d.line([(reach-7, top+2), (reach-2, top+1)], fill='#9b9c90')
-    # 측판은 아래쪽만 막는다. 뒤쪽의 어두운 핀이 판 사이로 보인다.
-    d.polygon([(3, 75), (3, 62), (7, 59), (15, 60), (27, 67), (34, 72),
-               (35, 77)], fill='#323c45')
-    d.line([(4, 62), (8, 60), (14, 61), (25, 67)], fill='#59626a')
-    for x in (9, 15, 21):
-        d.line((x, 68, x+2, 67), fill='#1a242d', width=2)
-    d.line([(33, 34), (37, 31), (41, 32), (44, 30)], fill='#817c6e')
-    stipple(image, 15, .08)
-    return image
-
-
-def airflow(frame, warning):
-    image = blank((85, 95))
-    d = ImageDraw.Draw(image)
-    phase = 2*pi*frame/24
-    rng = Random(771)
-
-    def stream(x, lane):
-        t = x/84
-        # 상단 발판의 착지면을 지나며 상부 빈 공간으로 퍼지는 흩날림.
-        return (28+23*lane + 21*(1-t)**3 - (17-13*lane)*t
-                + (2+3*t)*sin(t*7+phase-lane*1.7))
-
-    # 먼지 막은 연속된 사각 면 대신 분리된 굽은 갈래들로 보인다.
-    for k, lane in enumerate((0, .30, .70, 1.)):
-        start = round(1+(frame*2+k*11) % (10 if warning else 27))
-        length = 13 if warning else (36, 49, 34, 51)[k]
-        upper, lower = [], []
-        for i in range(length):
-            x = start + i
-            y = stream(x, lane)
-            w = (2 if warning else 4)*sin(pi*i/length)**.8
-            upper.append((x, round(y-w)))
-            lower.append((x, round(y+w*.55)))
-        d.polygon(upper + lower[::-1], fill=(173, 178, 179, 31 if warning else 53))
-        d.line(upper[3:-4], fill=(196, 192, 177, 61 if warning else 103))
-    for i in range(21 if not warning else 9):
-        t = (rng.random()+frame/24) % 1
-        lane = rng.uniform(-.25, 1.26)
-        x = round(t*(28 if warning else 86))
-        y = round(stream(x, lane)+rng.uniform(-2, 2))
-        length = rng.randrange(2, 10)
-        alpha = round(204*min(1, 8*t, 9*(1-t)))
-        d.line([(x-length, y+1), (x-3, y), (x, y-1)],
-               fill=(196, 181, 153, alpha))
-        if i % 4 == 0:
-            d.point((x, y-2), fill=(217, 202, 171, alpha))
-    # 오른쪽 높은 핀의 몸체 안에는 흐름이 들어가지 않는다.
-    d.rectangle((41, 53, 84, 94), fill=(0,0,0,0))
-    return image
-
-
 def spring(frame):
     image = blank((38, 23))
     d = ImageDraw.Draw(image)
@@ -235,90 +166,139 @@ def pins():
     return image
 
 
-def damaged_board(warning):
-    image = blank((85, 22))
+def board_trim(warning):
+    """판금 바탕 위에 붙는 PCB 앞면의 패드·층간 단면·접촉자만 그린다."""
+    image = blank((83, 20))
     d = ImageDraw.Draw(image)
-    # 무거운 모듈러 보드의 전단면과 가늘게 박리된 유리섬유 층.
-    rim = [(0, 2), (8, 1), (52, 1), (55, 2), (62, 1), (79, 1),
-           (84, 3), (80, 5), (82, 6), (76, 8), (74, 8), (66, 11),
-           (39, 10), (21, 11), (3, 10)]
-    d.polygon(rim, fill='#353b3b')
-    d.polygon([(1, 3), (53, 3), (58, 4), (76, 2), (82, 3), (77, 6),
-               (72, 6), (66, 8), (40, 8), (20, 9), (2, 8)], fill='#414a47')
-    d.line([(1, 3), (23, 2), (42, 2)], fill='#84877b')
-    d.line([(3, 9), (26, 10), (39, 9), (65, 10), (71, 8)], fill='#716653')
-    for x in (15, 31, 62):
-        d.line([(x, 5), (x+5, 5), (x+7, 3), (x+11, 3)], fill='#85877a')
-        d.point((x, 6), fill='#b1ab92')
-    d.polygon([(42, 2), (53, 2), (56, 4), (61, 4), (56, 7), (51, 9),
-               (42, 7), (38, 7), (42, 4)], fill='#24282b')
-    d.line([(50, 0), (49, 3), (52, 4), (47, 6), (48, 8), (45, 11)], fill='#161c20')
-    d.line([(52, 2), (53, 4), (49, 6)], fill='#8e7560')
-    d.line([(78, 7), (74, 10), (72, 10), (68, 13)], fill='#93806b')
-    # 부품 면의 짧은 납땜 다리와, 왼쪽 소켓 속 접촉자 행.
-    for x in (5, 9, 13, 22, 26):
-        d.line((x, 11, x, 13), fill='#6a6860')
-    d.polygon([(2, 11), (7, 11), (9, 14), (8, 19), (4, 20), (2, 17)], fill='#333a40')
-    screw(d, 5, 16)
-    stipple(image, 80, .12)
+    # 상판은 단면 끝까지 같은 두께를 유지한다. 앞면 금속 접점들은 수평으로 절단돼 있다.
+    d.polygon([(1, 13), (81, 13), (81, 16), (77, 17), (4, 17)], fill='#292c30')
+    d.line((3, 14, 80, 14), fill='#5a5651')
+    d.line((7, 16, 75, 16), fill='#3c3938')
+    for x in (10, 13, 16, 20, 23):
+        d.line((x, 15, x, 17), fill='#918069')
+    # 주석 버스와 두 개의 납땜 패드. 탄화는 고정 나사를 당긴 자리만 남긴다.
+    d.line([(18, 9), (22, 9), (26, 7), (34, 7)], fill='#747672')
+    d.line([(33, 7), (37, 7), (41, 10), (52, 10)], fill='#535754')
+    for x,y in ((17,9),(35,7),(53,10)):
+        d.ellipse((x-2,y-1,x+2,y+1),fill='#45494b')
+        d.line((x-1,y-1,x,y-1),fill='#96968c')
+    d.polygon([(65, 5), (70, 4), (75, 5), (80, 4), (81, 9), (77, 11),
+               (69, 10)], fill='#22272b')
+    d.ellipse((72, 4, 78, 8),fill='#716b5f')
+    d.ellipse((73, 5, 77, 8),fill='#202429')
+    fissure = [(75,7),(73,9),(75,10),(74,12),(77,14)]
+    d.line(fissure, fill='#a18c70' if warning else '#554d45')
     if warning:
-        d.line([(51, 0), (49, 3), (52, 4), (47, 7), (47, 8), (44, 12)], fill='#9b8065')
-        d.line([(45, 11), (43, 14), (39, 15)], fill='#726653')
-        for x,y in ((43,17),(48,20),(37,13),(69,16)):
-            d.point((x,y), fill='#91806d')
+        for x, y in ((75, 17), (71,18), (78,19)):
+            d.point((x, y), fill='#9e9280')
     return image
 
 
-def board_socket():
-    image = blank((30, 52))
+def board_jaw():
+    image = blank((28, 19))
     d = ImageDraw.Draw(image)
-    d.polygon([(1, 46), (7, 43), (16, 43), (19, 46), (16, 50), (3, 50)], fill='#303940')
-    d.line([(2,46),(6,44),(16,44)], fill='#69706e')
-    screw(d, 8, 47)
-    d.polygon([(7,44),(8,13),(13,8),(23,6),(27,9),(25,15),(17,15),(13,21),
-               (12,43)], fill='#39424a')
-    d.line([(8,42),(9,14),(14,10),(20,9)], fill='#58626a')
-    d.polygon([(10,6),(13,3),(26,3),(29,5),(29,9),(25,11),(13,11),(10,9)],
-              fill='#333a3b')
-    d.line([(12,5),(15,4),(24,4)], fill='#827c69')
+    # 왼쪽 케이스 단면에서 나온 고정 소켓. 두 턱 사이의 슬롯에 판 끝이 물린다.
+    d.polygon([(0, 5), (5, 2), (15, 2), (18, 4), (26, 4), (27, 6), (17, 7),
+               (15, 9), (15, 12), (25, 12), (25, 14), (15, 15), (10, 18),
+               (2, 16)], fill='#353d44')
+    d.line([(1, 5),(6, 3),(15, 3),(18, 5),(25, 5)],fill='#70787b')
+    d.line([(2, 14),(9, 16),(13, 14),(22, 13)],fill='#222a30',width=2)
+    d.line([(14, 10),(15, 8),(24, 7)], fill='#151d24', width=2)
+    screw(d, 8, 9)
+    stipple(image, 55, .12)
+    return image
+
+
+def board_catch():
+    image = blank((37, 43))
+    d = ImageDraw.Draw(image)
+    # 우측 높은 빔 아랫면에서 내려오는 프레스 브래킷과 빠져나온 고정 나사.
+    d.polygon([(21, 0),(36, 0),(36, 4),(32, 6),(31, 26),(28, 30),
+               (9, 37),(5, 38),(1, 36),(2, 34),(7, 34),(25, 27),(27, 24),
+               (27, 6),(22, 5)], fill='#333b44')
+    d.line([(23, 4),(28, 5),(28, 24),(26, 28),(8, 35),(2, 35)],fill='#6e7679')
+    d.line([(30, 7),(30, 25),(27, 29),(12, 35)],fill='#232b34')
+    d.polygon([(0, 34),(1, 31),(3, 31),(4, 35),(7, 35),(7, 37),(1, 37)],
+              fill='#585b58')
+    d.line((1,32,3,32),fill='#978c74')
+    screw(d, 31, 4)
+    stipple(image, 75, .14)
     return image
 
 
 def fan_guard():
-    # 2월드 단위당 한 픽셀. 중앙 (-38..38, 아래 165..268)만 가드가 뜯겨 있다.
-    image = blank((404, 404))
+    image = blank((404,404))
     d = ImageDraw.Draw(image)
     c = 202
-    for radius, width in ((198, 3), (154, 4), (132, 2), (111, 2), (89, 2), (67, 2)):
-        d.ellipse((c-radius, c-radius, c+radius, c+radius), outline='#222a32', width=width+2)
-        d.arc((c-radius, c-radius, c+radius, c+radius), 145, 350, fill='#536069', width=1)
+    # 철사 가드와 바깥쪽 고정 리브는 움직이지 않으며 날개와 같은 축을 쓴다.
+    for radius, width in ((198,3),(154,3),(132,2),(111,2),(89,2),(67,2)):
+        d.ellipse((c-radius,c-radius,c+radius,c+radius),outline='#222b32',width=width+2)
+        d.arc((c-radius,c-radius,c+radius,c+radius),145,350,fill='#57616a',width=1)
     for n in range(8):
         theta = (n+.5)*pi/4
-        p = [(round(c + r*cos(theta)), round(c+r*sin(theta))) for r in (154, 200)]
-        d.line(p, fill='#333c46', width=5)
-    for sign in (-1,1):
-        d.line([(c+sign*101, c+163), (c+sign*43,c+72), (c+sign*26,c+49)],
-               fill='#39454d', width=4)
-    # 나사로 고정한 하단 절곡 가드. 파손 경계 밖에서는 날끝이 판 뒤로 들어간다.
-    d.polygon([(59, c+129), (65, c+83), (93, c+78), (149, c+80), (181, c+82),
-               (184, c+86), (182, c+92), (185, c+97), (182, c+105), (184, c+114),
-               (181, c+134), (77, c+141)], fill='#313b45')
-    d.polygon([(222, c+83), (234, c+81), (307, c+79), (334, c+85), (345, c+127),
-               (326, c+140), (222, c+135), (220, c+121), (223, c+113),
-               (220, c+100), (223, c+94)], fill='#313b45')
-    for start, stop in ((72,172),(234,326)):
-        for y in range(c+87,c+132,8):
-            for x in range(start + (y%16)//2,stop-8,12):
-                d.line((x,y,x+6,y-1), fill='#1c252e', width=3)
-                d.line((x+1,y+2,x+5,y+1), fill='#4a555d')
-    d.rectangle((c-18,c+83,c+18,c+135), fill=(0,0,0,0))
-    for points in ([(181, c+82),(184,c+86),(182,c+92),(185,c+97)],
-                   [(222,c+83),(223,c+94),(220,c+100),(223,c+113)],
-                   [(182,c+107),(184,c+114),(181,c+133)]):
-        d.line(points, fill='#9d9082')
-    for x in (76,160,242,325):
-        screw(d, x, c+85)
-    stipple(image, 413, .025)
+        ends = [(round(c+r*cos(theta)),round(c+r*sin(theta))) for r in (154,200)]
+        d.line(ends,fill='#39434b',width=4)
+    # 모터 아래쪽의 팬 토출 덕트. 뒤쪽 좁은 목과 앞으로 벌어진 양 옆 접힘이 깊이를 보인다.
+    # 월드 x1000..1110, y167..475와 같은 열린 면을 남기고, 고정 가드는 바깥쪽에서 찬바람을 막는다.
+    d.polygon([(132,184),(168,176),(177,182),(177,335),(167,344),(114,334),
+               (105,313),(110,288),(121,255),(129,212)], fill='#323d47')
+    d.polygon([(234,181),(244,177),(273,184),(282,207),(287,246),(302,295),
+               (299,325),(287,339),(240,345),(232,335)], fill='#303a44')
+    d.polygon([(165,189),(177,182),(177,335),(165,342)], fill='#49535a')
+    d.polygon([(232,181),(243,188),(244,341),(232,335)], fill='#232c34')
+    d.line([(131,187),(166,178),(177,182),(177,333)],fill='#747c7c')
+    d.line([(233,334),(233,183),(243,179),(267,185)],fill='#6a747a')
+    for sign, origin in ((-1,161),(1,249)):
+        for row in range(12):
+            extent = min(28,9 + row*2)
+            y = 195+row*12
+            d.line([(origin,y),(origin+sign*extent,y+3)],fill='#202a32',width=3)
+            d.line([(origin+sign*2,y+2),(origin+sign*(extent-1),y+4)],fill='#45515a')
+    for x,y in ((159,186),(135,228),(250,188),(271,229),(157,328),(255,329)):
+        screw(d,x,y)
+    stipple(image,413,.055)
+    return image
+
+
+def jet_frame(frame, warning):
+    """토출구에서 관찰자 쪽으로 튀어나오며 커지고 멀어지는 먼지 섬유."""
+    image = blank((146, 181))
+    d = ImageDraw.Draw(image)
+    rng = Random(305)
+    if not warning:
+        for n in range(5):
+            t = (frame/24 + n*.23) % 1
+            roll = n*2.3 + t*.83
+            radius = 8 + 63*t*t
+            points = []
+            for k in range(12):
+                a = roll+k*.052
+                points.append((round(70+radius*cos(a)),round(85+radius*sin(a)*1.22)))
+            opacity = round(50*min(1,6*t,5*(1-t)))
+            d.line(points,fill=(159,165,166,opacity),width=max(1,round(3*t)))
+            d.line(points[2:7],fill=(186,184,171,opacity+8),width=1)
+    for j in range(28 if not warning else 13):
+        angle = rng.uniform(0,2*pi)
+        seed_speed = rng.choice((1,2))
+        t = (rng.random()+frame*seed_speed/24) % 1
+        root_x = cos(angle)*rng.uniform(4,15)
+        root_y = sin(angle)*rng.uniform(7,22)
+        # 방사선 대신 공기 속에서 제각기 돌며 다가오는 짧은 섬유·먼지 덩이.
+        expansion = 1 + (2.3 if warning else 4.3)*t*t
+        px = 70+root_x*expansion + sin(7*t+angle)*1.8
+        py = 85+root_y*expansion + 5*t*t
+        fade = min(1, 8*t, 7*(1-t))*(.56 if warning else 1)
+        length = (1+3.8*t*t) * rng.uniform(.8,1.6)
+        turn = angle+rng.uniform(-.75,.75)+t
+        dx, dy = cos(turn)*length, sin(turn)*length
+        color = (188,180,161,round(fade*(140+t*75)))
+        shade = (122,128,130,round(fade*128))
+        d.line([(round(px-dx),round(py-dy)),(round(px),round(py+1)),
+                (round(px+dx*.5),round(py+dy*.5))], fill=shade, width=2 if t>.65 else 1)
+        d.line([(round(px),round(py)),(round(px+dx*.5),round(py+dy*.5))], fill=color)
+        if j%5 == 0 and t>.38:
+            d.line((round(px-dx*1.8),round(py-dy*1.8),round(px-dx),round(py-dy)),
+                   fill=(174,175,163,round(fade*80)))
     return image
 
 
@@ -336,17 +316,14 @@ def fan_sensor(phase):
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    with Image.open(OUTPUT.parent / 'components/intake-rotor.png') as rotor:
-        alpha = rotor.getchannel('A').resize((95, 95), Image.Resampling.BOX)
-        (OUTPUT / 'fan-blades.mask').write_bytes(bytes(value >= 120 for value in alpha.tobytes()))
-    for name, image in [('terminals', contacts()), ('fan-duct', air_guide()), ('solder-pins', pins()),
-                        ('board-socket', board_socket()), ('fan-guard', fan_guard())]:
+    for name, image in [('terminals', contacts()), ('solder-pins', pins()), ('board-socket', board_jaw()),
+                        ('board-catch', board_catch()), ('fan-guard', fan_guard())]:
         image.save(OUTPUT / (name+'.png'), optimize=True)
     save_sheet('discharge', [arcs(i, True) for i in range(8)] + [arcs(i) for i in range(8)])
-    save_sheet('fibres', [airflow(i, warn) for warn in (True, False) for i in range(24)], columns=4)
+    save_sheet('fan-jet', [jet_frame(i, warn) for warn in (True,False) for i in range(24)], columns=8)
     save_sheet('spring', [spring(i) for i in range(9)])
     save_sheet('fan-sensor', [fan_sensor(i) for i in range(4)])
-    save_sheet('carbon-board', [damaged_board(warning) for warning in (False,True)])
+    save_sheet('carbon-board', [board_trim(warning) for warning in (False,True)])
 
 
 if __name__ == '__main__':

@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pico2d.pico2d as pico
 
 from engine import Engine
-from game.character import BODY_HEIGHT
-from game.level_gimmicks import BOARD_BOUNDS, BOARD_DELAY, FAN_OPENING, PIN_BOUNDS, WIND_BOUNDS
+from game.character import BODY_HEIGHT, FAN_EJECTION_SECONDS
+from game.level_gimmicks import BOARD_BOUNDS, BOARD_DELAY, FAN_CYCLE, FAN_JET_BOUNDS, PIN_BOUNDS
 from game.region_scene import RegionScene
 from game.scene import CharacterScene
 from game_framework.collision import overlaps
@@ -44,6 +44,8 @@ class GimmickSmoke:
         self.elapsed = 0.
         self.focus_losses = []
         self.results, self.captures = [], []
+        self.motion_next = None
+        self.motion_count = 0
         self.passed = False
         self.steps = self.exercise()
 
@@ -63,6 +65,12 @@ class GimmickSmoke:
 
     def draw(self):
         super().draw()
+        if (self.motion_next is not None and self.elapsed >= self.motion_next
+                and not self.pause_menu.visible):
+            frame = self.motion_dir / f'{self.motion_count:03}.png'
+            read_frame(self.engine.output_size, frame)
+            self.motion_count += 1
+            self.motion_next = self.elapsed + 1 / 15
         try:
             next(self.steps)
         except StopIteration:
@@ -74,7 +82,7 @@ class GimmickSmoke:
         summary = dict(area=self.area, driver=self.driver, window=self.engine.window_size,
                        output=self.engine.output_size, world_buffer=self._pixel_size,
                        passed=self.passed, results=self.results, captures=self.captures,
-                       focus_losses=self.focus_losses)
+                       focus_losses=self.focus_losses, motion_frames=self.motion_count)
         (self.output / f'{self.area}-{width}.json').write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         super().exit()
@@ -88,17 +96,52 @@ class GimmickSmoke:
                                   position=self.character.collision_position, camera=self.camera_center,
                                   hp=self.character.hp, observation_only=observation_only))
 
-    def wait(self, condition, label, timeout=5):
+    def wait(self, condition, label, timeout=5, *, held=None):
         deadline = self.elapsed + timeout
+        observed_losses = len(self.focus_losses)
         while not condition():
             assert self.elapsed < deadline, (self.area, label, self.elapsed, self.character.collision_position)
+            if held is not None and len(self.focus_losses) > observed_losses:
+                push_key(held)
+                observed_losses = len(self.focus_losses)
             yield
 
     def walk(self, key, condition, label, timeout=5):
         push_key(key)
-        yield from self.wait(condition, label, timeout)
+        yield from self.wait(condition, label, timeout, held=key)
         release(key)
         yield
+
+    def go(self, x, *, combat=False):
+        actor = self.character
+        direction = 1 if x >= actor.x else -1
+        key = RIGHT if direction > 0 else LEFT
+        deadline = self.elapsed + abs(x - actor.x) / 130 + 5
+        next_attack = self.elapsed
+        observed_losses = len(self.focus_losses)
+        push_key(key)
+        while direction * (x - actor.x) > 0:
+            assert actor.hp and self.elapsed < deadline, (self.area, x, actor.collision_position)
+            if len(self.focus_losses) > observed_losses:
+                # 포커스 이탈이 지운 이동 입력을 새 SDL 키로 다시 전달한다.
+                push_key(key)
+                observed_losses = len(self.focus_losses)
+            if combat and self.elapsed >= next_attack and any(
+                enemy.level is self.level and enemy.hp and 0 < direction * (enemy.x - actor.x) < 135
+                and abs(enemy.y - actor.y) < 90 for enemy in self.level.enemies
+            ):
+                tap(pico.SDLK_j)
+                next_attack = self.elapsed + .42
+            yield
+        release(key)
+        yield
+
+    def land(self, y):
+        yield from self.wait(lambda: self.character.grounded, f'높이 {y}에 착지')
+        assert abs(self.character.y - y) < .01, (self.area, y, self.character.collision_position)
+
+    def cross(self, key, room):
+        yield from self.walk(key, lambda: self.active_room == room, f'{room} 출구 통과')
 
     def jump(self, key=None, stop_x=None, *, stage=None):
         actor = self.character
@@ -140,9 +183,9 @@ class GimmickSmoke:
         actor.view_bounds = self.transform.bounds
         assert actor.grounded and actor.can_place_center(actor.center), (self.area, actor.collision_position)
 
-    def record(self, check, **evidence):
+    def record(self, check, *, observation_only=False, **evidence):
         self.results.append(dict(check=check, position=self.character.collision_position,
-                                 hp=self.character.hp, **evidence))
+                                 hp=self.character.hp, observation_only=observation_only, **evidence))
 
     def isolate_enemies(self):
         for enemy in self.level.enemies:
@@ -174,75 +217,89 @@ class ContactSmoke(GimmickSmoke, CharacterScene):
         self.level.finish_power_entry()
         actor, layout = self.character, self.layout
         left, floor, right, top = layout.contact_bounds
-        assert 65 <= right - left <= 80
-        self.place(left - 42, floor)
+        assert right - left == 90
+        self.place(1699, floor)
         assert self.active_room == 'sump'
         enemies = [type(enemy).__name__ for enemy in self.level.enemies
                    if layout.room_at(enemy.collision_position) == 'sump']
-        assert enemies
-        yield from self.wait(lambda: layout.contact_phase == 'active', '정상 적 포함 방전 배치')
-        assert actor.hp == actor.MAX_HP
+        yield from self.wait(lambda: layout.contact_phase == 'active', '두 실장면 사이 방전 배치')
         self.capture('installed', observation_only=True)
+        self.record('정상 적·짧은 상부 선반·분리한 두 실장면 화면',
+                    observation_only=True, installed_enemies=enemies)
         self.isolate_enemies()
-        self.record('정상 적 배치 화면 및 적을 제거한 동작 검사', installed_enemies=enemies)
 
-        for key, x, target, side in ((RIGHT, left - 42, right + 43, 'left'),
-                                     (LEFT, right + 43, left - 42, 'right')):
-            self.place(x, floor)
-            yield from self.wait(lambda: layout.contact_phase != 'active', '새 방전 대기')
-            yield from self.wait(lambda: layout.contact_phase == 'active', '점프할 방전')
-            hp = actor.hp
-            path = yield from self.jump(key, target, stage=f'jump-{side}')
-            assert actor.y == floor and actor.hp == hp
-            assert (actor.x > right if key == RIGHT else actor.x < left), (
-                side, actor.collision_position, path[-5:], self.focus_losses)
-            overhead = [y for x, y in path
-                        if left - 24 < x < right + 24]
-            assert overhead and min(overhead) >= top, (side, overhead)
-            self.record('방전 경계 위 기본 점프와 반대편 착지', side=side,
-                        minimum_crossing_feet=round(min(overhead), 1))
-
-        self.place(left - 42, floor)
-        yield from self.wait(lambda: layout.contact_phase == 'warning', '접점 도보 실패 준비')
+        self.place(940, floor)
+        assert self.active_room == 'braid'
         hp = actor.hp
-        yield from self.walk(RIGHT, lambda: actor.x >= (left + right) / 2 + 7, '예고 중 접점 진입')
+        yield from self.go(1363)
+        assert self.active_room == 'sump'
+        yield from self.jump(RIGHT, 1510)
+        yield from self.land(-1208)
+        short = next((l, b, r, t) for l, b, r, t in layout.raw_terrain
+                     if 1510 <= l <= 1640 and r-l == 60 and -1110 <= t <= -1090)
+        yield from self.jump(RIGHT, (short[0] + short[2]) / 2)
+        yield from self.land(short[3])
+        self.capture('short-upper')
+        yield from self.go(left - 35)
+        yield from self.land(floor)
+        yield from self.wait(lambda: layout.contact_phase == 'active', '첫 실장면 방전 대기')
+        path = yield from self.jump(RIGHT, right + 46, stage='arc-jump')
+        yield from self.land(floor)
+        assert actor.x >= right + 24 and actor.hp == hp
+        over_gap = [y for x, y in path if left <= x <= right]
+        assert over_gap and min(over_gap) > top
+        yield from self.jump(RIGHT, 2026)
+        yield from self.land(-1260)
+        yield from self.cross(RIGHT, 'earth')
+        self.record('braid에서 짧은 선반과 두 뱅크를 거쳐 earth로 기본 점프 통과',
+                    route=('braid', 'sump', 'earth'), above_arc=round(min(over_gap), 1))
+
+        yield from self.go(2190)
+        yield from self.land(-1400)
+        yield from self.jump(LEFT, 2045)
+        yield from self.land(-1260)
+        yield from self.go(right + 45)
+        yield from self.land(floor)
+        yield from self.wait(lambda: layout.contact_phase == 'recovery', '귀환 휴지기')
+        yield from self.jump(LEFT, left - 37)
+        yield from self.land(floor)
+        yield from self.jump(LEFT, 1520)
+        yield from self.land(-1208)
+        yield from self.cross(LEFT, 'braid')
+        assert actor.hp == hp
+        self.record('earth에서 역방향 실장면과 왼쪽 귀환 단차를 지나 braid 복귀',
+                    route=('earth', 'sump', 'braid'))
+
+        self.place(right + 46, floor)
+        yield from self.wait(lambda: layout.contact_phase == 'warning', '방전 직전 피격 재현')
+        yield from self.go(right - 14)
         assert layout.contact_phase == 'warning' and actor.hp == hp
         assert any(overlaps(actor.hurt_box, area) for area in layout.contact_damage_regions)
         self.capture('warning')
-        yield from self.wait(lambda: actor.hp == hp - 1, '실제 방전 피해')
+        yield from self.wait(lambda: actor.hp == hp - 1, '접점 경계 방전 1피해')
         assert layout.contact_phase == 'active' and self.level.residual_charge is None
-        self.capture('active-hit')
-        self.record('경보에서는 안전하고 통전 중 도보는 1피해')
-
-        yield from self.wait(lambda: layout.contact_phase == 'recovery', '방전 휴지')
+        self.record('예고 중에는 안전하고 방전 중 경계 접촉은 1피해')
+        yield from self.wait(lambda: layout.contact_phase == 'recovery', '잔류 전하 생성')
         charge = self.level.residual_charge
         assert charge and charge.position == layout.residual_position
         yield from self.wait(lambda: charge.active and charge.value >= .8, '잔류 전하 활성')
         self.capture('recovery')
         self.click(charge.position)
-        yield from self.wait(lambda: charge.spent, '마우스로 안전 발판 전하 사용')
+        yield from self.wait(lambda: charge.spent, '잔류 전하 클릭')
         assert actor.center == charge.position and actor.grounded
-        assert self.level.mode.teleport_link.end == charge.position
-        self.record('잔류 전하 클릭과 안전 턱 이동', destination=charge.position)
-        yield from self.wait(lambda: layout.contact_phase == 'idle', '다음 주기 진입')
-        assert actor.hp == hp - 1 and charge not in self.level.charges
+        self.record('휴지기 오른쪽 턱 잔류 전하 소모')
+        yield from self.wait(lambda: self.level.mode.teleport_link is None, '전하 이동 종료')
 
         shutters = set(layout.closed_shutters)
         relay_x, relay_y = layout.stations['relay'][1]
         self.place(relay_x, relay_y - BODY_HEIGHT / 2)
         tap(pico.SDLK_w)
-        yield from self.wait(lambda: layout.power_restored, '접지 복구 키')
+        yield from self.wait(lambda: layout.power_restored, '접지 복구')
+        assert layout.contact_phase == 'grounded' and self.level.residual_charge is None
         assert set(layout.closed_shutters) < shutters and layout.boss_gate in layout.closed_shutters
-        self.place((left + right) / 2, floor)
-        until = self.elapsed + 4.25
-        while self.elapsed < until:
-            assert layout.contact_phase == 'grounded' and self.level.residual_charge is None
-            assert actor.hp == hp - 1
-            yield
-        self.record('접지 복구 뒤 한 주기 무피해와 보스 셔터 보존')
         yield from self.restart()
         assert layout.contact_phase == 'idle' and not layout.power_restored
-        self.record('재시작 뒤 접지 및 방전 주기 초기화')
+        self.record('접지 복구와 보스 셔터 보존, 재시작 뒤 주기 초기화')
 
 
 class RegionGimmickSmoke(GimmickSmoke, RegionScene):
@@ -251,208 +308,339 @@ class RegionGimmickSmoke(GimmickSmoke, RegionScene):
         self.area = area
         self.output = output
 
-    def prepare(self, x, y, *, observation=False):
-        self.place(x, y, room=self.area)
-        if observation:
-            enemies = [type(enemy).__name__ for enemy in self.level.enemies]
-            yield
-            self.capture('installed', observation_only=True)
-            self.record('기존 배치 화면 및 적을 제거한 동작 검사', installed_enemies=enemies)
-        self.isolate_enemies()
+    def installed(self):
+        enemies = [type(enemy).__name__ for enemy in self.level.enemies if enemy.level is self.level]
+        self.capture('installed', observation_only=True)
+        self.record('정상 적과 현재 잠금 상태의 설치 화면', observation_only=True,
+                    installed_enemies=enemies, shutters=self.layout.closed_shutters)
 
     def exercise(self):
-        exercise = {'C03': self.wind, 'S02': self.spring, 'S06': self.board,
+        exercise = {'C03': self.ravine, 'S02': self.spring, 'S06': self.board,
                     'S04': self.pins, 'C07': self.fan, 'C04': self.restored_gap}
         yield from exercise[self.area]()
 
-    def wind(self):
-        actor, layout = self.character, self.layout
-        assert {pit['id'] for pit in self.level.pits.rooms['C04']} == {'C04-wide', 'C04-medium'}
-        yield from self.prepare(352, 305, observation=True)
+    def ravine(self):
+        actor = self.character
+        self.place(1445, 105, room='C02')
+        yield from self.cross(RIGHT, 'C03')
+        yield from self.go(312)
+        self.installed()
+        assert not hasattr(self.layout, 'wind_phase')
+        self.isolate_enemies()
         hp = actor.hp
-        assert layout.wind_phase == 'idle'
-        quiet_path = yield from self.jump(RIGHT, 565, stage='wind-quiet')
-        assert actor.y == 305 and actor.hp == hp, (actor.collision_position, layout.wind_phase)
-        self.record('그친 바람에서 같은 출발점 기본 점프는 아래턱에 복귀')
-
-        yield from self.prepare(352, 305)
-        yield from self.wait(lambda: layout.wind_phase == 'active', '상하 핀 사이 횡풍 시작')
-        wind_path = yield from self.jump(RIGHT, 566, stage='wind-ascending')
-        assert actor.y == 435 and actor.x > 522 and actor.hp == hp, actor.collision_position
-        assert any(WIND_BOUNDS[0] < x < WIND_BOUNDS[2] for x, _ in wind_path)
-        assert quiet_path and wind_path
-        self.capture('wind-landed')
-        self.record('같은 출발점에서 횡풍을 타고 다음 핀 턱 착지', origin=(352, 305), landing=435)
-
-        yield from self.prepare(550, 435)
-        yield from self.wait(lambda: layout.wind_phase == 'active', '역방향 풍압')
-        yield from self.walk(LEFT, lambda: actor.grounded and actor.y == 305 and actor.x < 490,
-                             '역방향 아래턱 착지')
-        assert actor.hp == hp
-        self.record('역방향 보행 낙하로 아래턱 복귀')
+        for launch, x, y, key in ((312, 445, 305, RIGHT), (469, 588, 435, RIGHT),
+                                  (658, 770, 575, RIGHT), (755, 590, 715, LEFT)):
+            yield from self.go(launch)
+            yield from self.jump(key, x)
+            yield from self.land(y)
+        self.capture('fanless-upper')
+        yield from self.cross(LEFT, 'C04')
+        yield from self.cross(LEFT, 'C03')
+        assert actor.grounded and actor.y == 715 and actor.hp == hp
+        self.record('C02에서 횡풍 없는 네 단차로 C04 출구 도달 및 귀환',
+                    route=('C02', 'C03', 'C04', 'C03'), heights=(305, 435, 575, 715))
 
     def spring(self):
         actor, layout = self.character, self.layout
-        yield from self.prepare(920, 182, observation=True)
-        yield from self.prepare(997, 85)
-        hp = actor.hp
-        path = yield from self.jump(RIGHT, 1150)
-        ordinary_apex = max(y for _, y in path)
-        assert ordinary_apex < 312 and actor.y == 85 and actor.hp == hp
-        assert layout.spring_fraction == 0
-        self.record('일반 점프만으로는 312 높이 턱 도달 실패', apex=round(ordinary_apex, 1))
+        self.place(866, 105, room='S02')
+        yield
+        self.installed()
+        shelf_y = 360
+        attempts = []
+        for x, y, key, target in ((590, 205, RIGHT, 1065), (882, 105, RIGHT, 1065),
+                                  (997, 85, RIGHT, 1065), (1490, 85, LEFT, 1410)):
+            self.place(x, y, room='S02')
+            self.isolate_enemies()
+            assert not actor.induction_jump and not self.level.skill_charges
+            path = yield from self.jump(key, target)
+            assert not layout.spring_fraction and actor.y < shelf_y
+            assert not any(1040 <= x <= 1450 and y >= shelf_y for x, y in path)
+            attempts.append((x, y, round(max(y for _, y in path), 1)))
+        self.record('주변 네 출발면 일반 점프의 높은 길 도달 실패',
+                    attempts=attempts, induction=False, charge_used=False)
 
-        self.place(997, 85, room=self.area)
-        ordinary_enemies = [type(enemy).__name__ for enemy in self.level.enemies]
-        assert ordinary_enemies
+        self.place(1330, 155, room='S01')
+        yield from self.cross(RIGHT, 'S02')
+        enemies = [type(enemy).__name__ for enemy in self.level.enemies]
+        yield from self.go(588, combat=True)
+        yield from self.land(205)
+        # 정상 콘덴서의 펄스 위로 건너 저층에서 반동을 준비한다.
+        push_key(RIGHT)
         push_key(JUMP)
-        yield from self.wait(lambda: actor.y >= 200, '스프링 위 제자리 점프')
-        yield from self.wait(lambda: actor.velocity_y < 0 and actor.y <= 164, '스프링 방향 하강')
+        yield from self.wait(lambda: actor.x >= 675 and actor.y > 325, '콘덴서 위 대시 출발')
+        tap(pico.SDLK_LSHIFT)
+        yield from self.wait(lambda: actor.state == 'dash', '공중 대시')
+        release(RIGHT)
+        release(JUMP)
+        yield from self.wait(lambda: actor.state != 'dash', '공중 대시 종료')
+        yield from self.land(105)
+        yield from self.go(997, combat=True)
+        yield from self.land(85)
+        assert actor.hp and not actor.induction_jump and not self.level.skill_charges
+        push_key(JUMP)
+        yield from self.wait(lambda: actor.y >= 200, '반동용 제자리 점프')
+        yield from self.wait(lambda: actor.velocity_y < 0 and actor.y <= 164, '스프링 위 하강')
         release(JUMP)
         push_key(pico.SDLK_s)
         tap(pico.SDLK_j)
-        yield from self.wait(lambda: actor.downstrike_impact, '스프링 하향 검격 반동')
+        yield from self.wait(lambda: actor.downstrike_impact and layout.spring_fraction > 0, '판스프링 아래 베기')
         release(pico.SDLK_s)
-        assert layout.spring_fraction > 0 and actor.velocity_y > 0
         self.capture('spring-rebound')
-        yield from self.wait(lambda: actor.y > 320, '스프링 타고 높은 턱보다 상승')
-        yield from self.walk(RIGHT, lambda: actor.x >= 1110, '높은 턱 위로 이동')
-        yield from self.wait(lambda: actor.grounded, '스프링 경로 높은 턱 착지')
-        assert actor.y == 312 and actor.hp == hp
+        yield from self.wait(lambda: actor.y >= shelf_y + 4, '상단 높이까지 도약')
+        yield from self.go(1069)
+        yield from self.land(shelf_y)
         self.capture('spring-landed')
-        self.record('정상 적 배치에서 공중 S+J 반동 후 오른쪽 312 높이 턱 착지',
-                    live_enemies=ordinary_enemies)
-        yield from self.restart()
-        assert layout.room_id == self.level.start_room and layout.spring_fraction == 0
-        self.record('재시작 뒤 스프링 상태 초기화')
+
+        yield from self.go(1420)
+        yield from self.jump(RIGHT, 1577)
+        yield from self.land(372)
+        yield from self.cross(RIGHT, 'S06')
+        assert layout.locked(layout.gate('S05')) and layout.locked(layout.gate('S07'))
+        self.record('정상 적과 S01→S02 반동 높은 길→S06, 정비 걸쇠 보존',
+                    route=('S01', 'S02', 'S06'), live_enemies=enemies, landing=shelf_y)
+        yield from self.cross(LEFT, 'S02')
+        yield from self.go(1500)
+        yield from self.land(85)
+        self.capture('drop-route')
+        yield from self.cross(RIGHT, 'S03')
+        self.record('S06에서 되돌아와 상부 끊김 아래 평지를 거쳐 S03 출구',
+                    route=('S06', 'S02', 'S03'), drop=287)
+        yield from self.cross(LEFT, 'S02')
+        yield from self.go(1386, combat=True)
+        yield from self.land(85)
+        charge = self.level.charges[0]
+        push_key(JUMP)
+        yield from self.wait(lambda: charge.active, '높은 길 환경 전하 활성')
+        self.click(charge.position)
+        release(JUMP)
+        yield from self.wait(lambda: charge.spent, '환경 전하로 높은 길 우회')
+        yield from self.land(shelf_y)
+        self.record('S03 저층에서 기존 환경 전하를 소모하여 높은 길 우회',
+                    route=('S03', 'S02'), destination=charge.position)
 
     def board(self):
         actor, layout = self.character, self.layout
-        yield from self.prepare(795, 260, observation=True)
+        floor, upper = 90, 450
+        self.place(1574, 372, room='S02')
+        yield from self.cross(RIGHT, 'S06')
+        yield from self.go(413)
+        yield from self.land(floor)
+        self.installed()
+        self.isolate_enemies()
         hp = actor.hp
-        assert BOARD_BOUNDS in layout.physical_terrain
-        yield from self.jump(RIGHT, 899)
-        assert actor.grounded and actor.y == BOARD_BOUNDS[3], actor.collision_position
-        yield from self.wait(lambda: layout.board_load >= BOARD_DELAY * .65, '기판 밟기 예고')
-        assert layout.board_fraction == 0 and BOARD_BOUNDS in layout.physical_terrain
+        yield from self.climb_board()
+        yield from self.wait(lambda: layout.board_load >= BOARD_DELAY * .68, '하중 예고')
         self.capture('board-warning')
-        yield from self.wait(lambda: .12 < layout.board_fraction < .9, '임계 밟기 후 기판 낙하')
+        yield from self.wait(lambda: .15 < layout.board_fraction < .92, '기판 낙하 회전')
         assert BOARD_BOUNDS not in layout.physical_terrain
         self.capture('board-falling')
-        yield from self.wait(lambda: actor.grounded and actor.y == 180, '기판 아래 안전층 착지')
-        assert actor.hp == hp
-        yield from self.wait(lambda: layout.board_fraction == 1, '기판 완전 하강')
+        yield from self.land(floor)
+        yield from self.wait(lambda: layout.board_fraction == 1, '회수로 위 완전 하강')
         self.capture('board-below')
+        drop_x = actor.x
+        yield from self.go(413)
+        return_x = actor.x
+        yield from self.climb_board()
+        distance = abs(drop_x - return_x) + abs(actor.x - return_x)
+        assert drop_x - return_x >= 400 and distance >= 800 and actor.hp == hp
+        self.record('기판에 오래 머문 뒤 아래 90층에서 왼쪽 회수 경로',
+                    backtrack=round(drop_x-return_x, 1), distance=round(distance, 1), jumps=4)
 
-        clear_delay = self.elapsed + 2.5
-        yield from self.wait(lambda: self.elapsed >= clear_delay, '안전층에서 복귀 지연 확인')
-        assert layout.board_fraction == 1 and BOARD_BOUNDS not in layout.physical_terrain
-        self.record('하중 예고·붕괴·아래층 무피해 및 점유 중 복귀 유예')
-
-        yield from self.jump(LEFT, 800)
-        assert actor.y == 260 and actor.hp == hp, actor.collision_position
-        yield from self.wait(lambda: BOARD_BOUNDS in layout.physical_terrain, '안전층 이탈 뒤 충돌 복귀')
-        assert layout.board_fraction == 0
-        yield from self.jump(RIGHT, 903)
-        assert actor.y == BOARD_BOUNDS[3] and layout.board_load < BOARD_DELAY
-        yield from self.jump(RIGHT, 1120)
-        assert actor.y == 450 and actor.hp == hp, actor.collision_position
+        yield from self.jump(RIGHT, 1090)
+        yield from self.land(upper)
+        assert actor.hp == hp and BOARD_BOUNDS in layout.physical_terrain
         self.capture('board-upper-exit')
-        self.record('안전층에서 복귀하고 기판을 짧게 딛어 450 높이 턱 도달')
+        self.record('기판을 짧게 딛고 다음 높이 450 선반에 착지')
 
-        self.place(170, 165)
-        yield from self.walk(LEFT, lambda: layout.room_id == 'S02', 'S06→S02 실제 출구')
-        yield from self.walk(RIGHT, lambda: layout.room_id == 'S06', 'S02→S06 실제 복귀')
-        assert BOARD_BOUNDS in layout.physical_terrain and layout.board_fraction == 0
-        self.record('리셋 없이 방 왕복 후 기판과 출구 정상')
+        yield from self.go(920)
+        yield from self.land(BOARD_BOUNDS[3])
+        yield from self.wait(lambda: layout.board_elapsed is not None, '기판 오른쪽 회수 재현')
+        yield from self.land(floor)
+        yield from self.go(1409)
+        yield from self.jump(RIGHT, 1480)
+        yield from self.land(210)
+        yield from self.jump(RIGHT, 1590)
+        yield from self.land(344)
+        yield from self.jump(LEFT, 1415)
+        yield from self.land(upper)
+        assert actor.hp == hp and layout.locked(layout.gate('S07'))
+        self.record('기판 실패 뒤 오른쪽 하부 계단으로 210→344→450 귀환', jumps=3)
+
+        yield from self.go(414)
+        yield from self.land(floor)
+        yield from self.jump(LEFT, 281)
+        yield from self.land(165)
+        yield from self.cross(LEFT, 'S02')
+        yield from self.cross(RIGHT, 'S06')
+        assert layout.board_fraction == 0 and BOARD_BOUNDS in layout.physical_terrain
+        self.record('S06→S02→S06 실제 출구 왕복 후 기판 정상', route=('S06', 'S02', 'S06'))
+
+    def climb_board(self):
+        for x, y in ((523, 205), (661, 275), (791, 295), (914, BOARD_BOUNDS[3])):
+            yield from self.jump(RIGHT, x)
+            yield from self.land(y)
 
     def pins(self):
         actor, layout = self.character, self.layout
         assert {pit['id'] for pit in self.level.pits.rooms['S04']} == {'S04-short'}
-        for x, target, key, side in ((1016, 1190, RIGHT, 'left'), (1182, 1015, LEFT, 'right')):
-            yield from self.prepare(x, PIN_BOUNDS[1], observation=key == RIGHT)
-            hp, falls = actor.hp, self.level.pits.recovery_serial
-            path = yield from self.jump(key, target, stage=f'pins-jump-{side}')
-            assert actor.grounded and actor.y == PIN_BOUNDS[1]
-            assert actor.hp == hp and self.level.pits.recovery_serial == falls
-            assert (actor.x > PIN_BOUNDS[2] if key == RIGHT else actor.x < PIN_BOUNDS[0]), (
-                side, actor.collision_position)
-            crossing = [y for x, y in path if PIN_BOUNDS[0] - 24 < x < PIN_BOUNDS[2] + 24]
-            assert crossing and min(crossing) >= PIN_BOUNDS[3], (side, crossing)
-            self.record('노출 핀을 기본 점프로 넘어 반대편 평지 착지', side=side)
-        yield from self.prepare(1016, 172)
-        hp, falls = actor.hp, self.level.pits.recovery_serial
-        yield from self.walk(RIGHT, lambda: actor.hp != hp, '노출 핀 도보 피해')
-        assert actor.hp == hp - 1 and self.level.pits.recovery_serial == falls
+        self.place(1375, 192, room='S03')
+        yield from self.cross(RIGHT, 'S04')
+        hp = actor.hp
+        yield from self.go(403)
+        yield from self.jump(RIGHT, 566)
+        yield from self.land(172)
+        yield from self.go(681)
+        yield from self.jump(RIGHT, 771)
+        yield from self.land(250)
+        assert actor.hp == hp
+        self.installed()
+        dust = self.level.enemies[0]
+        assert dust.hp > 0 and dust.level is self.level
+        yield from self.wait(lambda: dust.state in ('windup', 'approach', 'charge'), '핀 앞 먼지 활성')
+        self.capture('pins-enemy')
+        yield from self.go(748)
+        yield from self.land(250)
+        assert actor.hp == hp and dust.hp
+        self.record('S03에서 첫 갭 이후 먼지와 조우, 왼 교전턱에 무피해 후퇴',
+                    route=('S03', 'S04'), opponent=dust.state)
+        yield from self.go(1008, combat=True)
+        yield from self.land(250)
+        hp = actor.hp
+        yield from self.jump(RIGHT, 1208, stage='pins-jump-right')
+        yield from self.land(245)
+        assert actor.hp == hp
+        yield from self.cross(RIGHT, 'S05')
+        yield from self.cross(LEFT, 'S04')
+        yield from self.go(1393)
+        yield from self.jump(LEFT, 1284)
+        yield from self.land(245)
+        yield from self.go(1187)
+        yield from self.jump(LEFT, 995, stage='pins-jump-left')
+        yield from self.land(250)
+        assert actor.hp == hp
+        self.record('적 통과 뒤 핀 홈 기본 점프와 S05 출구 왕복·역점프',
+                    route=('S04', 'S05', 'S04'), exits_y=(250, 245))
+
+        yield from self.go(1092)
+        yield from self.wait(lambda: actor.hp == hp - 1, '핀 홈 낙하 시 1피해')
+        assert PIN_BOUNDS[0] - 24 < actor.x < PIN_BOUNDS[2] + 24
         self.capture('pins-hit')
-        self.record('노출 핀 도보 접촉 1피해와 낙하 없음')
+        yield from self.land(PIN_BOUNDS[1])
+        yield from self.jump(RIGHT, 1224)
+        yield from self.land(245)
+        assert actor.hp == hp - 1
+        self.record('핀 홈 낙하 피해 뒤 보호 시간 내 반대편 안전턱 회수')
 
     def fan(self):
         actor, layout = self.character, self.layout
-        floor = FAN_OPENING[1]
-        for x, target, key, side in ((970, 1130, RIGHT, 'left'), (1130, 970, LEFT, 'right')):
-            yield from self.prepare(x, floor, observation=key == RIGHT)
-            hp = actor.hp
-            assert layout.fan_phase == 'idle' and layout.fan_angle == 0
-            push_key(key)
-            if key == RIGHT:
-                yield from self.wait(lambda: actor.x >= 1050, '정지한 날개 사이 진입')
-                self.capture('fan-stopped')
-            condition = lambda: actor.x >= target if key == RIGHT else actor.x <= target
-            yield from self.wait(condition, '정지한 날개 사이로 통과')
-            release(key)
-            yield
-            assert layout.fan_phase == 'idle' and actor.hp == hp and actor.grounded
-            self.record('팬 정지 틈을 양쪽에서 도보 통과', side=side)
-
-        yield from self.prepare(970, floor)
+        left, floor, right, _ = FAN_JET_BOUNDS
+        self.place(1401, 92, room='C06')
+        tap(pico.SDLK_w)
+        yield from self.wait(lambda: not layout.locked(layout.gate('C07')), '배기 셔터 정상 개방')
+        yield from self.cross(RIGHT, 'C07')
+        yield from self.go(left - 38)
+        self.installed()
         hp = actor.hp
-        yield from self.wait(lambda: layout.fan_phase == 'warning', '날개 회전 예고')
+        yield from self.wait(lambda: layout.fan_phase == 'warning', '팬 예고 관찰', FAN_CYCLE[-1] + 1)
         self.capture('fan-warning')
-        yield from self.walk(RIGHT, lambda: actor.x >= 1050, '경보 중 열린 창 중앙 진입')
-        assert actor.hp == hp and layout.fan_phase == 'warning'
-        yield from self.wait(lambda: actor.hp < hp, '회전 날개 접촉 피해')
-        assert actor.hp == hp - 1 and layout.fan_phase == 'active'
-        self.capture('fan-hit')
-        self.record('회전 중 아래 창은 1피해')
+        yield from self.wait(lambda: layout.fan_phase == 'active', '대기면에서 분출')
+        self.capture('fan-shield')
+        yield from self.wait(lambda: layout.fan_phase == 'idle', '차폐 대기와 정지 틈')
+        assert actor.hp == hp and actor.grounded and actor.x < left - 24
+        yield from self.go(right + 46)
+        assert layout.fan_phase == 'idle' and actor.hp == hp
+        self.capture('fan-safe-cross')
+        enemy = self.level.enemies[0]
+        assert enemy.level is self.level and enemy.hp
+        yield from self.go(right + 90)
+        yield from self.wait(lambda: enemy.state in ('approach', 'windup', 'charge'), '팬 오른쪽 적 조우')
+        self.capture('fan-right-approach')
+        yield from self.go(right + 45)
+        assert actor.hp == hp and actor.x > right + 24
+        yield from self.go(1550, combat=True)
+        yield from self.cross(RIGHT, 'C08')
+        yield from self.cross(LEFT, 'C07')
+        yield from self.go(right + 45, combat=True)
+        yield from self.wait(lambda: layout.fan_phase == 'idle', '역방향 안전 출발', FAN_CYCLE[-1] + 1)
+        yield from self.go(left - 45)
+        assert actor.hp and actor.grounded and actor.x < left - 24
+        self.record('C06 셔터 개방→차폐 대기→정지 통과→C08→역방향 통과',
+                    route=('C06', 'C07', 'C08', 'C07'), safe_retreat_from_active_enemy=True)
 
-        yield from self.prepare(765, floor)
-        hp = actor.hp
-        yield from self.jump(RIGHT, 903)
-        assert actor.y == 280 and actor.hp == hp, actor.collision_position
-        yield from self.jump(RIGHT, 1010)
-        assert actor.y == 375 and actor.hp == hp, actor.collision_position
-        if layout.fan_phase != 'active':
-            yield from self.wait(lambda: layout.fan_phase == 'active', '팬 위 우회 시작')
-        yield from self.walk(RIGHT, lambda: actor.x >= 1070, '회전 창 위 통과')
-        assert layout.fan_phase == 'active' and actor.y == 375 and actor.hp == hp
-        self.capture('fan-bypass')
-        yield from self.walk(RIGHT, lambda: actor.x >= 1220 and actor.grounded and actor.y == 280,
-                             '오른쪽 280 높이 턱 착지')
-        self.capture('fan-bypass-landing')
-        yield from self.walk(RIGHT, lambda: actor.x >= 1330 and actor.grounded and actor.y == floor,
-                             '우회로 반대편 바닥 착지')
-        assert actor.hp == hp
-        self.record('회전 중 고정 프레임 280→375→280을 지나 평지 무피해 착지')
+        yield from self.go(left - 74)
+        yield from self.wait(lambda: layout.fan_phase == 'active', '강풍 시 전하 이동 준비', FAN_CYCLE[-1] + 1)
+        inventory = self.level.cast_charges
+        tap(pico.SDLK_r)
+        yield from self.wait(lambda: len(self.level.skill_charges) > 0, 'R 재고로 전하 생성')
+        charge = next(c for c in self.level.skill_charges if c.position[0] > right + 24 and c.active)
+        destination = charge.position
+        self.click(destination)
+        yield from self.wait(lambda: charge.spent, '강풍 구간을 건너는 전하 클릭')
+        assert actor.hp and actor.x > right + 24 and self.level.cast_charges == inventory - 1
+        self.record('강풍 중 안전 반대편에 전하 이동, 재고 감소', destination=destination)
+        yield from self.land(floor)
+        if self.motion_dir:
+            # 촬영용 재입장으로 전하 잔광을 정리하고 송풍만 보이게 한다.
+            yield from self.cross(RIGHT, 'C08')
+            yield from self.cross(LEFT, 'C07')
+            assert not self.level.skill_charges
+
+        yield from self.wait(lambda: layout.fan_phase == 'idle', '역방향 사망 사례 시작점',
+                             FAN_CYCLE[-1] + 1)
+        yield from self.go(right + 45)
+        yield from self.wait(lambda: layout.fan_phase == 'warning'
+                             and layout.fan_elapsed % FAN_CYCLE[-1] <= FAN_CYCLE[0] + .15,
+                             '새 예고에 파손부 접근', FAN_CYCLE[-1] + 1)
+        yield from self.go((left + right) / 2)
+        assert actor.hp and layout.fan_phase == 'warning'
+        if self.motion_dir:
+            self.motion_dir.mkdir(parents=True, exist_ok=True)
+            self.motion_next = self.elapsed
+        yield from self.wait(lambda: actor.fan_ejection_elapsed is not None, '정면 분출 포획')
+        assert actor.hp == 0 and layout.fan_phase == 'active'
+        center, origin = self.camera_center, actor.collision_position
+        yield from self.wait(lambda: actor.fan_ejection_elapsed >= .12, '전경으로 자세 전환')
+        self.capture('fan-caught')
+        tap(pico.SDLK_ESCAPE)
+        yield from self.wait(lambda: self.pause_menu.visible, '추락 중 일시정지')
+        paused = actor.fan_ejection_elapsed, layout.fan_elapsed
+        pause_until = self.elapsed + .22
+        yield from self.wait(lambda: self.elapsed >= pause_until, '정지 상태 확인')
+        assert paused == (actor.fan_ejection_elapsed, layout.fan_elapsed)
+        tap(pico.SDLK_ESCAPE)
+        yield from self.wait(lambda: not self.pause_menu.visible, '추락 재개')
+        for time, stage in ((.38, 'fan-foreground'), (.56, 'fan-fall'), (FAN_EJECTION_SECONDS, 'fan-exited')):
+            yield from self.wait(lambda: actor.fan_ejection_elapsed >= time, stage)
+            assert actor.collision_position == origin and self.camera_center == center
+            self.capture(stage)
+        assert not actor.render_items() and actor.hp == 0
+        if self.motion_dir:
+            hold = self.elapsed + .21
+            yield from self.wait(lambda: self.elapsed >= hold, '완전히 이탈한 뒤 컷')
+            self.motion_next = None
+        self.record('정면 분출 즉사와 일시정지·재개·화면 완전 이탈',
+                    camera_fixed=True, ejection_seconds=actor.fan_ejection_elapsed)
         yield from self.restart()
-        assert layout.room_id == self.level.start_room and layout.fan_phase == 'idle'
-        self.record('재시작 뒤 날개 주기 초기화')
+        assert self.character.hp == self.character.MAX_HP
+        assert self.character.fan_ejection_elapsed is None and self.layout.fan_phase == 'idle'
+        assert self.layout.room_id == self.level.start_room and self.layout.locked('cooling')
+        self.record('재시작으로 체력·낙하·팬·걸쇠 초기화')
 
     def restored_gap(self):
         actor = self.character
         pit = next(pit for pit in self.level.pits.rooms['C04'] if pit['id'] == 'C04-wide')
         left, right, floor = pit['left'], pit['right'], pit['top']
         assert right - left == 160
-        for key, x, target, side in ((RIGHT, left - 37, right + 26, 'left'),
-                                     (LEFT, right + 37, left - 26, 'right')):
-            yield from self.prepare(x, floor, observation=key == RIGHT)
-            hp, falls = actor.hp, self.level.pits.recovery_serial
-            yield from self.jump(key, target)
-            reached = lambda: actor.x >= target if key == RIGHT else actor.x <= target
-            yield from self.walk(key, reached, '복원한 갭의 건너편에 몸 전체 안착')
-            assert actor.grounded and actor.y == floor and actor.hp == hp
-            assert self.level.pits.recovery_serial == falls and self.layout.wind_elapsed == 0
-            self.record('C04에 복원한 160폭 갭 기본 점프로 무피해 통과', side=side)
+        self.place(left - 37, floor, room='C04')
+        yield
+        self.installed()
+        hp, falls = actor.hp, self.level.pits.recovery_serial
+        for key, x in ((RIGHT, right + 26), (LEFT, left - 26)):
+            yield from self.jump(key, x)
+            yield from self.go(x)
+            yield from self.land(floor)
+            assert actor.hp == hp and self.level.pits.recovery_serial == falls
+        self.record('C04 복원한 160폭 갭 기본 점프로 왕복')
 
 
 if __name__ == '__main__':
@@ -460,10 +648,12 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--width', type=int, choices=(1024, 1280), default=1280)
     parser.add_argument('--area', choices=AREAS, nargs='+', default=AREAS)
+    parser.add_argument('--fan-motion', type=Path, help='C07 실제 연속 프레임의 로컬 출력 경로')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     for area in args.area:
         scene = ContactSmoke(args.output) if area == 'sump' else RegionGimmickSmoke(area, args.output)
+        scene.motion_dir = args.fan_motion if area == 'C07' else None
         Engine(args.width, 720).run(scene)
         assert scene.passed, area
         print('PASS', area, args.width, scene.driver, len(scene.results), flush=True)

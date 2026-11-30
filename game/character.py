@@ -3,7 +3,7 @@
 import json
 from dataclasses import dataclass
 from itertools import accumulate
-from math import isfinite, sqrt
+from math import isfinite, pi, sin, sqrt
 from pathlib import Path
 
 import pico2d.pico2d as pico
@@ -24,6 +24,8 @@ DISPLAY_SCALE = 1
 # 이동·점프·충돌에서 사용하는 월드 키.
 BODY_HEIGHT = 83 * DISPLAY_SCALE
 HURT_SECONDS = .2
+FAN_EJECTION_SECONDS = .75
+FAN_EJECTION_SCALE = 2.15
 HURT_INVULNERABILITY = 1.3
 HURT_PUSH_SPEED = 15 * REFERENCE_SCALE
 HURT_RISE_SPEED = HURT_PUSH_SPEED / 2
@@ -226,6 +228,7 @@ class Character(GameObject):
         self.velocity_y = 0.0
         self.facing = 1
         self.hp = self.MAX_HP
+        self.fan_ejection_elapsed = None
         self.spawn_opacity = 1.0
         self.invulnerability_remaining = 0.0
         self.hurt_remaining = 0.0
@@ -420,6 +423,28 @@ class Character(GameObject):
             self.arrive_at_charge((feet[0], feet[1] + BODY_HEIGHT / 2))
             self.ground_motion_elapsed = 0.0
             self.sprint_exit = False
+
+    def begin_fan_ejection(self):
+        """정면 송풍에 잡힌 순간 사망을 확정하고 카메라가 따르는 월드 위치를 유지한다."""
+        if not self.hp:
+            return False
+        self.hp = 0
+        self.fan_ejection_elapsed = 0.
+        self.clear_input()
+        self._cancel_dash()
+        self.buffered_attack_aim = None
+        self.attack_sweeps.clear()
+        self.downstrike_impact = False
+        self.arrival_link = None
+        self.velocity_y = 0.
+        self._machine.hurt()
+        self.player.play(self.clips['hurt'], restart=True)
+        return True
+
+    def update_fan_ejection(self, dt):
+        if self.fan_ejection_elapsed is not None:
+            self.fan_ejection_elapsed = min(FAN_EJECTION_SECONDS, self.fan_ejection_elapsed + dt)
+            self.player.update(dt)
 
     @property
     def center(self):
@@ -1073,4 +1098,23 @@ class Character(GameObject):
                             opacity, flip_x=self.attack_facing > 0)
 
     def render_items(self):
+        if self.fan_ejection_elapsed is not None:
+            if self.fan_ejection_elapsed >= FAN_EJECTION_SECONDS:
+                return ()
+            return (RenderItem(self._draw_fan_ejection, draw_order=2),)
         return (RenderItem(self._draw, opacity=self.spawn_opacity),)
+
+    def _draw_fan_ejection(self, transform, opacity):
+        t = self.fan_ejection_elapsed/FAN_EJECTION_SECONDS
+        # 첫 반동 후 두 눈이 보이는 정면 자세를 사용한다. 전하 폭발 프레임은 재생하지 않는다.
+        turning = self.fan_ejection_elapsed < .105
+        frame = self.player.frame if turning else self.clips['teleport-front'].frames[0]
+        scale = DISPLAY_SCALE * (1 + (FAN_EJECTION_SCALE-1)*sin(.5*pi*t))
+        width, height = frame.rect[2:]
+        x, y = self.collision_position
+        destination = transform.bounds[1] - height*DISPLAY_SCALE*FAN_EJECTION_SCALE - 8
+        fall = max(0., (t-.14)/.86)
+        y += .24*BODY_HEIGHT*sin(pi*t) + (destination-y)*fall**2.6
+        angle = self.facing*(20*t - 5*sin(pi*2*t))
+        draw_sprite(frame, transform, (x, y), (width*scale, height*scale), opacity,
+                    flip_x=turning and self.facing < 0, angle=angle)
