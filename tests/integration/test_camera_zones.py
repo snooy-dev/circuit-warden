@@ -77,6 +77,8 @@ class CameraZoneTests(PowerSupplyFixture):
     def test_jump_across_a_footprint_height_keeps_the_horizontal_camera(self):
         scene = self.scene
         actor = scene.character
+        for enemy in tuple(self.level.enemies):
+            enemy.destroy()
         positions = (('needle', 5912, 162, 286), ('intake', -5188, 44, 216),
                      ('rift', -4350, 44, 200), ('core', 1980, 380, 576), ('crown', -370, 892, 1006))
         for size in ((1280, 720), (1024, 720)):
@@ -130,6 +132,30 @@ class CameraZoneTests(PowerSupplyFixture):
         self.assertGreater(peak, 201)
         self.assertTrue(actor.grounded)
         self.assertLess(greatest_change, 30)
+
+    def test_internal_shaft_platforms_follow_the_actor_through_zone_seams(self):
+        scene = self.scene
+        for room, x, platforms in (('rift', -4152, (-68, -296, -520)),
+                                   ('core', 1181, (-160, -392))):
+            for feet in platforms:
+                with self.subTest(room=room, x=x, feet=feet):
+                    self.place_player(x, feet)
+                    self.assertEqual(scene.active_room, room)
+                    self.assertTrue(scene.character.grounded)
+                    self.assertEqual(scene.camera_center[1], scene.character.center[1])
+
+    def test_needle_step_does_not_jump_to_an_adjacent_shaft_target(self):
+        scene, x = self.scene, 6104
+        self.place_player(x, 100-BODY_HEIGHT/2)
+        self.assertEqual(scene.active_room, 'needle')
+        zone = scene.camera_rig.zone
+        targets = []
+        for height in (135.9, 136.1):
+            scene.character.y = height-BODY_HEIGHT/2
+            scene._follow_camera(0, x)
+            self.assertEqual(scene.camera_rig.zone, zone)
+            targets.append(scene.camera_rig.target[1])
+        self.assertLessEqual(abs(targets[1]-targets[0]), .200001)
 
     def test_narrower_viewport_keeps_player_visible_at_power_passage(self):
         scene = self.scene
@@ -203,26 +229,3 @@ class CameraZoneTests(PowerSupplyFixture):
                 self.assertEqual(visited, {'rift', 'catch'})
                 self.assertEqual(scene.active_room, 'catch')
                 self.assertTrue(actor.grounded)
-
-    def test_winding_contact_reframes_the_distant_destination_before_draw(self):
-        scene, layout, actor = self.scene, self.level.layout, self.scene.character
-        layout.induction = actor.induction_jump = True
-        for width in (1280, 1024):
-            for station_id in ('intake-tap', 'roof-tap'):
-                with self.subTest(width=width, station=station_id):
-                    scene.engine.viewport = (0, 0, width, 720)
-                    station, (x, y) = layout.stations[station_id]
-                    _, destination = layout.stations[station['to']]
-                    self.place_player(x, y-BODY_HEIGHT/2)
-                    origin = scene.active_room
-                    self.assertTrue(actor.grounded)
-                    self.assert_player_visible()
-                    self.key(pico.SDLK_w)
-                    self.assertEqual(actor.center, destination)
-                    self.assertNotEqual(scene.active_room, origin)
-                    self.assertEqual(scene.active_room, layout.room_at(destination))
-                    self.assertEqual(scene.camera_rig.velocity, (0, 0))
-                    self.assert_player_visible()
-                    scene.update(DT)
-                    self.key(pico.SDLK_w, down=False)
-                    self.assert_player_visible()

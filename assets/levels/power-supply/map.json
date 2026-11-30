@@ -7868,54 +7868,6 @@
       "x": 9620,
       "y": 516.5,
       "reach": 76
-    },
-    {
-      "id": "intake-tap",
-      "kind": "conduit",
-      "x": 2000,
-      "y": 1758.5,
-      "reach": 76,
-      "to": "roof-tap"
-    },
-    {
-      "id": "roof-tap",
-      "kind": "conduit",
-      "x": 5560,
-      "y": 1038.5,
-      "reach": 76,
-      "to": "intake-tap"
-    },
-    {
-      "id": "coil-tap",
-      "kind": "conduit",
-      "x": 470,
-      "y": 3062.5,
-      "reach": 76,
-      "to": "blind-tap"
-    },
-    {
-      "id": "blind-tap",
-      "kind": "conduit",
-      "x": 1910,
-      "y": 2446.5,
-      "reach": 76,
-      "to": "coil-tap"
-    },
-    {
-      "id": "window-tap",
-      "kind": "conduit",
-      "x": 8380,
-      "y": 1912.5,
-      "reach": 76,
-      "to": "crown-tap"
-    },
-    {
-      "id": "crown-tap",
-      "kind": "conduit",
-      "x": 8510,
-      "y": 922.5,
-      "reach": 76,
-      "to": "window-tap"
     }
   ],
   "anchors": {

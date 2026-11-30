@@ -1,0 +1,2977 @@
+[
+  {
+    "area": "power",
+    "room": "intake",
+    "actor": [
+      -6527.5,
+      44.0
+    ],
+    "camera": [
+      -6156.0,
+      368.0
+    ],
+    "zone": [
+      -6836.0,
+      20.0,
+      -4560.0,
+      716.0
+    ],
+    "target": [
+      -6156.0,
+      368.0
+    ],
+    "vertical_fraction": 0.8923611111111112,
+    "horizontal_fraction": 0.209765625,
+    "file": "0000-power-intake.png"
+  },
+  {
+    "area": "power",
+    "room": "intake",
+    "actor": [
+      -6168.0,
+      164.0
+    ],
+    "camera": [
+      -6156.0,
+      368.0
+    ],
+    "zone": [
+      -6836.0,
+      20.0,
+      -4560.0,
+      716.0
+    ],
+    "target": [
+      -6156.0,
+      368.0
+    ],
+    "vertical_fraction": 0.7256944444444444,
+    "horizontal_fraction": 0.490625,
+    "file": "0001-power-intake.png"
+  },
+  {
+    "area": "power",
+    "room": "intake",
+    "actor": [
+      -6146.0,
+      164.0
+    ],
+    "camera": [
+      -6146.0,
+      368.0
+    ],
+    "zone": [
+      -6836.0,
+      20.0,
+      -4560.0,
+      716.0
+    ],
+    "target": [
+      -6146.0,
+      368.0
+    ],
+    "vertical_fraction": 0.7256944444444444,
+    "horizontal_fraction": 0.5,
+    "file": "0002-power-intake.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4188.0,
+      -68.0
+    ],
+    "camera": [
+      -3984.0,
+      249.0
+    ],
+    "zone": [
+      -4560.0,
+      -66.0,
+      -3240.0,
+      564.0
+    ],
+    "target": [
+      -3984.0,
+      249.0
+    ],
+    "vertical_fraction": 0.8826388888888889,
+    "horizontal_fraction": 0.340625,
+    "file": "0003-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4388.0,
+      -656.0
+    ],
+    "camera": [
+      -4184.0,
+      -712.0
+    ],
+    "zone": [
+      -4760.0,
+      -944.0,
+      -3290.0,
+      -496.0
+    ],
+    "target": [
+      -4184.0,
+      -712.0
+    ],
+    "vertical_fraction": 0.3645833333333333,
+    "horizontal_fraction": 0.340625,
+    "file": "0004-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4068.0,
+      -760.0
+    ],
+    "camera": [
+      -4068.0,
+      -712.0
+    ],
+    "zone": [
+      -4760.0,
+      -944.0,
+      -3290.0,
+      -496.0
+    ],
+    "target": [
+      -4068.0,
+      -712.0
+    ],
+    "vertical_fraction": 0.5090277777777777,
+    "horizontal_fraction": 0.5,
+    "file": "0005-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4222.0,
+      -656.0
+    ],
+    "camera": [
+      -4184.0,
+      -712.0
+    ],
+    "zone": [
+      -4760.0,
+      -944.0,
+      -3290.0,
+      -496.0
+    ],
+    "target": [
+      -4184.0,
+      -712.0
+    ],
+    "vertical_fraction": 0.3645833333333333,
+    "horizontal_fraction": 0.4703125,
+    "file": "0006-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4178.0,
+      -520.0
+    ],
+    "camera": [
+      -4210.0,
+      -230.0
+    ],
+    "zone": [
+      -4510.0,
+      -590.0,
+      -3910.0,
+      134.0
+    ],
+    "target": [
+      -4210.0,
+      -230.0
+    ],
+    "vertical_fraction": 0.8451388888888889,
+    "horizontal_fraction": 0.525,
+    "file": "0007-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4280.0,
+      -412.0
+    ],
+    "camera": [
+      -4210.0,
+      -230.0
+    ],
+    "zone": [
+      -4510.0,
+      -590.0,
+      -3910.0,
+      134.0
+    ],
+    "target": [
+      -4210.0,
+      -230.0
+    ],
+    "vertical_fraction": 0.6951388888888889,
+    "horizontal_fraction": 0.4453125,
+    "file": "0008-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4178.0,
+      -296.0
+    ],
+    "camera": [
+      -4210.0,
+      -230.0
+    ],
+    "zone": [
+      -4510.0,
+      -590.0,
+      -3910.0,
+      134.0
+    ],
+    "target": [
+      -4210.0,
+      -230.0
+    ],
+    "vertical_fraction": 0.5340277777777778,
+    "horizontal_fraction": 0.525,
+    "file": "0009-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4278.0,
+      -180.0
+    ],
+    "camera": [
+      -4210.0,
+      -226.0
+    ],
+    "zone": [
+      -4510.0,
+      -590.0,
+      -3910.0,
+      134.0
+    ],
+    "target": [
+      -4210.0,
+      -226.0
+    ],
+    "vertical_fraction": 0.3784722222222222,
+    "horizontal_fraction": 0.446875,
+    "file": "0010-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -3990.25,
+      -68.0
+    ],
+    "camera": [
+      -3984.0,
+      249.0
+    ],
+    "zone": [
+      -4560.0,
+      -66.0,
+      -3240.0,
+      564.0
+    ],
+    "target": [
+      -3984.0,
+      249.0
+    ],
+    "vertical_fraction": 0.8826388888888889,
+    "horizontal_fraction": 0.4951171875,
+    "file": "0011-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -4262.0,
+      44.0
+    ],
+    "camera": [
+      -3984.0,
+      249.0
+    ],
+    "zone": [
+      -4560.0,
+      -66.0,
+      -3240.0,
+      564.0
+    ],
+    "target": [
+      -3984.0,
+      249.0
+    ],
+    "vertical_fraction": 0.7270833333333333,
+    "horizontal_fraction": 0.2828125,
+    "file": "0012-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -3962.0,
+      160.0
+    ],
+    "camera": [
+      -3962.0,
+      249.0
+    ],
+    "zone": [
+      -4560.0,
+      -66.0,
+      -3240.0,
+      564.0
+    ],
+    "target": [
+      -3962.0,
+      249.0
+    ],
+    "vertical_fraction": 0.5659722222222222,
+    "horizontal_fraction": 0.5,
+    "file": "0013-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "gauge",
+    "actor": [
+      -3208.0,
+      160.0
+    ],
+    "camera": [
+      -2664.0,
+      328.0
+    ],
+    "zone": [
+      -3240.0,
+      136.0,
+      -90.0,
+      520.0
+    ],
+    "target": [
+      -2664.0,
+      328.0
+    ],
+    "vertical_fraction": 0.6756944444444445,
+    "horizontal_fraction": 0.075,
+    "file": "0014-power-gauge.png"
+  },
+  {
+    "area": "power",
+    "room": "gauge",
+    "actor": [
+      -1768.0,
+      336.0
+    ],
+    "camera": [
+      -1768.0,
+      328.0
+    ],
+    "zone": [
+      -3240.0,
+      136.0,
+      -90.0,
+      520.0
+    ],
+    "target": [
+      -1768.0,
+      328.0
+    ],
+    "vertical_fraction": 0.43125,
+    "horizontal_fraction": 0.5,
+    "file": "0015-power-gauge.png"
+  },
+  {
+    "area": "power",
+    "room": "gauge",
+    "actor": [
+      -2599.0,
+      260.0
+    ],
+    "camera": [
+      -2599.0,
+      328.0
+    ],
+    "zone": [
+      -3240.0,
+      136.0,
+      -90.0,
+      520.0
+    ],
+    "target": [
+      -2599.0,
+      328.0
+    ],
+    "vertical_fraction": 0.5368055555555555,
+    "horizontal_fraction": 0.5,
+    "file": "0016-power-gauge.png"
+  },
+  {
+    "area": "power",
+    "room": "core",
+    "actor": [
+      -58.0,
+      -740.0
+    ],
+    "camera": [
+      486.0,
+      -445.0
+    ],
+    "zone": [
+      -90.0,
+      -764.0,
+      1930.0,
+      -126.0
+    ],
+    "target": [
+      486.0,
+      -445.0
+    ],
+    "vertical_fraction": 0.8520833333333333,
+    "horizontal_fraction": 0.075,
+    "file": "0017-power-core.png"
+  },
+  {
+    "area": "power",
+    "room": "core",
+    "actor": [
+      73.25,
+      -276.0
+    ],
+    "camera": [
+      486.0,
+      -445.0
+    ],
+    "zone": [
+      -90.0,
+      -764.0,
+      1930.0,
+      -126.0
+    ],
+    "target": [
+      486.0,
+      -445.0
+    ],
+    "vertical_fraction": 0.2076388888888889,
+    "horizontal_fraction": 0.1775390625,
+    "file": "0018-power-core.png"
+  },
+  {
+    "area": "power",
+    "room": "core",
+    "actor": [
+      1072.0,
+      44.0
+    ],
+    "camera": [
+      1072.0,
+      99.0
+    ],
+    "zone": [
+      -90.0,
+      -216.0,
+      1730.0,
+      414.0
+    ],
+    "target": [
+      1072.0,
+      99.0
+    ],
+    "vertical_fraction": 0.51875,
+    "horizontal_fraction": 0.5,
+    "file": "0019-power-core.png"
+  },
+  {
+    "area": "power",
+    "room": "archive",
+    "actor": [
+      -6276.0,
+      -820.0
+    ],
+    "camera": [
+      -5680.0,
+      -609.5
+    ],
+    "zone": [
+      -6320.0,
+      -844.0,
+      -4760.0,
+      -84.0
+    ],
+    "target": [
+      -5680.0,
+      -609.5
+    ],
+    "vertical_fraction": 0.7347222222222223,
+    "horizontal_fraction": 0.034375,
+    "file": "0020-power-archive.png"
+  },
+  {
+    "area": "power",
+    "room": "archive",
+    "actor": [
+      -5830.0,
+      -634.0
+    ],
+    "camera": [
+      -5680.0,
+      -592.5
+    ],
+    "zone": [
+      -6320.0,
+      -844.0,
+      -4760.0,
+      -84.0
+    ],
+    "target": [
+      -5680.0,
+      -592.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.3828125,
+    "file": "0021-power-archive.png"
+  },
+  {
+    "area": "power",
+    "room": "archive",
+    "actor": [
+      -5675.5,
+      -634.0
+    ],
+    "camera": [
+      -5675.5,
+      -592.5
+    ],
+    "zone": [
+      -6320.0,
+      -844.0,
+      -4760.0,
+      -84.0
+    ],
+    "target": [
+      -5675.5,
+      -592.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.5,
+    "file": "0022-power-archive.png"
+  },
+  {
+    "area": "power",
+    "room": "spindle",
+    "actor": [
+      -6046.75,
+      -1580.0
+    ],
+    "camera": [
+      -6040.0,
+      -1244.0
+    ],
+    "zone": [
+      -6680.0,
+      -1604.0,
+      -5240.0,
+      -844.0
+    ],
+    "target": [
+      -6040.0,
+      -1244.0
+    ],
+    "vertical_fraction": 0.9090277777777778,
+    "horizontal_fraction": 0.4947265625,
+    "file": "0023-power-spindle.png"
+  },
+  {
+    "area": "power",
+    "room": "spindle",
+    "actor": [
+      -6018.0,
+      -948.0
+    ],
+    "camera": [
+      -6018.0,
+      -1076.0
+    ],
+    "zone": [
+      -6680.0,
+      -1604.0,
+      -5240.0,
+      -844.0
+    ],
+    "target": [
+      -6018.0,
+      -1076.0
+    ],
+    "vertical_fraction": 0.26458333333333334,
+    "horizontal_fraction": 0.5,
+    "file": "0024-power-spindle.png"
+  },
+  {
+    "area": "power",
+    "room": "spindle",
+    "actor": [
+      -6029.25,
+      -1144.0
+    ],
+    "camera": [
+      -6029.25,
+      -1102.5
+    ],
+    "zone": [
+      -6680.0,
+      -1604.0,
+      -5240.0,
+      -844.0
+    ],
+    "target": [
+      -6029.25,
+      -1102.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.5,
+    "file": "0025-power-spindle.png"
+  },
+  {
+    "area": "power",
+    "room": "catch",
+    "actor": [
+      -3136.5,
+      -1660.0
+    ],
+    "camera": [
+      -3518.0,
+      -1455.0
+    ],
+    "zone": [
+      -4100.0,
+      -1684.0,
+      -3000.0,
+      -1226.0
+    ],
+    "target": [
+      -3518.0,
+      -1455.0
+    ],
+    "vertical_fraction": 0.7270833333333333,
+    "horizontal_fraction": 0.798046875,
+    "file": "0026-power-catch.png"
+  },
+  {
+    "area": "power",
+    "room": "catch",
+    "actor": [
+      -4546.0,
+      -1144.0
+    ],
+    "camera": [
+      -4546.0,
+      -1176.0
+    ],
+    "zone": [
+      -5240.0,
+      -1388.0,
+      -3000.0,
+      -944.0
+    ],
+    "target": [
+      -4546.0,
+      -1176.0
+    ],
+    "vertical_fraction": 0.39791666666666664,
+    "horizontal_fraction": 0.5,
+    "file": "0027-power-catch.png"
+  },
+  {
+    "area": "power",
+    "room": "catch",
+    "actor": [
+      -4655.0,
+      -1260.0
+    ],
+    "camera": [
+      -4655.0,
+      -1176.0
+    ],
+    "zone": [
+      -5240.0,
+      -1388.0,
+      -3000.0,
+      -944.0
+    ],
+    "target": [
+      -4655.0,
+      -1176.0
+    ],
+    "vertical_fraction": 0.5590277777777778,
+    "horizontal_fraction": 0.5,
+    "file": "0028-power-catch.png"
+  },
+  {
+    "area": "power",
+    "room": "ring",
+    "actor": [
+      -3258.0,
+      -760.0
+    ],
+    "camera": [
+      -2714.0,
+      -718.5
+    ],
+    "zone": [
+      -3290.0,
+      -994.0,
+      -90.0,
+      -134.0
+    ],
+    "target": [
+      -2714.0,
+      -718.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.075,
+    "file": "0029-power-ring.png"
+  },
+  {
+    "area": "power",
+    "room": "ring",
+    "actor": [
+      -1338.0,
+      -360.0
+    ],
+    "camera": [
+      -1338.0,
+      -494.0
+    ],
+    "zone": [
+      -3290.0,
+      -994.0,
+      -90.0,
+      -134.0
+    ],
+    "target": [
+      -1338.0,
+      -494.0
+    ],
+    "vertical_fraction": 0.25625,
+    "horizontal_fraction": 0.5,
+    "file": "0030-power-ring.png"
+  },
+  {
+    "area": "power",
+    "room": "ring",
+    "actor": [
+      -2674.125,
+      -544.0
+    ],
+    "camera": [
+      -2674.125,
+      -502.5
+    ],
+    "zone": [
+      -3290.0,
+      -994.0,
+      -90.0,
+      -134.0
+    ],
+    "target": [
+      -2674.125,
+      -502.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.5,
+    "file": "0031-power-ring.png"
+  },
+  {
+    "area": "power",
+    "room": "braid",
+    "actor": [
+      74.75,
+      -1700.0
+    ],
+    "camera": [
+      74.75,
+      -1484.0
+    ],
+    "zone": [
+      -680.0,
+      -1724.0,
+      1060.0,
+      -1256.0
+    ],
+    "target": [
+      74.75,
+      -1484.0
+    ],
+    "vertical_fraction": 0.7423611111111111,
+    "horizontal_fraction": 0.5,
+    "file": "0032-power-braid.png"
+  },
+  {
+    "area": "power",
+    "room": "braid",
+    "actor": [
+      -1608.0,
+      -1170.0
+    ],
+    "camera": [
+      -1608.0,
+      -1226.0
+    ],
+    "zone": [
+      -3000.0,
+      -1384.0,
+      1060.0,
+      -994.0
+    ],
+    "target": [
+      -1608.0,
+      -1226.0
+    ],
+    "vertical_fraction": 0.3645833333333333,
+    "horizontal_fraction": 0.5,
+    "file": "0033-power-braid.png"
+  },
+  {
+    "area": "power",
+    "room": "braid",
+    "actor": [
+      -2347.0,
+      -1260.0
+    ],
+    "camera": [
+      -2347.0,
+      -1226.0
+    ],
+    "zone": [
+      -3000.0,
+      -1384.0,
+      1060.0,
+      -994.0
+    ],
+    "target": [
+      -2347.0,
+      -1226.0
+    ],
+    "vertical_fraction": 0.4895833333333333,
+    "horizontal_fraction": 0.5,
+    "file": "0034-power-braid.png"
+  },
+  {
+    "area": "power",
+    "room": "sump",
+    "actor": [
+      1829.0,
+      -1400.0
+    ],
+    "camera": [
+      1829.0,
+      -1164.0
+    ],
+    "zone": [
+      1060.0,
+      -1424.0,
+      2960.0,
+      -904.0
+    ],
+    "target": [
+      1829.0,
+      -1164.0
+    ],
+    "vertical_fraction": 0.7701388888888889,
+    "horizontal_fraction": 0.5,
+    "file": "0035-power-sump.png"
+  },
+  {
+    "area": "power",
+    "room": "sump",
+    "actor": [
+      1712.0,
+      -1134.0
+    ],
+    "camera": [
+      1712.0,
+      -1164.0
+    ],
+    "zone": [
+      1060.0,
+      -1424.0,
+      2960.0,
+      -904.0
+    ],
+    "target": [
+      1712.0,
+      -1164.0
+    ],
+    "vertical_fraction": 0.40069444444444446,
+    "horizontal_fraction": 0.5,
+    "file": "0036-power-sump.png"
+  },
+  {
+    "area": "power",
+    "room": "sump",
+    "actor": [
+      1602.0,
+      -1208.0
+    ],
+    "camera": [
+      1636.0,
+      -1164.0
+    ],
+    "zone": [
+      1060.0,
+      -1424.0,
+      2960.0,
+      -904.0
+    ],
+    "target": [
+      1636.0,
+      -1164.0
+    ],
+    "vertical_fraction": 0.5034722222222222,
+    "horizontal_fraction": 0.4734375,
+    "file": "0037-power-sump.png"
+  },
+  {
+    "area": "power",
+    "room": "earth",
+    "actor": [
+      3186.5,
+      -1480.0
+    ],
+    "camera": [
+      3536.0,
+      -1144.0
+    ],
+    "zone": [
+      2960.0,
+      -1504.0,
+      5770.0,
+      -764.0
+    ],
+    "target": [
+      3536.0,
+      -1144.0
+    ],
+    "vertical_fraction": 0.9090277777777778,
+    "horizontal_fraction": 0.226953125,
+    "file": "0038-power-earth.png"
+  },
+  {
+    "area": "power",
+    "room": "earth",
+    "actor": [
+      3522.0,
+      -936.0
+    ],
+    "camera": [
+      3536.0,
+      -1060.0
+    ],
+    "zone": [
+      2960.0,
+      -1504.0,
+      5770.0,
+      -764.0
+    ],
+    "target": [
+      3536.0,
+      -1060.0
+    ],
+    "vertical_fraction": 0.2701388888888889,
+    "horizontal_fraction": 0.4890625,
+    "file": "0039-power-earth.png"
+  },
+  {
+    "area": "power",
+    "room": "earth",
+    "actor": [
+      3542.0,
+      -1168.0
+    ],
+    "camera": [
+      3542.0,
+      -1126.5
+    ],
+    "zone": [
+      2960.0,
+      -1504.0,
+      5770.0,
+      -764.0
+    ],
+    "target": [
+      3542.0,
+      -1126.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.5,
+    "file": "0040-power-earth.png"
+  },
+  {
+    "area": "power",
+    "room": "kiln",
+    "actor": [
+      1962.0,
+      -740.0
+    ],
+    "camera": [
+      2506.0,
+      -481.5
+    ],
+    "zone": [
+      1930.0,
+      -764.0,
+      4510.0,
+      -366.0
+    ],
+    "target": [
+      2506.0,
+      -481.5
+    ],
+    "vertical_fraction": 0.8013888888888889,
+    "horizontal_fraction": 0.075,
+    "file": "0041-power-kiln.png"
+  },
+  {
+    "area": "power",
+    "room": "kiln",
+    "actor": [
+      3412.0,
+      186.0
+    ],
+    "camera": [
+      3340.0,
+      54.0
+    ],
+    "zone": [
+      3160.0,
+      -544.0,
+      3520.0,
+      286.0
+    ],
+    "target": [
+      3340.0,
+      54.0
+    ],
+    "vertical_fraction": 0.2590277777777778,
+    "horizontal_fraction": 0.55625,
+    "file": "0042-power-kiln.png"
+  },
+  {
+    "area": "power",
+    "room": "kiln",
+    "actor": [
+      3372.0,
+      -156.0
+    ],
+    "camera": [
+      3340.0,
+      -114.5
+    ],
+    "zone": [
+      3160.0,
+      -544.0,
+      3520.0,
+      286.0
+    ],
+    "target": [
+      3340.0,
+      -114.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.525,
+    "file": "0043-power-kiln.png"
+  },
+  {
+    "area": "power",
+    "room": "balcony",
+    "actor": [
+      3548.0,
+      310.0
+    ],
+    "camera": [
+      3548.0,
+      524.5
+    ],
+    "zone": [
+      2080.0,
+      286.0,
+      4680.0,
+      706.0
+    ],
+    "target": [
+      3548.0,
+      524.5
+    ],
+    "vertical_fraction": 0.7402777777777778,
+    "horizontal_fraction": 0.5,
+    "file": "0044-power-balcony.png"
+  },
+  {
+    "area": "power",
+    "room": "balcony",
+    "actor": [
+      3062.0,
+      606.0
+    ],
+    "camera": [
+      3062.0,
+      524.5
+    ],
+    "zone": [
+      2080.0,
+      286.0,
+      4680.0,
+      706.0
+    ],
+    "target": [
+      3062.0,
+      524.5
+    ],
+    "vertical_fraction": 0.32916666666666666,
+    "horizontal_fraction": 0.5,
+    "file": "0045-power-balcony.png"
+  },
+  {
+    "area": "power",
+    "room": "balcony",
+    "actor": [
+      2912.0,
+      496.0
+    ],
+    "camera": [
+      2912.0,
+      524.5
+    ],
+    "zone": [
+      2080.0,
+      286.0,
+      4680.0,
+      706.0
+    ],
+    "target": [
+      2912.0,
+      524.5
+    ],
+    "vertical_fraction": 0.48194444444444445,
+    "horizontal_fraction": 0.5,
+    "file": "0046-power-balcony.png"
+  },
+  {
+    "area": "power",
+    "room": "needle",
+    "actor": [
+      5912.0,
+      162.0
+    ],
+    "camera": [
+      5620.0,
+      380.0
+    ],
+    "zone": [
+      4680.0,
+      170.0,
+      6260.0,
+      590.0
+    ],
+    "target": [
+      5620.0,
+      380.0
+    ],
+    "vertical_fraction": 0.7451388888888889,
+    "horizontal_fraction": 0.728125,
+    "file": "0047-power-needle.png"
+  },
+  {
+    "area": "power",
+    "room": "needle",
+    "actor": [
+      6132.0,
+      14.0
+    ],
+    "camera": [
+      6260.0,
+      -16.0
+    ],
+    "zone": [
+      5880.0,
+      -324.0,
+      6760.0,
+      344.0
+    ],
+    "target": [
+      6260.0,
+      -16.0
+    ],
+    "vertical_fraction": 0.40069444444444446,
+    "horizontal_fraction": 0.4,
+    "file": "0048-power-needle.png"
+  },
+  {
+    "area": "power",
+    "room": "needle",
+    "actor": [
+      5284.0,
+      310.0
+    ],
+    "camera": [
+      5284.0,
+      380.0
+    ],
+    "zone": [
+      4680.0,
+      170.0,
+      6260.0,
+      590.0
+    ],
+    "target": [
+      5284.0,
+      380.0
+    ],
+    "vertical_fraction": 0.5395833333333333,
+    "horizontal_fraction": 0.5,
+    "file": "0049-power-needle.png"
+  },
+  {
+    "area": "power",
+    "room": "pocket",
+    "actor": [
+      6174.75,
+      -1040.0
+    ],
+    "camera": [
+      6260.0,
+      -815.0
+    ],
+    "zone": [
+      6120.0,
+      -1064.0,
+      6750.0,
+      -566.0
+    ],
+    "target": [
+      6260.0,
+      -815.0
+    ],
+    "vertical_fraction": 0.7548611111111111,
+    "horizontal_fraction": 0.4333984375,
+    "file": "0050-power-pocket.png"
+  },
+  {
+    "area": "power",
+    "room": "pocket",
+    "actor": [
+      6082.0,
+      -480.0
+    ],
+    "camera": [
+      6082.0,
+      -556.0
+    ],
+    "zone": [
+      4510.0,
+      -664.0,
+      6760.0,
+      -324.0
+    ],
+    "target": [
+      6082.0,
+      -556.0
+    ],
+    "vertical_fraction": 0.3368055555555556,
+    "horizontal_fraction": 0.5,
+    "file": "0051-power-pocket.png"
+  },
+  {
+    "area": "power",
+    "room": "pocket",
+    "actor": [
+      5118.0,
+      -610.0
+    ],
+    "camera": [
+      5118.0,
+      -556.0
+    ],
+    "zone": [
+      4510.0,
+      -664.0,
+      6760.0,
+      -324.0
+    ],
+    "target": [
+      5118.0,
+      -556.0
+    ],
+    "vertical_fraction": 0.5173611111111112,
+    "horizontal_fraction": 0.5,
+    "file": "0052-power-pocket.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      -558.0,
+      764.0
+    ],
+    "camera": [
+      -14.0,
+      1096.0
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      -14.0,
+      1096.0
+    ],
+    "vertical_fraction": 0.9034722222222222,
+    "horizontal_fraction": 0.075,
+    "file": "0053-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      1532.0,
+      880.0
+    ],
+    "camera": [
+      1280.0,
+      968.0
+    ],
+    "zone": [
+      760.0,
+      736.0,
+      1800.0,
+      1014.0
+    ],
+    "target": [
+      1280.0,
+      968.0
+    ],
+    "vertical_fraction": 0.5645833333333333,
+    "horizontal_fraction": 0.696875,
+    "file": "0054-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      22.75,
+      892.0
+    ],
+    "camera": [
+      22.75,
+      1096.0
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      22.75,
+      1096.0
+    ],
+    "vertical_fraction": 0.7256944444444444,
+    "horizontal_fraction": 0.5,
+    "file": "0055-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "porcelain",
+    "actor": [
+      2788.5,
+      1060.0
+    ],
+    "camera": [
+      2930.0,
+      1268.0
+    ],
+    "zone": [
+      2600.0,
+      1036.0,
+      3260.0,
+      1776.0
+    ],
+    "target": [
+      2930.0,
+      1268.0
+    ],
+    "vertical_fraction": 0.73125,
+    "horizontal_fraction": 0.389453125,
+    "file": "0056-power-porcelain.png"
+  },
+  {
+    "area": "power",
+    "room": "porcelain",
+    "actor": [
+      2641.5,
+      1286.0
+    ],
+    "camera": [
+      2930.0,
+      1327.5
+    ],
+    "zone": [
+      2600.0,
+      1036.0,
+      3260.0,
+      1776.0
+    ],
+    "target": [
+      2930.0,
+      1327.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.274609375,
+    "file": "0057-power-porcelain.png"
+  },
+  {
+    "area": "power",
+    "room": "porcelain",
+    "actor": [
+      2928.0,
+      1174.0
+    ],
+    "camera": [
+      2930.0,
+      1268.0
+    ],
+    "zone": [
+      2600.0,
+      1036.0,
+      3260.0,
+      1776.0
+    ],
+    "target": [
+      2930.0,
+      1268.0
+    ],
+    "vertical_fraction": 0.5729166666666666,
+    "horizontal_fraction": 0.4984375,
+    "file": "0058-power-porcelain.png"
+  },
+  {
+    "area": "power",
+    "room": "breaker",
+    "actor": [
+      -1878.0,
+      764.0
+    ],
+    "camera": [
+      -1334.0,
+      960.0
+    ],
+    "zone": [
+      -1910.0,
+      740.0,
+      -590.0,
+      1180.0
+    ],
+    "target": [
+      -1334.0,
+      960.0
+    ],
+    "vertical_fraction": 0.7145833333333333,
+    "horizontal_fraction": 0.075,
+    "file": "0059-power-breaker.png"
+  },
+  {
+    "area": "power",
+    "room": "breaker",
+    "actor": [
+      -1498.0,
+      890.0
+    ],
+    "camera": [
+      -1334.0,
+      960.0
+    ],
+    "zone": [
+      -1910.0,
+      740.0,
+      -590.0,
+      1180.0
+    ],
+    "target": [
+      -1334.0,
+      960.0
+    ],
+    "vertical_fraction": 0.5395833333333333,
+    "horizontal_fraction": 0.371875,
+    "file": "0060-power-breaker.png"
+  },
+  {
+    "area": "power",
+    "room": "breaker",
+    "actor": [
+      -1372.0,
+      890.0
+    ],
+    "camera": [
+      -1334.0,
+      960.0
+    ],
+    "zone": [
+      -1910.0,
+      740.0,
+      -590.0,
+      1180.0
+    ],
+    "target": [
+      -1334.0,
+      960.0
+    ],
+    "vertical_fraction": 0.5395833333333333,
+    "horizontal_fraction": 0.4703125,
+    "file": "0061-power-breaker.png"
+  },
+  {
+    "area": "power",
+    "room": "load-test-chamber",
+    "actor": [
+      -4988.0,
+      764.0
+    ],
+    "camera": [
+      -4444.0,
+      1004.0
+    ],
+    "zone": [
+      -5020.0,
+      740.0,
+      -1910.0,
+      1268.0
+    ],
+    "target": [
+      -4444.0,
+      1004.0
+    ],
+    "vertical_fraction": 0.7756944444444445,
+    "horizontal_fraction": 0.075,
+    "file": "0062-power-load-test-chamber.png"
+  },
+  {
+    "area": "power",
+    "room": "load-test-chamber",
+    "actor": [
+      -4226.5,
+      764.0
+    ],
+    "camera": [
+      -4226.5,
+      1004.0
+    ],
+    "zone": [
+      -5020.0,
+      740.0,
+      -1910.0,
+      1268.0
+    ],
+    "target": [
+      -4226.5,
+      1004.0
+    ],
+    "vertical_fraction": 0.7756944444444445,
+    "horizontal_fraction": 0.5,
+    "file": "0063-power-load-test-chamber.png"
+  },
+  {
+    "area": "power",
+    "room": "output-terminal",
+    "actor": [
+      -6273.5,
+      764.0
+    ],
+    "camera": [
+      -5754.0,
+      885.0
+    ],
+    "zone": [
+      -6480.0,
+      740.0,
+      -5020.0,
+      1030.0
+    ],
+    "target": [
+      -5754.0,
+      885.0
+    ],
+    "vertical_fraction": 0.6104166666666667,
+    "horizontal_fraction": 0.094140625,
+    "file": "0064-power-output-terminal.png"
+  },
+  {
+    "area": "power",
+    "room": "output-terminal",
+    "actor": [
+      -5750.0,
+      764.0
+    ],
+    "camera": [
+      -5750.0,
+      885.0
+    ],
+    "zone": [
+      -6480.0,
+      740.0,
+      -5020.0,
+      1030.0
+    ],
+    "target": [
+      -5750.0,
+      885.0
+    ],
+    "vertical_fraction": 0.6104166666666667,
+    "horizontal_fraction": 0.5,
+    "file": "0065-power-output-terminal.png"
+  },
+  {
+    "area": "storage",
+    "room": "S01",
+    "actor": [
+      32.0,
+      110
+    ],
+    "camera": [
+      669.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1480,
+      720
+    ],
+    "target": [
+      669.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7895833333333333,
+    "horizontal_fraction": 0.00234375,
+    "file": "0066-storage-S01.png"
+  },
+  {
+    "area": "storage",
+    "room": "S01",
+    "actor": [
+      652.0,
+      155
+    ],
+    "camera": [
+      669.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1480,
+      720
+    ],
+    "target": [
+      669.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7270833333333333,
+    "horizontal_fraction": 0.48671875,
+    "file": "0067-storage-S01.png"
+  },
+  {
+    "area": "storage",
+    "room": "S01",
+    "actor": [
+      751.5,
+      155
+    ],
+    "camera": [
+      751.5,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1480,
+      720
+    ],
+    "target": [
+      751.5,
+      360.0
+    ],
+    "vertical_fraction": 0.7270833333333333,
+    "horizontal_fraction": 0.5,
+    "file": "0068-storage-S01.png"
+  },
+  {
+    "area": "storage",
+    "room": "S02",
+    "actor": [
+      668.0,
+      85
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1760,
+      790
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8243055555555555,
+    "horizontal_fraction": 0.4703125,
+    "file": "0069-storage-S02.png"
+  },
+  {
+    "area": "storage",
+    "room": "S02",
+    "actor": [
+      1327.0,
+      372
+    ],
+    "camera": [
+      1034.0,
+      413.5
+    ],
+    "zone": [
+      0,
+      0,
+      1760,
+      790
+    ],
+    "target": [
+      1034.0,
+      413.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.72890625,
+    "file": "0070-storage-S02.png"
+  },
+  {
+    "area": "storage",
+    "room": "S02",
+    "actor": [
+      1072.0,
+      312
+    ],
+    "camera": [
+      1034.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1760,
+      790
+    ],
+    "target": [
+      1034.0,
+      360.0
+    ],
+    "vertical_fraction": 0.5090277777777777,
+    "horizontal_fraction": 0.5296875,
+    "file": "0071-storage-S02.png"
+  },
+  {
+    "area": "storage",
+    "room": "S03",
+    "actor": [
+      607.0,
+      85
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1530,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8243055555555555,
+    "horizontal_fraction": 0.42265625,
+    "file": "0072-storage-S03.png"
+  },
+  {
+    "area": "storage",
+    "room": "S03",
+    "actor": [
+      32.0,
+      245
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1530,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.6020833333333333,
+    "horizontal_fraction": -0.0265625,
+    "file": "0073-storage-S03.png"
+  },
+  {
+    "area": "storage",
+    "room": "S03",
+    "actor": [
+      1042.0,
+      192
+    ],
+    "camera": [
+      858.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1530,
+      720
+    ],
+    "target": [
+      858.0,
+      360.0
+    ],
+    "vertical_fraction": 0.6756944444444445,
+    "horizontal_fraction": 0.64375,
+    "file": "0074-storage-S03.png"
+  },
+  {
+    "area": "storage",
+    "room": "S04",
+    "actor": [
+      388.5,
+      68
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1490,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8479166666666667,
+    "horizontal_fraction": 0.251953125,
+    "file": "0075-storage-S04.png"
+  },
+  {
+    "area": "storage",
+    "room": "S04",
+    "actor": [
+      32.0,
+      172
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1490,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7034722222222223,
+    "horizontal_fraction": -0.0265625,
+    "file": "0076-storage-S04.png"
+  },
+  {
+    "area": "storage",
+    "room": "S04",
+    "actor": [
+      713.875,
+      146
+    ],
+    "camera": [
+      713.875,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1490,
+      720
+    ],
+    "target": [
+      713.875,
+      360.0
+    ],
+    "vertical_fraction": 0.7395833333333334,
+    "horizontal_fraction": 0.5,
+    "file": "0077-storage-S04.png"
+  },
+  {
+    "area": "storage",
+    "room": "S05",
+    "actor": [
+      32.0,
+      80
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1400,
+      830
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.83125,
+    "horizontal_fraction": -0.0265625,
+    "file": "0078-storage-S05.png"
+  },
+  {
+    "area": "storage",
+    "room": "S05",
+    "actor": [
+      901.0,
+      336
+    ],
+    "camera": [
+      728.0,
+      377.5
+    ],
+    "zone": [
+      0,
+      0,
+      1400,
+      830
+    ],
+    "target": [
+      728.0,
+      377.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.63515625,
+    "file": "0079-storage-S05.png"
+  },
+  {
+    "area": "storage",
+    "room": "S05",
+    "actor": [
+      716.0,
+      250
+    ],
+    "camera": [
+      716.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1400,
+      830
+    ],
+    "target": [
+      716.0,
+      360.0
+    ],
+    "vertical_fraction": 0.5951388888888889,
+    "horizontal_fraction": 0.5,
+    "file": "0080-storage-S05.png"
+  },
+  {
+    "area": "storage",
+    "room": "S06",
+    "actor": [
+      448.5,
+      90
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1730,
+      805
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8173611111111111,
+    "horizontal_fraction": 0.298828125,
+    "file": "0081-storage-S06.png"
+  },
+  {
+    "area": "storage",
+    "room": "S06",
+    "actor": [
+      1172.0,
+      344
+    ],
+    "camera": [
+      1018.0,
+      385.5
+    ],
+    "zone": [
+      0,
+      0,
+      1730,
+      805
+    ],
+    "target": [
+      1018.0,
+      385.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.6203125,
+    "file": "0082-storage-S06.png"
+  },
+  {
+    "area": "storage",
+    "room": "S06",
+    "actor": [
+      867.0,
+      300
+    ],
+    "camera": [
+      867.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1730,
+      805
+    ],
+    "target": [
+      867.0,
+      360.0
+    ],
+    "vertical_fraction": 0.5256944444444445,
+    "horizontal_fraction": 0.5,
+    "file": "0083-storage-S06.png"
+  },
+  {
+    "area": "storage",
+    "room": "S07",
+    "actor": [
+      32.0,
+      148
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1450,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7368055555555556,
+    "horizontal_fraction": -0.0265625,
+    "file": "0084-storage-S07.png"
+  },
+  {
+    "area": "storage",
+    "room": "S07",
+    "actor": [
+      725.0,
+      148
+    ],
+    "camera": [
+      725.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1450,
+      720
+    ],
+    "target": [
+      725.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7368055555555556,
+    "horizontal_fraction": 0.5,
+    "file": "0085-storage-S07.png"
+  },
+  {
+    "area": "storage",
+    "room": "S08",
+    "actor": [
+      32.0,
+      126
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1500,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7673611111111112,
+    "horizontal_fraction": -0.0265625,
+    "file": "0086-storage-S08.png"
+  },
+  {
+    "area": "storage",
+    "room": "S08",
+    "actor": [
+      682.0,
+      395
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1500,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.39375,
+    "horizontal_fraction": 0.48125,
+    "file": "0087-storage-S08.png"
+  },
+  {
+    "area": "storage",
+    "room": "S08",
+    "actor": [
+      720.25,
+      395
+    ],
+    "camera": [
+      720.25,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1500,
+      720
+    ],
+    "target": [
+      720.25,
+      360.0
+    ],
+    "vertical_fraction": 0.39375,
+    "horizontal_fraction": 0.5,
+    "file": "0088-storage-S08.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C01",
+    "actor": [
+      472.0,
+      102
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1450,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8006944444444445,
+    "horizontal_fraction": 0.3171875,
+    "file": "0089-cooling-C01.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C01",
+    "actor": [
+      872.0,
+      330
+    ],
+    "camera": [
+      778.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1450,
+      720
+    ],
+    "target": [
+      778.0,
+      360.0
+    ],
+    "vertical_fraction": 0.4840277777777778,
+    "horizontal_fraction": 0.5734375,
+    "file": "0090-cooling-C01.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C01",
+    "actor": [
+      710.25,
+      284
+    ],
+    "camera": [
+      710.25,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1450,
+      720
+    ],
+    "target": [
+      710.25,
+      360.0
+    ],
+    "vertical_fraction": 0.5479166666666667,
+    "horizontal_fraction": 0.5,
+    "file": "0091-cooling-C01.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C02",
+    "actor": [
+      32.0,
+      105
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1620,
+      760
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7965277777777777,
+    "horizontal_fraction": -0.0265625,
+    "file": "0092-cooling-C02.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C02",
+    "actor": [
+      1034.0,
+      358
+    ],
+    "camera": [
+      908.0,
+      399.5
+    ],
+    "zone": [
+      0,
+      0,
+      1620,
+      760
+    ],
+    "target": [
+      908.0,
+      399.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.5984375,
+    "file": "0093-cooling-C02.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C02",
+    "actor": [
+      767.0,
+      257
+    ],
+    "camera": [
+      767.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1620,
+      760
+    ],
+    "target": [
+      767.0,
+      360.0
+    ],
+    "vertical_fraction": 0.5854166666666667,
+    "horizontal_fraction": 0.5,
+    "file": "0094-cooling-C02.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C03",
+    "actor": [
+      1428.5,
+      85
+    ],
+    "camera": [
+      954.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1660,
+      1000
+    ],
+    "target": [
+      954.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8243055555555555,
+    "horizontal_fraction": 0.870703125,
+    "file": "0095-cooling-C03.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C03",
+    "actor": [
+      32.0,
+      715
+    ],
+    "camera": [
+      706.0,
+      640.0
+    ],
+    "zone": [
+      0,
+      0,
+      1660,
+      1000
+    ],
+    "target": [
+      706.0,
+      640.0
+    ],
+    "vertical_fraction": 0.33819444444444446,
+    "horizontal_fraction": -0.0265625,
+    "file": "0096-cooling-C03.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C03",
+    "actor": [
+      764.0,
+      575
+    ],
+    "camera": [
+      764.0,
+      616.5
+    ],
+    "zone": [
+      0,
+      0,
+      1660,
+      1000
+    ],
+    "target": [
+      764.0,
+      616.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.5,
+    "file": "0097-cooling-C03.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C04",
+    "actor": [
+      998.25,
+      76
+    ],
+    "camera": [
+      938.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1610,
+      720
+    ],
+    "target": [
+      938.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8368055555555556,
+    "horizontal_fraction": 0.5470703125,
+    "file": "0098-cooling-C04.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C04",
+    "actor": [
+      32.0,
+      194
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1610,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.6729166666666667,
+    "horizontal_fraction": -0.0265625,
+    "file": "0099-cooling-C04.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C04",
+    "actor": [
+      713.25,
+      165
+    ],
+    "camera": [
+      713.25,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1610,
+      720
+    ],
+    "target": [
+      713.25,
+      360.0
+    ],
+    "vertical_fraction": 0.7131944444444445,
+    "horizontal_fraction": 0.5,
+    "file": "0100-cooling-C04.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C05",
+    "actor": [
+      362.0,
+      89
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1550,
+      765
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.81875,
+    "horizontal_fraction": 0.23125,
+    "file": "0101-cooling-C05.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C05",
+    "actor": [
+      1332.0,
+      334
+    ],
+    "camera": [
+      878.0,
+      375.5
+    ],
+    "zone": [
+      0,
+      0,
+      1550,
+      765
+    ],
+    "target": [
+      878.0,
+      375.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.8546875,
+    "file": "0102-cooling-C05.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C05",
+    "actor": [
+      848.0,
+      148
+    ],
+    "camera": [
+      848.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1550,
+      765
+    ],
+    "target": [
+      848.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7368055555555556,
+    "horizontal_fraction": 0.5,
+    "file": "0103-cooling-C05.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C06",
+    "actor": [
+      32.0,
+      92
+    ],
+    "camera": [
+      726.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1590,
+      820
+    ],
+    "target": [
+      726.0,
+      360.0
+    ],
+    "vertical_fraction": 0.8145833333333333,
+    "horizontal_fraction": -0.0421875,
+    "file": "0104-cooling-C06.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C06",
+    "actor": [
+      32.0,
+      340
+    ],
+    "camera": [
+      726.0,
+      381.5
+    ],
+    "zone": [
+      0,
+      0,
+      1590,
+      820
+    ],
+    "target": [
+      726.0,
+      381.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": -0.0421875,
+    "file": "0105-cooling-C06.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C06",
+    "actor": [
+      732.0,
+      310
+    ],
+    "camera": [
+      732.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1590,
+      820
+    ],
+    "target": [
+      732.0,
+      360.0
+    ],
+    "vertical_fraction": 0.5118055555555555,
+    "horizontal_fraction": 0.5,
+    "file": "0106-cooling-C06.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C07",
+    "actor": [
+      32.0,
+      167
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1500,
+      720
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7104166666666667,
+    "horizontal_fraction": -0.0265625,
+    "file": "0107-cooling-C07.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C07",
+    "actor": [
+      750.0,
+      167
+    ],
+    "camera": [
+      750.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1500,
+      720
+    ],
+    "target": [
+      750.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7104166666666667,
+    "horizontal_fraction": 0.5,
+    "file": "0108-cooling-C07.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C08",
+    "actor": [
+      32.0,
+      131
+    ],
+    "camera": [
+      706.0,
+      360.0
+    ],
+    "zone": [
+      0,
+      0,
+      1480,
+      755
+    ],
+    "target": [
+      706.0,
+      360.0
+    ],
+    "vertical_fraction": 0.7604166666666666,
+    "horizontal_fraction": -0.0265625,
+    "file": "0109-cooling-C08.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C08",
+    "actor": [
+      32.0,
+      476
+    ],
+    "camera": [
+      706.0,
+      395.0
+    ],
+    "zone": [
+      0,
+      0,
+      1480,
+      755
+    ],
+    "target": [
+      706.0,
+      395.0
+    ],
+    "vertical_fraction": 0.3298611111111111,
+    "horizontal_fraction": -0.0265625,
+    "file": "0110-cooling-C08.png"
+  },
+  {
+    "area": "cooling",
+    "room": "C08",
+    "actor": [
+      717.5,
+      351
+    ],
+    "camera": [
+      717.5,
+      392.5
+    ],
+    "zone": [
+      0,
+      0,
+      1480,
+      755
+    ],
+    "target": [
+      717.5,
+      392.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.5,
+    "file": "0111-cooling-C08.png"
+  },
+  {
+    "area": "training",
+    "room": "left",
+    "actor": [
+      -868.0,
+      -62
+    ],
+    "camera": [
+      -868.0,
+      0
+    ],
+    "zone": [
+      -1920,
+      -360,
+      1920,
+      360
+    ],
+    "target": [
+      -868.0,
+      0
+    ],
+    "vertical_fraction": 0.5341666666666667,
+    "horizontal_fraction": 0.5,
+    "file": "0112-training-left.png"
+  },
+  {
+    "area": "training",
+    "room": "left",
+    "actor": [
+      -1856.0,
+      147
+    ],
+    "camera": [
+      -1386.6666666666665,
+      0
+    ],
+    "zone": [
+      -1920,
+      -360,
+      1920,
+      360
+    ],
+    "target": [
+      -1386.6666666666665,
+      0
+    ],
+    "vertical_fraction": 0.18583333333333335,
+    "horizontal_fraction": 0.05999999999999987,
+    "file": "0113-training-left.png"
+  },
+  {
+    "area": "training",
+    "room": "center",
+    "actor": [
+      -456.0,
+      -180
+    ],
+    "camera": [
+      -456.0,
+      0
+    ],
+    "zone": [
+      -1920,
+      -360,
+      1920,
+      360
+    ],
+    "target": [
+      -456.0,
+      0
+    ],
+    "vertical_fraction": 0.7308333333333334,
+    "horizontal_fraction": 0.5,
+    "file": "0114-training-center.png"
+  },
+  {
+    "area": "training",
+    "room": "center",
+    "actor": [
+      418.0,
+      -52
+    ],
+    "camera": [
+      418.0,
+      0
+    ],
+    "zone": [
+      -1920,
+      -360,
+      1920,
+      360
+    ],
+    "target": [
+      418.0,
+      0
+    ],
+    "vertical_fraction": 0.5175000000000001,
+    "horizontal_fraction": 0.5,
+    "file": "0115-training-center.png"
+  },
+  {
+    "area": "training",
+    "room": "right",
+    "actor": [
+      1432.0,
+      -180
+    ],
+    "camera": [
+      1330.6666666666665,
+      0
+    ],
+    "zone": [
+      -1920,
+      -360,
+      1920,
+      360
+    ],
+    "target": [
+      1330.6666666666665,
+      0
+    ],
+    "vertical_fraction": 0.7308333333333334,
+    "horizontal_fraction": 0.5950000000000001,
+    "file": "0116-training-right.png"
+  },
+  {
+    "area": "training",
+    "room": "right",
+    "actor": [
+      940.0,
+      134
+    ],
+    "camera": [
+      940.0,
+      0
+    ],
+    "zone": [
+      -1920,
+      -360,
+      1920,
+      360
+    ],
+    "target": [
+      940.0,
+      0
+    ],
+    "vertical_fraction": 0.20750000000000002,
+    "horizontal_fraction": 0.5,
+    "file": "0117-training-right.png"
+  },
+  {
+    "area": "training",
+    "room": "right",
+    "actor": [
+      672.0,
+      -52
+    ],
+    "camera": [
+      672.0,
+      0
+    ],
+    "zone": [
+      -1920,
+      -360,
+      1920,
+      360
+    ],
+    "target": [
+      672.0,
+      0
+    ],
+    "vertical_fraction": 0.5175000000000001,
+    "horizontal_fraction": 0.5,
+    "file": "0118-training-right.png"
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "1280x720": {
+    "samples": 1706,
+    "rooms": 39,
+    "changed_samples_by_room": {
+      "rift": 76,
+      "core": 93,
+      "catch": 11,
+      "braid": 15,
+      "kiln": 24,
+      "balcony": 26,
+      "needle": 7,
+      "pocket": 6,
+      "crown": 9
+    }
+  },
+  "1024x720": {
+    "samples": 1706,
+    "rooms": 39,
+    "changed_samples_by_room": {
+      "rift": 76,
+      "core": 93,
+      "catch": 11,
+      "braid": 15,
+      "kiln": 24,
+      "balcony": 26,
+      "needle": 7,
+      "pocket": 6,
+      "crown": 9
+    }
+  },
+  "motion_frames": 503
+}

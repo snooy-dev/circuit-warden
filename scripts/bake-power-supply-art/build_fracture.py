@@ -210,8 +210,8 @@ def write_layout(props):
         passages.append([a,b,kind,x,y,axis])
         if kind in ('shutter','boss-shutter','hatch'):
             devices.append({'kind':kind,'rect':[x-16,lo,32,hi-lo]})
-    stations = [dict(id=k,kind=kind,x=x,y=y-41.5,reach=76,**({'to':to[0]} if to else {}))
-                for k,kind,x,y,*to in STATIONS]
+    stations = [dict(id=k,kind=kind,x=x,y=y-41.5,reach=76)
+                for k,kind,x,y in STATIONS]
     anchors = {}
     for key,pads in CHARGE_PADS.items():
         for i,(cx,cy) in enumerate(pads):

@@ -176,9 +176,10 @@ class ChargeSceneTests(unittest.TestCase):
         charges = tuple(level.skill_charges)
         self.assertTrue(charges)
         self.assertEqual(level.layout._visible_room(), level.layout.start_room)
-        actor.x, actor.y = level.layout.stations['coil-tap'][1]
+        gate = next(gate for gate in level.layout.exit_views['intake'] if gate.destination == 'rift')
+        actor.x, actor.y = gate.edge + gate.side * 16, gate.low
         scene.update(0)
-        self.assertNotEqual(level.layout._visible_room(), level.layout.start_room)
+        self.assertEqual(level.layout._visible_room(), 'rift')
         self.assertFalse(level.skill_charges)
         self.assertEqual(level._cast_cooldown, CAST_COOLDOWN)
         self.assertTrue(all(charge.level is None for charge in charges))
