@@ -14,12 +14,11 @@ from .enemy_effects import draw_enemy_death
 ARC_SECONDS = .075
 CORPSE_SECONDS = .42
 CORPSE_FADE_START = .16
-# 사체의 발사 속도·회전·감쇠는 워든 높이와 화면에 맞춘 연출값이다.
+# 사체의 발사 속도와 감쇠는 워든 높이와 화면에 맞춘 연출값이다.
 CORPSE_SPEED = 4.3 * BODY_HEIGHT
 CORPSE_DOWN_SPEED = .85 * BODY_HEIGHT
 CORPSE_GRAVITY = 18 * BODY_HEIGHT
 CORPSE_DRAG = 3.0
-CORPSE_SPIN = 310.0
 ELECTRIC = (206, 255, 255)
 METAL = (205, 159, 112)
 
@@ -120,7 +119,6 @@ class FallenEnemy(TransientEffect):
             self.velocity = CORPSE_SPEED * cos(heading), CORPSE_SPEED * sin(heading)
         else:
             self.velocity = 0.0, -CORPSE_DOWN_SPEED
-        self.spin = CORPSE_SPIN * (horizontal or facing)
         self.elapsed = 0.0
 
     def update(self, dt):
@@ -135,8 +133,7 @@ class FallenEnemy(TransientEffect):
         drift = -expm1(-CORPSE_DRAG * t) / CORPSE_DRAG
         position = x + vx * drift, y + vy * t - .5 * CORPSE_GRAVITY * t ** 2
         fade = min(1.0, (CORPSE_SECONDS - t) / (CORPSE_SECONDS - CORPSE_FADE_START))
-        draw_sprite(self.frame, transform, position, self.size, opacity * fade,
-                    flip_x=self.facing < 0, angle=self.spin * drift)
+        draw_sprite(self.frame, transform, position, self.size, opacity * fade, flip_x=self.facing < 0)
 
     def render_items(self):
         return (RenderItem(self._draw),) if self.elapsed < CORPSE_SECONDS else ()
@@ -172,7 +169,7 @@ class AssemblyCollapse(TransientEffect):
         collapse = min(1.0, self.elapsed / .65)
         fade = min(1.0, (self.duration - self.elapsed) / .7)
         draw_sprite(self.frame, transform, (x, y - 16 * collapse), self.size, opacity * fade,
-                    flip_x=self.facing < 0, angle=-self.facing * 7 * collapse)
+                    flip_x=self.facing < 0)
 
     def render_items(self):
         in_room = partial(self.level.layout.scenery.draw_in_room, self.room)

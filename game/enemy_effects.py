@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 import json
-from math import cos, pi, radians, sin
 from pathlib import Path
 
 import pico2d.pico2d as pico
@@ -12,19 +11,6 @@ from game_framework import SpriteFrame, draw_sprite
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'enemies' / 'combat-quality'
-
-# 각 상태의 최대 가로/세로 신축과 진행 방향 기울기. 발 위치는 시각 회전 보정으로 고정한다.
-_POSES = {
-    'metal_dust': {'windup': (.035, -.055, -3), 'charge': (-.025, .04, 3.4), 'recover': (.02, -.04, 0)},
-    'cooling_fan': {'windup': (.015, -.025, -2), 'charge': (-.015, .025, 4), 'recover': (.015, 0, -2)},
-    'leaking_capacitor': {'windup': (.025, -.035, 0), 'charge': (-.025, .045, 0)},
-    'diode_hopper': {},
-    'coil_sentry': {'windup': (.025, -.03, -2), 'charge': (.025, -.025, -2.5)},
-    'power_assembly': {'lash_windup': (.014, -.025, -2), 'lash': (.012, -.018, 2),
-                       'jump_windup': (.025, -.04, 0), 'leap': (-.018, .03, 1.2), 'slam': (.024, -.047, 0),
-                       'stagger': (.018, -.035, -1.5), 'shot': (.012, -.018, -1.3)},
-}
-
 
 @dataclass(frozen=True, slots=True)
 class _Clip:
@@ -150,36 +136,6 @@ def draw_enemy_effects(enemy, effects, transform, opacity, layer, kind):
             _draw(effects, 'coil-windup', progress, transform, opacity, _coil_muzzle(enemy), facing)
         elif state == 'charge':
             _draw_volley(enemy, effects, transform, opacity, 'coil')
-
-
-def enemy_pose(enemy, kind):
-    """표시 배율과 회전만 바꾸고 발 피벗의 월드 위치를 유지한다."""
-    state = enemy.state
-    key = _POSES[kind].get(state)
-    if key is None:
-        return 0, 0, 1, 1, 0
-    elapsed, duration = enemy.state_elapsed, enemy.TIMINGS[state]
-    if ((kind == 'coil_sentry' and state == 'charge') or
-            (kind == 'power_assembly' and state == 'shot')):
-        elapsed = max(0., elapsed - max(0, enemy._shots_fired - 1) * enemy.SHOT_INTERVAL)
-    progress = min(1., elapsed / duration)
-    if state.endswith('windup'):
-        strength = progress ** 1.6
-    elif kind == 'cooling_fan' and state == 'charge':
-        strength = .55 + .45 * sin(pi * progress)
-    else:
-        strength = max(0, 1 - elapsed / min(.20, duration)) ** 1.15
-    change_x, change_y, lean = key
-    scale_x, scale_y = 1 + change_x * strength, 1 + change_y * strength
-    angle = lean * strength * enemy.facing
-    frame = enemy.frame
-    px, py = frame.pivot
-    w, h = frame.rect[2:]
-    dx = (px - .5) * w * enemy.DRAW_SCALE * scale_x * enemy.facing
-    dy = (.5 - py) * h * enemy.DRAW_SCALE * scale_y
-    rotation = radians(angle)
-    return (dx - dx * cos(rotation) - dy * sin(rotation),
-            dy + dx * sin(rotation) - dy * cos(rotation), scale_x, scale_y, angle)
 
 
 def draw_enemy_death(effect, effects, transform, opacity, layer):

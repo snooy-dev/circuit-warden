@@ -1,6 +1,6 @@
 # Verification: 적 전투 품질 개선
 
-**상태**: 구현·표적 검사·실제 화면 확인 완료. 사용자 직접 미술 선호·재미·지속 난도 평가는 별도 미확인.
+**상태**: 전투·전 종 2×2 hibit·무외곽선 동작 통합 검증 완료. 최신 main의 전하/UI 변경 통합 후 최종 확인 진행 중.
 
 ## 평가·연구
 
@@ -54,3 +54,18 @@ FR-001/002는 전 종 전후 평가·참고 분석, FR-003~006은 종류별 준�
 - 최종 선택 자동 검사: `-m unittest tests.unit.test_enemy_combat_quality tests.unit.test_enemy_effects tests.unit.test_combat_feedback tests.integration.test_power_supply_boss` 29개, `-m unittest tests.unit.test_diode_motion tests.unit.test_field_enemy_behaviors` 13개 통과. 각 실행 후 관련 동작에 변화가 없는 결과는 재사용했다.
 - 새 모션 두 PNG는 이진 알파·셀 여백·피격 마스크 알파의 완전 일치를 검사했다. [전 종 실제 화면](../../docs/figures/enemy-combat-quality/after.jpg)과 [보스 회수](../../docs/figures/enemy-combat-quality/boss-recovery.jpg)를 직접 확인했다.
 - `git diff --check`와 추가 문서 링크를 확인했다. 과거 문서의 추적 제외 art/ 링크는 다른 작업 사본의 로컬 자료이며 이번 변경 링크 검사에서 구분했다. README는 수정하지 않았다.
+
+
+### 전 종 2×2 표시와 무외곽선 동작 통합
+
+- FR-008에 대응해 전 종 `DRAW_SCALE=2`, 몸체·피격 마스크의 공통 피벗과 정확한 크기를 적용했다. 비정수 몸체 신축·회전과 사체 회전을 제거하고 자세 프레임으로 움직임을 표현한다. 효과30종은 기존 월드 범위에 2단위 픽셀로 다시 그렸다. 기존 공격·충돌·도약·난도 수치는 유지한다.
+- 정적 자산 검사: 6종131셀, 6개 흰 피격 마스크의 알파 일치·이진 알파·승인 팔레트·클립 인덱스·피벗·파일 해시를 확인했다. 경계 잘림0. 이전 적용 크기에 가까운 정수 픽셀로 등록했으며 먼지 idle90×62, 팬96×60, 콘덴서72×102, 다이오드108×72, 코일48×76, 보스408×272 월드 단위다.
+- `-m tests.smoke.enemy_combat_quality_smoke --width 1024 --case metal_dust --case cooling_fan --case leaking_capacitor --case diode_hopper --case coil_sentry --output art/combat-quality/grid2/sdl-final-field`: 일반5종 좌우10상황 회피·반격, 체력5/5. 실제 화면34표본의 2×2 블록 내부 색 불일치0. 팬 축·후류, 콘덴서 접지·방전, 다이오드 공중·착지, 코일 발사별 반동을 직접 확인했다.
+- 먼지는 반격을 보류한 좌우 추가91프레임에서 예고6·돌진3·회복7·대기1자세의 연결을 확인했다. 전신 수평 떨림과 복귀 순간의 큰 튐은 관찰하지 않았다. 17자세 중3개의 가는 발끝은1논리 픽셀 떠 보이며, 해당 국소 변화와 생성 원본의 QA 경고를 구분한다.
+- 보스 최종 시트의 첫 SDL9상황(4공격 좌우·자연 선택 실전)은 체력5/5, 처치·출구2440프레임으로 통과했다. 좌우 도약 최고점의 천장 여백11~12화면 픽셀, 착지·워든 전면 표시를 확인했다. 화면 관찰로 찾은 케이블 회수 첫 자세와 높은 탄의 손 위치는 아래 최종 보정 검사로 대체한다.
+- 제작 반복 과정의 기록은 추가하지 않는다. 채택 자산의 제작 경로·경고는 `assets/enemies/*grid2.provenance.json`에, 검사 상세와 원본은 로컬 `art/combat-quality/grid2/`에 보존한다. 정적·자동 검사와 실제 화면 관찰은 사용자 직접 미술 선호·재미·지속 난도 평가를 대신하지 않는다.
+
+- 최종 런타임 표적 검사: `.\.venv\Scripts\python.exe -m unittest tests.unit.test_enemy_pixel_grid tests.unit.test_enemy_effects tests.unit.test_enemy_combat_quality tests.unit.test_diode_motion tests.integration.test_power_supply_boss tests.integration.test_combat_impact tests.unit.test_field_enemy_behaviors` 54개 통과. 새 고탄/저탄 자세 선택과 연사 취소·회수 경계도 포함한다.
+- `node scripts/bake-effects/enemy-quality.mjs`: 효과30종 전 프레임 경계 통과, 재실행 PNG·메타데이터 해시 동일. 보스 대체 탄의 하위 경로가 자산 로더의 basename 제약에 걸렸던 통합 실패는 동일 PNG의 별도 basename으로 수정한 뒤 위 검사와 SDL 로딩으로 재확인했다.
+- 최종 보스 `--case lash --case shot` 좌우4상황은 `art/combat-quality/grid2/sdl-final-boss-refined/`에 기록했다. 회수 첫45ms는 마지막 발동 자세를 유지하며 손이 뒤로 튀지 않는다. 고탄은 팔을 들어 실제152 높이 소켓에서, 저탄은88 높이 소켓에서 발사한다. 4상황 모두 체력5/5. QA 스크립트는 허용한 합성 키만 SDL 큐에 넣었고 최종 실행에서 거른 외부 입력은0건이다. 처음 예고 중 뜻밖의 검 입력으로 중단된 실행의 원인은 확정하지 않았으며 통과 근거에 포함하지 않는다.
+- 먼지의 원본 검은 외곽 잉크만 인접 재질색으로 정리한 최종본을 `--case metal_dust --width 1024 --output art/combat-quality/grid2/sdl-dust-clean`에서 재확인했다. 양방향76프레임·체력5/5, 기존 알파·내부 음영·팔레트·포즈는 동일하다.

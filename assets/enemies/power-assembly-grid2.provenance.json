@@ -1,0 +1,670 @@
+{
+  "source": "assets/enemies/boss-source/power-assembly.png",
+  "sourceSha256": "da55621b90a6208b40a675041d95a4f966fbd6dbc2a5db4258429ef126c6da0c",
+  "videos": {
+    "lash": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 8032,
+      "sha256": "9a372d2468907bd4a1270646cba6ce31fcb8085076b006436cdb1fd89b3dd1db",
+      "fps": 24,
+      "frames": 57
+    },
+    "lash2": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 8067,
+      "sha256": "8b6a5beb2bac8625b08fa864a325e52a68ca40cf56589f9ba068ef35d14310e3",
+      "fps": 24,
+      "frames": 57
+    },
+    "lift": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 7442,
+      "sha256": "3f4f3f686d3c29b77f2348bd617232c0b3420e728d3326a1c3e1269a9a0bdf12",
+      "fps": 24,
+      "frames": 57
+    },
+    "jump": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 8551,
+      "sha256": "053bf573fe338f458e5765adfb5cb1bdabbbf5d4aac4a765a96cebace1e30fd7",
+      "fps": 24,
+      "frames": 57
+    },
+    "jump2": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 9981,
+      "sha256": "ac8722a438a32a420f13ff0f646a142ce846a3c42797ba28c4a50826a436e46d",
+      "fps": 24,
+      "frames": 57
+    },
+    "shot": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 8080,
+      "sha256": "e4105f501876804d926040c66ce451a0787c9772df9ca21905deff8cc03f20eb",
+      "fps": 24,
+      "frames": 57
+    },
+    "idle": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 5102,
+      "sha256": "8996b924b88f5cda5241695cef61b2ac25ca623588965f8447522a77093933a9",
+      "fps": 24,
+      "frames": 57
+    },
+    "overload": {
+      "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "route": "flf2v",
+      "seed": 3028,
+      "sha256": "589b098f3fa3325d90b8b3e5b6b6392a5e3f6b28ef570711b2fe0904f27f5e77",
+      "fps": 24,
+      "frames": 57
+    }
+  },
+  "sourceFramesPerSecond": {
+    "lash-roomy": 12,
+    "lash2-finish": 12,
+    "lift-roomy": 24,
+    "crouch-roomy": 12,
+    "jump2-roomy": 12,
+    "shot-roomy": 12,
+    "idle-finish": 12,
+    "overload-finish": 12
+  },
+  "frames": [
+    {
+      "atlasIndex": 0,
+      "registeredTake": "master-finish",
+      "sourceSample": 0,
+      "bbox": [
+        91,
+        28,
+        295,
+        164
+      ],
+      "frameSha256": "6ac3f7935de5420c37b820ba64aaed88eda57eaa70fec5c2444d91112e0401ad"
+    },
+    {
+      "atlasIndex": 1,
+      "registeredTake": "idle-finish",
+      "sourceSample": 2,
+      "bbox": [
+        91,
+        27,
+        294,
+        164
+      ],
+      "frameSha256": "e8ce0788d8e2ade5c80f7d13292d3537405e5940f5ff528d8534dcfcbd70e3b3"
+    },
+    {
+      "atlasIndex": 2,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 1,
+      "bbox": [
+        90,
+        28,
+        294,
+        164
+      ],
+      "frameSha256": "932e55db20692beaf19a3d7d8b7eb7bd540d7c4ca2c2a5a988ab746b72e46618"
+    },
+    {
+      "atlasIndex": 3,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 2,
+      "bbox": [
+        90,
+        28,
+        292,
+        164
+      ],
+      "frameSha256": "8ec6b4f7d6495274fb7a730fef61c172abb08e36ba89e5e0ed1b2ada01484218"
+    },
+    {
+      "atlasIndex": 4,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 3,
+      "bbox": [
+        90,
+        28,
+        291,
+        164
+      ],
+      "frameSha256": "dca0c99b607301f478f77811cfe185c03d146ca92d1dfdd12033a335fcfa0649"
+    },
+    {
+      "atlasIndex": 5,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 4,
+      "bbox": [
+        90,
+        28,
+        290,
+        164
+      ],
+      "frameSha256": "29c63fe4971c2cd690cca33d20126feb015c398d5c9483553d90db793ad09936"
+    },
+    {
+      "atlasIndex": 6,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 5,
+      "bbox": [
+        90,
+        28,
+        289,
+        164
+      ],
+      "frameSha256": "0445e9b67dea643ac48fb04cd729dcba392d9561fde395abea5e362c21eb2767"
+    },
+    {
+      "atlasIndex": 7,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 6,
+      "bbox": [
+        90,
+        28,
+        288,
+        164
+      ],
+      "frameSha256": "af14cd88993c33e880ca80c1ff951d1647161ea2fc0b3ab1c095417c42bf3c59"
+    },
+    {
+      "atlasIndex": 8,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 7,
+      "bbox": [
+        90,
+        28,
+        286,
+        164
+      ],
+      "frameSha256": "f8de5399eb57464c3fbed3feffe98bf4e1b05ee8c7840b93693105c97276cf02"
+    },
+    {
+      "atlasIndex": 9,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 22,
+      "bbox": [
+        90,
+        28,
+        335,
+        164
+      ],
+      "frameSha256": "668caaa6b83d3f8093decac12645d27550d0a9ca698d8e0e9d6183315f172814"
+    },
+    {
+      "atlasIndex": 10,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 23,
+      "bbox": [
+        90,
+        28,
+        325,
+        164
+      ],
+      "frameSha256": "38fbb319425eaca65101a45cb88d1948885c7f355991ae90c53a30e3bd17d974"
+    },
+    {
+      "atlasIndex": 11,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 24,
+      "bbox": [
+        90,
+        28,
+        316,
+        164
+      ],
+      "frameSha256": "2cd96f4c05740d301c17f6ab7c66fafc4957cda5896207a6875fe9d2110051b1"
+    },
+    {
+      "atlasIndex": 12,
+      "registeredTake": "lash-roomy",
+      "sourceSample": 25,
+      "bbox": [
+        90,
+        28,
+        309,
+        164
+      ],
+      "frameSha256": "a6690c07e954d5e9febc1019413b5ddf055ef2de5fe8382230264593392b9f8f"
+    },
+    {
+      "atlasIndex": 13,
+      "registeredTake": "lash2-finish",
+      "sourceSample": 3,
+      "bbox": [
+        90,
+        28,
+        342,
+        164
+      ],
+      "frameSha256": "b428f0fbf04d2c7cfedfc26c3be92734a3fc04551832c121086b08d57f1e7dfb"
+    },
+    {
+      "atlasIndex": 14,
+      "registeredTake": "lash2-finish",
+      "sourceSample": 5,
+      "bbox": [
+        90,
+        28,
+        342,
+        164
+      ],
+      "frameSha256": "bcd090ec3516983aea05ce55d287dea423c4b4dbde92b0c3ba368aa68cb38e0e"
+    },
+    {
+      "atlasIndex": 15,
+      "registeredTake": "lash2-finish",
+      "sourceSample": 18,
+      "bbox": [
+        90,
+        28,
+        338,
+        164
+      ],
+      "frameSha256": "a04c4680726b83a1bc9ddc0554582e614866d42c48694f21ced56b1a61db85a7"
+    },
+    {
+      "atlasIndex": 16,
+      "registeredTake": "lift-roomy",
+      "sourceSample": 35,
+      "bbox": [
+        90,
+        28,
+        335,
+        164
+      ],
+      "frameSha256": "c65345daeeb53c936012e5199c90d9c9f30ba631b81534560b03cbfef53d8a21"
+    },
+    {
+      "atlasIndex": 17,
+      "registeredTake": "lift-roomy",
+      "sourceSample": 39,
+      "bbox": [
+        90,
+        28,
+        301,
+        164
+      ],
+      "frameSha256": "aacfeea74ba11ffeef771e1c634e2e4d4a6d4730d425dd1cce389b13d2c9a9df"
+    },
+    {
+      "atlasIndex": 18,
+      "registeredTake": "shot-roomy",
+      "sourceSample": 5,
+      "bbox": [
+        93,
+        26,
+        294,
+        164
+      ],
+      "frameSha256": "7838aa8474b07ec80c5b2e4a6a78b115ce93962312c8cac87a0144b78d5701a1"
+    },
+    {
+      "atlasIndex": 19,
+      "registeredTake": "shot-roomy",
+      "sourceSample": 8,
+      "bbox": [
+        130,
+        25,
+        292,
+        164
+      ],
+      "frameSha256": "c06d1170ec93df7a6b8f82c895034ebd0918a2c098d74dbf9d8e9150e363d039"
+    },
+    {
+      "atlasIndex": 20,
+      "registeredTake": "shot-roomy",
+      "sourceSample": 9,
+      "bbox": [
+        130,
+        25,
+        291,
+        164
+      ],
+      "frameSha256": "3bcf17c285f3795ae8a432ad70f61b11dda1665a6cb35da945a3cb181be52fdd"
+    },
+    {
+      "atlasIndex": 21,
+      "registeredTake": "shot-roomy",
+      "sourceSample": 10,
+      "bbox": [
+        130,
+        25,
+        291,
+        164
+      ],
+      "frameSha256": "ff3bc51014af333f7889158e966d976d1da8943f91e145c6398d2da12cab5ac1"
+    },
+    {
+      "atlasIndex": 22,
+      "registeredTake": "shot-roomy",
+      "sourceSample": 17,
+      "bbox": [
+        130,
+        25,
+        292,
+        164
+      ],
+      "frameSha256": "571f4666ee4cdde4d42eef679847d7e72b2bd21cb04e2be3d59829da99a6b787"
+    },
+    {
+      "atlasIndex": 23,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 1,
+      "bbox": [
+        92,
+        31,
+        294,
+        164
+      ],
+      "frameSha256": "605cf260e6ad3bf427ec8e52b060e1f3790e79425a0039ba22347902d0bf1279"
+    },
+    {
+      "atlasIndex": 24,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 2,
+      "bbox": [
+        94,
+        36,
+        293,
+        164
+      ],
+      "frameSha256": "7e2f5e14afecd8739d5578ffda31fbef4181f8bf2d6124841b85776e65980d1c"
+    },
+    {
+      "atlasIndex": 25,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 3,
+      "bbox": [
+        97,
+        42,
+        292,
+        164
+      ],
+      "frameSha256": "8adda317dd5e0deaa26caa2e7113b9ecae2b18597a37d3b7ac0aff2804cd963d"
+    },
+    {
+      "atlasIndex": 26,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 4,
+      "bbox": [
+        99,
+        47,
+        290,
+        164
+      ],
+      "frameSha256": "899bdef212324695ae02d5beb7e57309093a6c03860f52c8a3118dadad2f77ff"
+    },
+    {
+      "atlasIndex": 27,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 5,
+      "bbox": [
+        100,
+        49,
+        290,
+        164
+      ],
+      "frameSha256": "7b01b8170a0bf7f42e720ebc3d6127f249350721a9ea1233cd2e0a4d5ac00ed5"
+    },
+    {
+      "atlasIndex": 28,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 6,
+      "bbox": [
+        100,
+        49,
+        290,
+        164
+      ],
+      "frameSha256": "19ee2480c39116d6732d173ab28a717578122e5f56477ec7dad919fc2230c85f"
+    },
+    {
+      "atlasIndex": 29,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 11,
+      "bbox": [
+        99,
+        42,
+        292,
+        164
+      ],
+      "frameSha256": "47b644e164d62a760bfe32ed6336acdd8ff242f2ba04759cc592c1a2f6383173"
+    },
+    {
+      "atlasIndex": 30,
+      "registeredTake": "crouch-roomy",
+      "sourceSample": 13,
+      "bbox": [
+        95,
+        26,
+        296,
+        164
+      ],
+      "frameSha256": "688ccde636759a363b3d09bb3e9e40be7ea04bbd053a31090c957704207d5d27"
+    },
+    {
+      "atlasIndex": 31,
+      "registeredTake": "jump2-roomy",
+      "sourceSample": 4,
+      "bbox": [
+        91,
+        26,
+        294,
+        164
+      ],
+      "frameSha256": "8fc668d1a3c36e3da1a0184aaebfedf3195f4d1cff6b53d05a3005dda6819e04"
+    },
+    {
+      "atlasIndex": 32,
+      "registeredTake": "jump2-roomy",
+      "sourceSample": 6,
+      "bbox": [
+        91,
+        20,
+        293,
+        164
+      ],
+      "frameSha256": "c39edffe04ce67a9f01a6f9515de23c6c088787039b5e51964cd72843b623a27"
+    },
+    {
+      "atlasIndex": 33,
+      "registeredTake": "overload-finish",
+      "sourceSample": 4,
+      "bbox": [
+        90,
+        28,
+        294,
+        164
+      ],
+      "frameSha256": "a199f456804656dc4218068af4aa2e13165156e8664369657e6bf83c31544486"
+    },
+    {
+      "atlasIndex": 34,
+      "registeredTake": "overload-finish",
+      "sourceSample": 7,
+      "bbox": [
+        80,
+        23,
+        287,
+        164
+      ],
+      "frameSha256": "a30e497a95eb1704c1045fa934c4d08ed04bde69df94dfd84eb6eba5b4ec3f6a"
+    },
+    {
+      "atlasIndex": 35,
+      "registeredTake": "overload-finish",
+      "sourceSample": 11,
+      "bbox": [
+        69,
+        19,
+        279,
+        164
+      ],
+      "frameSha256": "0a0e7187365100db9e6080b93906127be607d68a078c48f954b6ae5a2955732a"
+    },
+    {
+      "atlasIndex": 36,
+      "registeredTake": "overload-finish",
+      "sourceSample": 20,
+      "bbox": [
+        76,
+        21,
+        285,
+        164
+      ],
+      "frameSha256": "cd648684884099e7c9407b8c3c189b5650700b7f1795af4b821a7c35d3fef728"
+    }
+  ],
+  "paletteSha256": "3524deadf1bddca5a64d9926e7680a38405f93a8b0167924ca04505e451573f9",
+  "worldPixelsPerLogicalPixel": 2,
+  "fixedSourcePixelAspect": 1.0034,
+  "sharedVerticalScale": 0.13779128672745694,
+  "outline": "none",
+  "cell": [
+    384,
+    184
+  ],
+  "anchor": [
+    192,
+    164
+  ],
+  "idleWorldSize": [
+    408,
+    272
+  ],
+  "clips": {
+    "idle": [
+      0,
+      1
+    ],
+    "lash_windup": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "lash": [
+      13,
+      16
+    ],
+    "lash_recover": [
+      16,
+      15,
+      9,
+      10,
+      11,
+      12,
+      17,
+      1,
+      0
+    ],
+    "shot_windup": [
+      0,
+      18,
+      19,
+      20
+    ],
+    "shot": [
+      21,
+      18,
+      0
+    ],
+    "shot_high_windup": [
+      0,
+      4,
+      5,
+      7
+    ],
+    "shot_high": [
+      7,
+      5,
+      0
+    ],
+    "shot_recover": [
+      0,
+      1,
+      0
+    ],
+    "jump_windup": [
+      0,
+      25,
+      28
+    ],
+    "leap": [
+      29,
+      30,
+      32,
+      31,
+      24
+    ],
+    "slam": [
+      26,
+      28,
+      26
+    ],
+    "recover": [
+      26,
+      25,
+      23,
+      0
+    ],
+    "intro": [
+      28,
+      26,
+      24,
+      1,
+      0
+    ],
+    "overload": [
+      33,
+      34,
+      35,
+      36,
+      0
+    ],
+    "surge_windup": [
+      0,
+      24,
+      26,
+      28
+    ],
+    "surge": [
+      28,
+      25,
+      31,
+      23,
+      0
+    ],
+    "stagger": [
+      27,
+      25,
+      23,
+      0
+    ]
+  },
+  "atlasSha256": "6022384c96f896c0a5e01c68c2592e9ddc81d4e0f7abd1f30b3985deb218baf6",
+  "runtime": {
+    "sheet": "power-assembly-grid2.png",
+    "sha256": "6022384c96f896c0a5e01c68c2592e9ddc81d4e0f7abd1f30b3985deb218baf6",
+    "drawScale": 2,
+    "outline": "none",
+    "flash": "../combat/flash/power-assembly-grid2-flash.png",
+    "fallbackProjectile": {
+      "file": "power-assembly-bolt-grid2.png",
+      "source": "combat-quality/boss-shot-tracer.png",
+      "sha256": "f7956adc53ffffdff349bad5e95b370d4d24e72a29d746ccf19c20c597b874ca"
+    }
+  }
+}

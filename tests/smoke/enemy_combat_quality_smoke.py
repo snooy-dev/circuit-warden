@@ -213,7 +213,7 @@ class CombatQualitySmoke(Scene):
                 self.mark('surge-peak')
             if (self.kind in ('coil_sentry', 'shot') and e.state == e.VOLLEY_STATE
                     and e._shots_fired and not self.pending):
-                phase = e.clips[e.VOLLEY_STATE].frames.index(e.frame)
+                phase = e.volley_clip.frames.index(e.frame)
                 pose = ('kick', 'return', 'settle')[phase]
                 self.mark(f'bolt-{e._shots_fired}-{pose}')
             if e.hp < self.enemy_hp and 'counter' not in self.seen:

@@ -1,0 +1,217 @@
+{
+  "art_source": "existing approved locomotion + local image-to-video anticipation and recovery",
+  "route": "local:comfyui-ltx25",
+  "master": "D:/GitHub/circuit-warden/art/enemies/metal-dust-master/master_rgba.png",
+  "videoSha256": "8f04751292c8a6762bc07406077fc6e2c110c2f33e8e851bd6794ae2ec1be4b5",
+  "estimateUsd": 0,
+  "selectedVideoFrames": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    13,
+    15,
+    17,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28
+  ],
+  "fixedPackingTranslation": [
+    -15,
+    0
+  ],
+  "frameSize": [
+    64,
+    46
+  ],
+  "pivot": [
+    32,
+    40
+  ],
+  "drawScale": 2,
+  "outline": "none",
+  "sheet": "metal-dust-grid2.png",
+  "sha256": "ccdfb47ba1e069c42f53b2a2a534e9401b07d044cb2ddaac48a0c1c64c384092",
+  "timings": "animations.json",
+  "qa": {
+    "binaryAlpha": true,
+    "clippedFrames": 0,
+    "existingFinishWarning": {
+      "id": "pixel-reduction",
+      "value": 2.5,
+      "threshold": 4.0,
+      "file": "finished-grid2-fit/finish.json"
+    },
+    "generatedFinishWarning": {
+      "id": "rest-height",
+      "file": "generated-grid2-wide/finish.json",
+      "reason": "geometric threshold excludes sparse tips; actual visible bounding box is 32 logical pixels high",
+      "value": 2.0,
+      "threshold": 1.5
+    },
+    "rejected": "First generated take rotated the body. Initial narrow finish auto-fit the canvas; only the fixed-scale wide finish is used.",
+    "matteWarning": {
+      "id": "flips_per_frame_pair",
+      "value": 17.1071,
+      "file": "attack-process-v2/frames-clean/matte-report.json",
+      "explanation": "generated source key edge motion; 0 opaque key pixels, final binary-alpha poses checked at gameplay scale",
+      "threshold": 5.7
+    }
+  },
+  "runtime": {
+    "sheet": "metal-dust-grid2.png",
+    "sha256": "ccdfb47ba1e069c42f53b2a2a534e9401b07d044cb2ddaac48a0c1c64c384092",
+    "drawScale": 2,
+    "outline": "none",
+    "flash": "../combat/flash/metal-dust-grid2-flash.png"
+  },
+  "sourceRimCleanup": {
+    "sourceSha256": "a6c65767c7880fd1385bcc6893c0d77834b903ab912eec72aee5d4837ba8fee9",
+    "candidateSha256": "ccdfb47ba1e069c42f53b2a2a534e9401b07d044cb2ddaac48a0c1c64c384092",
+    "manifestSha256": "9e29f4c10e4343d06e5f9db4784155e21cb38eb205cb06a201b12a604051717c",
+    "frameSize": [
+      64,
+      46
+    ],
+    "pivot": [
+      32,
+      40
+    ],
+    "drawScale": 2,
+    "paletteColors": 15,
+    "sourceRim": "#1b181b",
+    "boundaryDarkPixelsBefore": 1865,
+    "changedBoundaryPixels": 1731,
+    "replacementCounts": {
+      "a8664d": 217,
+      "2b2528": 174,
+      "4d4348": 372,
+      "3c3438": 397,
+      "716464": 157,
+      "5d5255": 52,
+      "5f3a2f": 342,
+      "844f3d": 20
+    },
+    "frames": [
+      {
+        "frame": 0,
+        "darkRimBefore": 94,
+        "changed": 90
+      },
+      {
+        "frame": 1,
+        "darkRimBefore": 85,
+        "changed": 70
+      },
+      {
+        "frame": 2,
+        "darkRimBefore": 84,
+        "changed": 77
+      },
+      {
+        "frame": 3,
+        "darkRimBefore": 82,
+        "changed": 80
+      },
+      {
+        "frame": 4,
+        "darkRimBefore": 82,
+        "changed": 78
+      },
+      {
+        "frame": 5,
+        "darkRimBefore": 89,
+        "changed": 81
+      },
+      {
+        "frame": 6,
+        "darkRimBefore": 92,
+        "changed": 89
+      },
+      {
+        "frame": 7,
+        "darkRimBefore": 92,
+        "changed": 91
+      },
+      {
+        "frame": 8,
+        "darkRimBefore": 81,
+        "changed": 77
+      },
+      {
+        "frame": 9,
+        "darkRimBefore": 86,
+        "changed": 79
+      },
+      {
+        "frame": 10,
+        "darkRimBefore": 81,
+        "changed": 75
+      },
+      {
+        "frame": 11,
+        "darkRimBefore": 78,
+        "changed": 75
+      },
+      {
+        "frame": 12,
+        "darkRimBefore": 78,
+        "changed": 77
+      },
+      {
+        "frame": 13,
+        "darkRimBefore": 79,
+        "changed": 69
+      },
+      {
+        "frame": 14,
+        "darkRimBefore": 76,
+        "changed": 68
+      },
+      {
+        "frame": 15,
+        "darkRimBefore": 75,
+        "changed": 67
+      },
+      {
+        "frame": 16,
+        "darkRimBefore": 70,
+        "changed": 62
+      },
+      {
+        "frame": 17,
+        "darkRimBefore": 74,
+        "changed": 62
+      },
+      {
+        "frame": 18,
+        "darkRimBefore": 66,
+        "changed": 60
+      },
+      {
+        "frame": 19,
+        "darkRimBefore": 77,
+        "changed": 71
+      },
+      {
+        "frame": 20,
+        "darkRimBefore": 77,
+        "changed": 74
+      },
+      {
+        "frame": 21,
+        "darkRimBefore": 84,
+        "changed": 80
+      },
+      {
+        "frame": 22,
+        "darkRimBefore": 83,
+        "changed": 79
+      }
+    ]
+  }
+}

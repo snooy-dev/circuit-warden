@@ -14,7 +14,7 @@ from game_framework.collision import CollisionResponse
 
 from .character import BODY_HEIGHT as PLAYER_BODY_HEIGHT, GROUND_Y, _load_clip
 from .combat_feedback import REFERENCE_SCALE
-from .enemy_effects import draw_enemy_effects, enemy_pose, load_enemy_effects
+from .enemy_effects import draw_enemy_effects, load_enemy_effects
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'enemies'
@@ -88,7 +88,7 @@ class Enemy(GameObject):
     MAX_HP = 2
     CHARGE_SPEED = CHARGE_SPEED
     HITS_WHILE_BLOCKED = True
-    DRAW_SCALE = .8
+    DRAW_SCALE = 2
     HIT_RECOIL_SECONDS = .15
     TIMINGS = {'idle': IDLE_SECONDS, 'approach': 0, 'windup': WINDUP_SECONDS,
                'charge': CHARGE_SECONDS, 'recover': RECOVER_SECONDS}
@@ -366,18 +366,17 @@ class Enemy(GameObject):
 
     def _draw(self, transform, opacity):
         frame = self.frame
-        dx, dy, sx, sy, angle = enemy_pose(self, self.kind)
         width, height = frame.rect[2:]
-        size = width * self.DRAW_SCALE * sx, height * self.DRAW_SCALE * sy
-        position = self.x + dx, self.y + dy
+        size = width * self.DRAW_SCALE, height * self.DRAW_SCALE
+        position = self.collision_position
         flip_x = self.facing < 0
-        draw_sprite(frame, transform, position, size, opacity, flip_x=flip_x, angle=angle)
+        draw_sprite(frame, transform, position, size, opacity, flip_x=flip_x)
         mask = getattr(frame.image, 'flash_image', None)
         if mask is not None and 0 < self.hit_remaining < HIT_REACTION_SECONDS:
             elapsed = HIT_REACTION_SECONDS - self.hit_remaining
             strength = HIT_FLASH_AMOUNT * min(1, elapsed / HIT_FLASH_RISE, self.hit_remaining / HIT_FLASH_DECAY)
             draw_sprite(SpriteFrame(mask, frame.rect, frame.pivot), transform, position, size,
-                        opacity * strength, flip_x=flip_x, angle=angle)
+                        opacity * strength, flip_x=flip_x)
 
     def _room_item(self, draw, order=0):
         if self.room is not None:
@@ -399,7 +398,7 @@ class Enemy(GameObject):
 class CoolingFan(Enemy):
     PATROLS = False
     MAX_HP = 2
-    DRAW_SCALE = 3
+    DRAW_SCALE = 2
     HITS_WHILE_BLOCKED = False
     HIT_RECOIL_SECONDS = .25
     FLIGHT_SPEED = 400
@@ -428,7 +427,7 @@ class LeakingCapacitor(Enemy):
     PATROLS = False
     MAX_HP = 3
     CHARGE_SPEED = 0
-    DRAW_SCALE = 3
+    DRAW_SCALE = 2
     TIMINGS = Enemy.TIMINGS | {'windup': .72, 'charge': .16, 'recover': 1.00}
     body = Collider((-36, 0, 36, 99), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
     attack_body = Collider((-132, 0, 132, 78), 'enemy-pulse')
@@ -443,7 +442,7 @@ class LeakingCapacitor(Enemy):
 class DiodeHopper(Enemy):
     PATROLS = False
     MAX_HP = 3
-    DRAW_SCALE = 3
+    DRAW_SCALE = 2
     CHARGE_SPEED = 220
     TIMINGS = Enemy.TIMINGS | {'windup': .56, 'charge': .64, 'recover': .80}
     body = Collider((-39, 0, 39, 66), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
@@ -582,11 +581,14 @@ class VolleyEnemy(Enemy):
         self.bolt_animation = SpritePlayer(clips['bolt'])
 
     @property
+    def volley_clip(self):
+        return self.clips[self.VOLLEY_STATE]
+
+    @property
     def frame(self):
         if self.state == self.VOLLEY_STATE and self._shots_fired:
-            clip = self.clips[self.VOLLEY_STATE]
             age = max(0., self.state_elapsed - (self._shots_fired - 1) * self.SHOT_INTERVAL)
-            return _frame_at(clip, age)
+            return _frame_at(self.volley_clip, age)
         return super().frame
 
     @property
@@ -719,12 +721,13 @@ class PowerAssembly(VolleyEnemy):
     BODY_DRAW_ORDER = -1
     PATROLS = False
     MAX_HP = 24
-    DRAW_SCALE = 4
+    DRAW_SCALE = 2
     CHARGE_SPEED = 0
     TIMINGS = {'idle': .36, 'intro': 1., 'lash_windup': .68, 'lash': .20, 'shot_windup': .72,
                'shot': 2.20, 'jump_windup': .64, 'leap': .70, 'slam': .20, 'recover': .90,
                'overload': 1.10, 'surge_windup': .85, 'surge': 1.35, 'stagger': 1.05}
-    CLIP_STATES = {'lash_recover': 'recover', 'shot_recover': 'recover'}
+    CLIP_STATES = {'lash_recover': 'recover', 'shot_recover': 'recover',
+                   'shot_high': 'shot', 'shot_high_windup': 'shot_windup'}
     CLIP_NAMES = (*TIMINGS, *CLIP_STATES, 'bolt')
     LOOP_CLIPS = ('idle', 'bolt')
     NEXT = {'lash_windup': 'lash', 'shot_windup': 'shot', 'jump_windup': 'leap', 'leap': 'slam',
@@ -741,7 +744,7 @@ class PowerAssembly(VolleyEnemy):
     MUZZLE_OFFSET = 140
     SHOT_INTERVAL = .52
     BOLT_SPEED = 430
-    BOLT_HEIGHTS = (88, 152, 88)
+    BOLT_HEIGHTS = (88, 152)
 
     def __init__(self, clips, *, position, x_limits, room):
         super().__init__(clips, position=position, x_limits=x_limits, room=room)
@@ -758,8 +761,16 @@ class PowerAssembly(VolleyEnemy):
         return self.phase + 1
 
     def _muzzle(self, index):
-        heights = (88, 152) if self.phase == 1 else (152, 88, 152)
-        return self.x + self.MUZZLE_OFFSET * self.facing, self.y + heights[index]
+        # 과부하에서는 같은 두 총구 중 높은 쪽에서 교대로 시작한다.
+        return super()._muzzle((index + self.phase - 1) % len(self.BOLT_HEIGHTS))
+
+    def _shot_clip_name(self, index):
+        _, muzzle_y = self._muzzle(index)
+        return 'shot_high' if muzzle_y == self.y + self.BOLT_HEIGHTS[1] else 'shot'
+
+    @property
+    def volley_clip(self):
+        return self.clips[self._shot_clip_name(max(0, self._shots_fired - 1))]
 
     @property
     def wave_speed(self):
@@ -821,6 +832,8 @@ class PowerAssembly(VolleyEnemy):
     def _set_state(self, state):
         recovery = f'{self.state}_recover'
         clip = recovery if state == 'recover' and recovery in self.CLIP_STATES else state
+        if state == 'shot_windup':
+            clip = self._shot_clip_name(0) + '_windup'
         self.state = state
         self.state_remaining = self.TIMINGS[state]
         self.animation.play(self.clips[clip], restart=True)

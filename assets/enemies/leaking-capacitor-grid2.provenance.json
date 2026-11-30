@@ -1,0 +1,207 @@
+{
+  "sourceFrames": [
+    0,
+    7,
+    8,
+    9,
+    10,
+    12,
+    14,
+    16,
+    20,
+    30,
+    37,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    47,
+    49,
+    52
+  ],
+  "frameSize": [
+    76,
+    70
+  ],
+  "worldDrawScale": 2,
+  "pivot": [
+    38,
+    62
+  ],
+  "restBBox": [
+    20,
+    11,
+    56,
+    62
+  ],
+  "motionBBox": [
+    5,
+    7,
+    56,
+    62
+  ],
+  "allBounds": [
+    [
+      20,
+      11,
+      56,
+      62
+    ],
+    [
+      17,
+      10,
+      55,
+      62
+    ],
+    [
+      15,
+      9,
+      55,
+      62
+    ],
+    [
+      12,
+      9,
+      55,
+      62
+    ],
+    [
+      10,
+      8,
+      55,
+      62
+    ],
+    [
+      7,
+      7,
+      55,
+      62
+    ],
+    [
+      6,
+      7,
+      55,
+      62
+    ],
+    [
+      5,
+      7,
+      55,
+      62
+    ],
+    [
+      5,
+      7,
+      55,
+      62
+    ],
+    [
+      5,
+      7,
+      55,
+      62
+    ],
+    [
+      5,
+      7,
+      55,
+      62
+    ],
+    [
+      7,
+      7,
+      55,
+      62
+    ],
+    [
+      9,
+      7,
+      55,
+      62
+    ],
+    [
+      11,
+      8,
+      55,
+      62
+    ],
+    [
+      13,
+      9,
+      55,
+      62
+    ],
+    [
+      16,
+      10,
+      55,
+      62
+    ],
+    [
+      19,
+      10,
+      55,
+      62
+    ],
+    [
+      21,
+      11,
+      56,
+      62
+    ],
+    [
+      21,
+      11,
+      56,
+      62
+    ],
+    [
+      20,
+      11,
+      56,
+      62
+    ],
+    [
+      20,
+      11,
+      56,
+      62
+    ]
+  ],
+  "colors": 15,
+  "binaryAlpha": true,
+  "uniqueImages": 21,
+  "frameCount": 21,
+  "stateDurationsMs": {
+    "idle": 650,
+    "approach": 650,
+    "windup": 720,
+    "charge": 160,
+    "recover": 1000
+  },
+  "atlasSha256": "7062d96f8436ea59cb9bfa07c2872e3e7363e3f9e194b44980b13c3bee45f4ee",
+  "outline": "none",
+  "outlinePx": 0,
+  "sourceScale": 0.10828025477707007,
+  "horizontalSourceCalibration": 1,
+  "previousInk": {
+    "inkAtBoundary": 3377,
+    "boundaryArea": 3377,
+    "inkInside": 73
+  },
+  "currentInk": {
+    "inkAtBoundary": 0,
+    "boundaryArea": 3483,
+    "inkInside": 0
+  },
+  "runtime": {
+    "sheet": "leaking-capacitor-grid2.png",
+    "sha256": "7062d96f8436ea59cb9bfa07c2872e3e7363e3f9e194b44980b13c3bee45f4ee",
+    "drawScale": 2,
+    "outline": "none",
+    "flash": "../combat/flash/leaking-capacitor-grid2-flash.png"
+  }
+}

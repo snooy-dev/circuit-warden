@@ -1,50 +1,52 @@
 {
   "cooling_fan": {
-    "idle": {"file": "cooling-fan.png", "frameSize": [42, 26], "columns": 5, "count": 3, "pivot": [21, 23], "durationsMs": [90, 90, 90], "frameIndices": [0, 1, 2], "loop": true},
-    "approach": {"file": "cooling-fan.png", "frameSize": [42, 26], "columns": 5, "count": 3, "pivot": [21, 23], "durationsMs": [90, 90, 90], "frameIndices": [0, 1, 2], "loop": true},
-    "windup": {"file": "cooling-fan.png", "frameSize": [42, 26], "columns": 5, "count": 6, "pivot": [21, 23], "durationsMs": [100, 80, 90, 70, 80, 60], "frameIndices": [0, 3, 1, 4, 2, 3], "loop": false},
-    "charge": {"file": "cooling-fan.png", "frameSize": [42, 26], "columns": 5, "count": 8, "pivot": [21, 23], "durationsMs": [56, 56, 56, 56, 59, 59, 59, 59], "frameIndices": [3, 4, 2, 3, 4, 2, 3, 4], "loop": false},
-    "recover": {"file": "cooling-fan.png", "frameSize": [42, 26], "columns": 5, "count": 5, "pivot": [21, 23], "durationsMs": [80, 100, 120, 160, 260], "frameIndices": [2, 1, 0, 1, 2], "loop": false}
+    "idle": {"file": "cooling-fan-grid2.png", "frameSize": [64, 40], "columns": 29, "count": 8, "pivot": [32, 35], "durationsMs": [170, 165, 160, 155, 150, 145, 140, 135], "frameIndices": [0, 1, 2, 3, 4, 5, 6, 7], "loop": true},
+    "approach": {"file": "cooling-fan-grid2.png", "frameSize": [64, 40], "columns": 29, "count": 8, "pivot": [32, 35], "durationsMs": [120, 120, 120, 120, 120, 120, 120, 120], "frameIndices": [0, 1, 2, 3, 4, 5, 6, 7], "loop": true},
+    "windup": {"file": "cooling-fan-grid2.png", "frameSize": [64, 40], "columns": 29, "count": 8, "pivot": [32, 35], "durationsMs": [112, 85, 65, 56, 45, 42, 38, 37], "frameIndices": [0, 1, 2, 3, 4, 5, 6, 7], "loop": false},
+    "charge": {"file": "cooling-fan-grid2.png", "frameSize": [64, 40], "columns": 29, "count": 12, "pivot": [32, 35], "durationsMs": [39, 39, 39, 39, 38, 38, 38, 38, 38, 38, 38, 38], "frameIndices": [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "loop": false},
+    "recover": {"file": "cooling-fan-grid2.png", "frameSize": [64, 40], "columns": 29, "count": 10, "pivot": [32, 35], "durationsMs": [45, 45, 50, 52, 55, 60, 70, 85, 98, 160], "frameIndices": [20, 21, 22, 23, 24, 25, 26, 27, 28, 0], "loop": false}
   },
   "leaking_capacitor": {
-    "idle": {"file": "leaking-capacitor.png", "frameSize": [92, 42], "columns": 10, "count": 1, "pivot": [46, 39], "durationsMs": [650], "frameIndices": [0], "loop": true},
-    "approach": {"file": "leaking-capacitor.png", "frameSize": [92, 42], "columns": 10, "count": 1, "pivot": [46, 39], "durationsMs": [650], "frameIndices": [0], "loop": true},
-    "windup": {"file": "leaking-capacitor.png", "frameSize": [92, 42], "columns": 10, "count": 5, "pivot": [46, 39], "durationsMs": [135, 135, 110, 140, 200], "frameIndices": [1, 2, 1, 2, 3], "loop": false},
-    "charge": {"file": "leaking-capacitor.png", "frameSize": [92, 42], "columns": 10, "count": 6, "pivot": [46, 39], "durationsMs": [30, 26, 26, 26, 26, 26], "frameIndices": [4, 5, 6, 7, 8, 9], "loop": false},
-    "recover": {"file": "leaking-capacitor.png", "frameSize": [92, 42], "columns": 10, "count": 1, "pivot": [46, 39], "durationsMs": [1000], "frameIndices": [0], "loop": false}
+    "idle": {"file": "leaking-capacitor-grid2.png", "frameSize": [76, 70], "columns": 21, "count": 1, "pivot": [38, 62], "durationsMs": [650], "frameIndices": [0], "loop": true},
+    "approach": {"file": "leaking-capacitor-grid2.png", "frameSize": [76, 70], "columns": 21, "count": 1, "pivot": [38, 62], "durationsMs": [650], "frameIndices": [0], "loop": true},
+    "windup": {"file": "leaking-capacitor-grid2.png", "frameSize": [76, 70], "columns": 21, "count": 10, "pivot": [38, 62], "durationsMs": [70, 55, 50, 50, 55, 60, 60, 70, 95, 155], "frameIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "loop": false},
+    "charge": {"file": "leaking-capacitor-grid2.png", "frameSize": [76, 70], "columns": 21, "count": 6, "pivot": [38, 62], "durationsMs": [30, 26, 26, 26, 26, 26], "frameIndices": [10, 11, 12, 13, 14, 15], "loop": false},
+    "recover": {"file": "leaking-capacitor-grid2.png", "frameSize": [76, 70], "columns": 21, "count": 6, "pivot": [38, 62], "durationsMs": [60, 75, 100, 125, 160, 480], "frameIndices": [16, 17, 18, 19, 20, 0], "loop": false}
   },
   "power_assembly": {
-    "idle": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 2, "pivot": [96, 79], "durationsMs": [180, 180], "frameIndices": [0, 1], "loop": true},
-    "lash_windup": {"file": "power-assembly-lash.png", "frameSize": [192, 84], "columns": 19, "count": 8, "pivot": [96, 79], "durationsMs": [60, 75, 80, 90, 100, 125, 85, 65], "frameIndices": [0, 1, 2, 3, 4, 5, 6, 7], "loop": false},
-    "lash": {"file": "power-assembly-lash.png", "frameSize": [192, 84], "columns": 19, "count": 2, "pivot": [96, 79], "durationsMs": [85, 115], "frameIndices": [8, 9], "loop": false},
-    "shot_windup": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 4, "pivot": [96, 79], "durationsMs": [150, 150, 190, 230], "frameIndices": [0, 6, 1, 7], "loop": false},
-    "shot": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 3, "pivot": [96, 79], "durationsMs": [80, 100, 2020], "frameIndices": [7, 6, 0], "loop": false},
-    "jump_windup": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 3, "pivot": [96, 79], "durationsMs": [140, 180, 320], "frameIndices": [0, 8, 9], "loop": false},
-    "leap": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 5, "pivot": [96, 79], "durationsMs": [100, 160, 160, 160, 120], "frameIndices": [10, 11, 10, 11, 8], "loop": false},
-    "slam": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 3, "pivot": [96, 79], "durationsMs": [60, 70, 70], "frameIndices": [12, 13, 14], "loop": false},
-    "recover": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 4, "pivot": [96, 79], "durationsMs": [120, 180, 220, 380], "frameIndices": [9, 8, 1, 0], "loop": false},
-    "bolt": {"file": "power-assembly-bolt.png", "frameSize": [18, 18], "columns": 4, "count": 4, "pivot": [9, 9], "durationsMs": [42, 42, 42, 42], "frameIndices": [0, 1, 2, 3], "loop": true},
-    "intro": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 5, "pivot": [96, 79], "durationsMs": [180, 190, 230, 210, 190], "frameIndices": [9, 8, 6, 1, 0], "loop": false},
-    "overload": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 5, "pivot": [96, 79], "durationsMs": [230, 190, 190, 230, 260], "frameIndices": [6, 7, 3, 7, 0], "loop": false},
-    "surge_windup": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 4, "pivot": [96, 79], "durationsMs": [150, 220, 200, 280], "frameIndices": [0, 8, 6, 7], "loop": false},
-    "surge": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 5, "pivot": [96, 79], "durationsMs": [90, 160, 190, 350, 560], "frameIndices": [12, 13, 14, 8, 0], "loop": false},
-    "stagger": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 4, "pivot": [96, 79], "durationsMs": [220, 250, 240, 340], "frameIndices": [9, 8, 1, 0], "loop": false},
-    "lash_recover": {"file": "power-assembly-lash.png", "frameSize": [192, 84], "columns": 19, "count": 9, "pivot": [96, 79], "durationsMs": [45, 60, 75, 90, 100, 110, 120, 120, 180], "frameIndices": [10, 11, 12, 13, 14, 15, 16, 17, 18], "loop": false},
-    "shot_recover": {"file": "power-assembly.png", "frameSize": [192, 84], "columns": 15, "count": 3, "pivot": [96, 79], "durationsMs": [180, 220, 500], "frameIndices": [0, 1, 0], "loop": false}
+    "idle": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 2, "pivot": [192, 164], "durationsMs": [180, 180], "frameIndices": [0, 1], "loop": true},
+    "lash_windup": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 8, "pivot": [192, 164], "durationsMs": [60, 75, 80, 90, 100, 125, 85, 65], "frameIndices": [0, 2, 3, 4, 5, 6, 7, 8], "loop": false},
+    "lash": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 2, "pivot": [192, 164], "durationsMs": [85, 115], "frameIndices": [13, 16], "loop": false},
+    "shot_windup": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 4, "pivot": [192, 164], "durationsMs": [150, 150, 190, 230], "frameIndices": [0, 18, 19, 20], "loop": false},
+    "shot": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 3, "pivot": [192, 164], "durationsMs": [80, 100, 2020], "frameIndices": [21, 18, 0], "loop": false},
+    "shot_high_windup": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 4, "pivot": [192, 164], "durationsMs": [150, 150, 190, 230], "frameIndices": [0, 4, 5, 7], "loop": false},
+    "shot_high": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 3, "pivot": [192, 164], "durationsMs": [80, 100, 2020], "frameIndices": [7, 5, 0], "loop": false},
+    "jump_windup": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 3, "pivot": [192, 164], "durationsMs": [140, 180, 320], "frameIndices": [0, 25, 28], "loop": false},
+    "leap": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 5, "pivot": [192, 164], "durationsMs": [100, 160, 160, 160, 120], "frameIndices": [29, 30, 32, 31, 24], "loop": false},
+    "slam": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 3, "pivot": [192, 164], "durationsMs": [60, 70, 70], "frameIndices": [26, 28, 26], "loop": false},
+    "recover": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 4, "pivot": [192, 164], "durationsMs": [120, 180, 220, 380], "frameIndices": [26, 25, 23, 0], "loop": false},
+    "bolt": {"frameSize": [144, 56], "columns": 8, "count": 8, "pivot": [102, 28], "file": "power-assembly-bolt-grid2.png", "durationsMs": [21, 21, 21, 21, 21, 21, 21, 21], "loop": true},
+    "intro": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 5, "pivot": [192, 164], "durationsMs": [180, 190, 230, 210, 190], "frameIndices": [28, 26, 24, 1, 0], "loop": false},
+    "overload": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 5, "pivot": [192, 164], "durationsMs": [230, 190, 190, 230, 260], "frameIndices": [33, 34, 35, 36, 0], "loop": false},
+    "surge_windup": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 4, "pivot": [192, 164], "durationsMs": [150, 220, 200, 280], "frameIndices": [0, 24, 26, 28], "loop": false},
+    "surge": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 5, "pivot": [192, 164], "durationsMs": [90, 160, 190, 350, 560], "frameIndices": [28, 25, 31, 23, 0], "loop": false},
+    "stagger": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 4, "pivot": [192, 164], "durationsMs": [220, 250, 240, 340], "frameIndices": [27, 25, 23, 0], "loop": false},
+    "lash_recover": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 9, "pivot": [192, 164], "durationsMs": [45, 60, 75, 90, 100, 110, 120, 120, 180], "frameIndices": [16, 15, 9, 10, 11, 12, 17, 1, 0], "loop": false},
+    "shot_recover": {"file": "power-assembly-grid2.png", "frameSize": [384, 184], "columns": 8, "count": 3, "pivot": [192, 164], "durationsMs": [180, 220, 500], "frameIndices": [0, 1, 0], "loop": false}
   },
   "diode_hopper": {
-    "idle": {"file": "diode-hopper-motion.png", "frameSize": [44, 32], "columns": 8, "count": 1, "pivot": [22, 29], "frameIndices": [0], "durationsMs": [600], "loop": true},
-    "windup": {"file": "diode-hopper-motion.png", "frameSize": [44, 32], "columns": 8, "count": 5, "pivot": [22, 29], "frameIndices": [0, 1, 2, 3, 4], "durationsMs": [95, 75, 100, 110, 180], "loop": false},
-    "charge": {"file": "diode-hopper-motion.png", "frameSize": [44, 32], "columns": 8, "count": 6, "pivot": [22, 29], "frameIndices": [5, 6, 7, 8, 9, 10], "durationsMs": [55, 105, 125, 125, 120, 110], "loop": false},
-    "recover": {"file": "diode-hopper-motion.png", "frameSize": [44, 32], "columns": 8, "count": 6, "pivot": [22, 29], "frameIndices": [11, 12, 13, 14, 15, 0], "durationsMs": [70, 110, 120, 150, 150, 200], "loop": false},
-    "approach": {"file": "diode-hopper-motion.png", "frameSize": [44, 32], "columns": 8, "count": 1, "pivot": [22, 29], "frameIndices": [0], "durationsMs": [600], "loop": true}
+    "idle": {"file": "diode-hopper-grid2.png", "frameSize": [66, 48], "columns": 8, "count": 1, "pivot": [33, 44], "frameIndices": [0], "durationsMs": [600], "loop": true},
+    "windup": {"file": "diode-hopper-grid2.png", "frameSize": [66, 48], "columns": 8, "count": 5, "pivot": [33, 44], "frameIndices": [0, 1, 2, 3, 4], "durationsMs": [95, 75, 100, 110, 180], "loop": false},
+    "charge": {"file": "diode-hopper-grid2.png", "frameSize": [66, 48], "columns": 8, "count": 6, "pivot": [33, 44], "frameIndices": [5, 6, 7, 8, 9, 10], "durationsMs": [55, 105, 125, 125, 120, 110], "loop": false},
+    "recover": {"file": "diode-hopper-grid2.png", "frameSize": [66, 48], "columns": 8, "count": 6, "pivot": [33, 44], "frameIndices": [11, 12, 13, 14, 15, 0], "durationsMs": [70, 110, 120, 150, 150, 200], "loop": false},
+    "approach": {"file": "diode-hopper-grid2.png", "frameSize": [66, 48], "columns": 8, "count": 1, "pivot": [33, 44], "frameIndices": [0], "durationsMs": [600], "loop": true}
   },
   "coil_sentry": {
-    "idle": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 1, "pivot": [18, 41], "durationsMs": [600], "frameIndices": [0], "loop": true},
-    "approach": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 1, "pivot": [18, 41], "durationsMs": [600], "frameIndices": [0], "loop": true},
-    "windup": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 2, "pivot": [18, 41], "durationsMs": [266, 534], "frameIndices": [0, 1], "loop": false},
-    "charge": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 3, "pivot": [18, 41], "durationsMs": [70, 100, 1150], "frameIndices": [2, 3, 0], "loop": false},
-    "recover": {"file": "coil-sentry.png", "frameSize": [36, 44], "columns": 4, "count": 2, "pivot": [18, 41], "durationsMs": [450, 450], "frameIndices": [3, 0], "loop": false},
+    "idle": {"file": "coil-sentry-grid2.png", "frameSize": [36, 44], "pivot": [18, 41], "columns": 5, "frameIndices": [0], "count": 1, "durationsMs": [600], "loop": true},
+    "approach": {"file": "coil-sentry-grid2.png", "frameSize": [36, 44], "pivot": [18, 41], "columns": 5, "frameIndices": [0], "count": 1, "durationsMs": [600], "loop": true},
+    "windup": {"file": "coil-sentry-grid2.png", "frameSize": [36, 44], "pivot": [18, 41], "columns": 5, "frameIndices": [0, 2, 1], "count": 3, "durationsMs": [250, 160, 390], "loop": false},
+    "charge": {"file": "coil-sentry-grid2.png", "frameSize": [36, 44], "pivot": [18, 41], "columns": 5, "frameIndices": [3, 4, 0], "count": 3, "durationsMs": [70, 100, 1150], "loop": false},
+    "recover": {"file": "coil-sentry-grid2.png", "frameSize": [36, 44], "pivot": [18, 41], "columns": 5, "frameIndices": [0], "count": 1, "durationsMs": [900], "loop": false},
     "bolt": {"file": "power-assembly-bolt.png", "frameSize": [18, 18], "columns": 4, "count": 4, "pivot": [9, 9], "durationsMs": [42, 42, 42, 42], "frameIndices": [0, 1, 2, 3], "loop": true}
   }
 }

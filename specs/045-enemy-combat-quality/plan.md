@@ -27,7 +27,7 @@
 ## Project Structure & Interfaces
 
 - game/enemy.py: 일반5종과 보스 상태·선택·피해 궤적. 기존 motion/extra_attacks 계약 유지.
-- game/enemy_effects.py (필요시): 기존 RenderItem·SpriteFrame으로 상태 시계에 맞는 효과 출력.
+- game/enemy_effects.py: 기존 RenderItem·SpriteFrame으로 상태 시계에 맞는 효과 출력.
 - game/scene.py, game/combat_feedback.py: 보스 이벤트·카메라·처치 연출 연결.
 - assets/enemies/: 시간 메타데이터·독립 보스 FX 시트. 공용 작은 탄을 보스용으로 덮어쓰지 않는다.
 - scripts/bake-effects/: pixelfx 기반 재현 가능한 시트 제작, 기존 제작기 시간 동기화.
@@ -42,6 +42,7 @@ feature/enemy-combat-quality 브랜치. 주 에이전트가 화면·통합·docs
 | FR-001~002 | docs/research/enemy-combat-quality.md | 전 종 평가·참조 지표 | 연구 후 | 화면·출처 |
 | FR-003~007 | docs/systems/basic-enemy.md | 동작·난도·보스 전개 | 구현 후 | 코드·실제 입력 |
 | FR-005~006 | docs/art-direction.md | 신호·효과 미술 기준 | 제작 후 | 전후 화면 |
+| FR-008 | docs/art-direction.md, architecture.md, systems/basic-enemy.md | 전 종 고정2배 표시·피벗과 마스크 공유·무외곽선 자세 | 후속 통합 | 실제 SDL·격자·접지 |
 | SC-DOC | docs/architecture.md, game-design.md, progress.md | 구현 경계·의도·미확인 | 각 증분 | 링크·대응 |
 
 ## Verification & Risks

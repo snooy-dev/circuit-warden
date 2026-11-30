@@ -1,11 +1,10 @@
 from hashlib import sha256
 import json
-from math import cos, radians, sin
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from game.enemy_effects import ASSETS, _Clip, draw_enemy_death, draw_enemy_effects, enemy_pose
+from game.enemy_effects import ASSETS, _Clip, draw_enemy_death, draw_enemy_effects
 
 
 class EnemyEffectTests(unittest.TestCase):
@@ -66,18 +65,11 @@ class EnemyEffectTests(unittest.TestCase):
             draw_enemy_effects(diode, self.clips, self.stage, 1., 'back', 'diode_hopper')
         draw.assert_not_called()
 
-    def test_pose_adjusts_rotation_around_feet(self):
-        frame = SimpleNamespace(rect=(0, 0, 44, 32), pivot=(.5, 29 / 32))
-        diode = SimpleNamespace(state='windup', state_elapsed=.5, TIMINGS={'windup': .52},
-                                facing=-1, DRAW_SCALE=3, frame=frame)
-        x, y, sx, sy, angle = enemy_pose(diode, 'cooling_fan')
-        self.assertGreater(sx, 1.)
-        self.assertLess(sy, 1.)
-        self.assertLess(abs(x), 8)
-        self.assertLess(abs(y), 8)
-        center_to_feet = (.5 - frame.pivot[1]) * frame.rect[3] * diode.DRAW_SCALE * sy
-        self.assertAlmostEqual(x + center_to_feet * sin(radians(angle)), 0.)
-        self.assertAlmostEqual(y + center_to_feet * cos(radians(angle)), center_to_feet)
+    def test_effects_use_two_world_units_for_each_atlas_pixel(self):
+        metadata = json.loads((ASSETS / 'animations.json').read_text(encoding='utf-8'))
+        for name, clip in metadata.items():
+            with self.subTest(name=name):
+                self.assertEqual(clip['scale'], 2)
 
     def test_boss_death_effects_use_falling_body_and_ground_at_distinct_times(self):
         collapse = SimpleNamespace(elapsed=.20, position=(60, 220), floor=140, facing=-1)

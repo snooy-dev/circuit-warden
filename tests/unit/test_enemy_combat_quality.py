@@ -1,13 +1,13 @@
 """연속 공격의 시간 경계와 보스의 전개·파동 수명을 검증한다."""
 
 import json
+from struct import unpack
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 from game.character import _load_clip
 from game.enemy import ASSETS, CoilSentry, PowerAssembly
-from game.enemy_effects import enemy_pose
 from game_framework import ImageRef
 from tests.unit import test_field_enemy_behaviors as field
 
@@ -32,6 +32,13 @@ class EnemyCombatQualityTests(unittest.TestCase):
                 boss.update(boss.TIMINGS[state])
                 self.assertEqual((boss.state, boss.state_remaining), ('recover', boss.TIMINGS['recover']))
                 self.assertIs(boss.animation.clip, boss.clips[expected])
+
+    def test_lash_release_and_raised_muzzle_hold_their_pose_across_clip_boundaries(self):
+        manifest = json.loads((ASSETS / 'field-enemies.json').read_text(encoding='utf-8'))['power_assembly']
+        for previous, following in (('lash', 'lash_recover'), ('shot_high_windup', 'shot_high')):
+            with self.subTest(previous=previous):
+                self.assertEqual(manifest[previous]['file'], manifest[following]['file'])
+                self.assertEqual(manifest[previous]['frameIndices'][-1], manifest[following]['frameIndices'][0])
 
     def test_retreat_cannot_skip_pending_overload_warning(self):
         level, boss = self.boss_arena()
@@ -147,53 +154,64 @@ class EnemyCombatQualityTests(unittest.TestCase):
         self.assertAlmostEqual(enemy.bolts[1][0], .10 * enemy.BOLT_SPEED)
         self.assertEqual({path[3] for _, path in enemy.extra_attacks}, {enemy._charge_id})
 
-    def start_visible_volley(self, kind):
+    def start_visible_volley(self, kind, phase=1):
         if kind is PowerAssembly:
             _, enemy = self.boss_arena()
-            enemy.phase = 2
+            enemy.phase = phase
         else:
             _, enemy = self.make_enemy(kind)
         state = enemy.VOLLEY_STATE
         manifest = json.loads((ASSETS / 'field-enemies.json').read_text(encoding='utf-8'))
-        cfg = manifest[enemy.kind][state]
-        width, height = cfg['frameSize']
-        image = ImageRef(ASSETS / cfg['file'], SimpleNamespace(w=width * cfg['columns'], h=height))
-        enemy.clips[state] = _load_clip(Mock(load=Mock(return_value=image)), cfg)
+        cfg = manifest[enemy.kind]
+        sheet = ASSETS / cfg[state]['file']
+        with sheet.open('rb') as png:
+            png.seek(16)
+            width, height = unpack('>II', png.read(8))
+        images = Mock(load=Mock(return_value=ImageRef(sheet, SimpleNamespace(w=width, h=height))))
+        names = (state, 'shot_high', 'shot_windup', 'shot_high_windup') if kind is PowerAssembly else (state,)
+        for name in names:
+            enemy.clips[name] = _load_clip(images, cfg[name])
         if kind is PowerAssembly:
-            enemy._set_state(state)
+            enemy._set_state('shot_windup')
+            windup = 'shot_high_windup' if phase == 2 else 'shot_windup'
+            self.assertIs(enemy.animation.clip, enemy.clips[windup])
+            enemy.update(enemy.state_remaining)
         else:
             field.FieldEnemyBehaviorTests.start_attack(enemy)
         return enemy
 
     def test_each_fired_round_restarts_body_pose_and_settles_between_shots(self):
-        for kind, frames in ((CoilSentry, (2, 3, 0)), (PowerAssembly, (7, 6, 0))):
+        for kind, phase, order in ((CoilSentry, 1, ('charge', 'charge')),
+                                   (PowerAssembly, 1, ('shot', 'shot_high')),
+                                   (PowerAssembly, 2, ('shot_high', 'shot', 'shot_high'))):
             for chunks in (1, 7):
-                with self.subTest(kind=kind, chunks=chunks):
-                    enemy = self.start_visible_volley(kind)
+                with self.subTest(kind=kind, phase=phase, chunks=chunks):
+                    enemy = self.start_visible_volley(kind, phase)
                     time = 0.
-                    for shot in range(enemy.shot_count):
+                    for shot, clip in enumerate(order):
+                        frames = enemy.clips[clip].frames
+                        self.assertEqual(len(frames), 3)
+                        self.assertEqual(len({frame.rect for frame in frames}), 3)
                         for age, frame in zip((.02, .11, .23), frames):
                             target = shot * enemy.SHOT_INTERVAL + age
                             for _ in range(chunks):
                                 enemy.update((target - time) / chunks)
                             time = target
-                            x, _, width, _ = enemy.frame.rect
-                            self.assertEqual((enemy._shots_fired, x // width), (shot + 1, frame))
-                            lean = enemy_pose(enemy, enemy.kind)[-1]
-                            if age == .23:
-                                self.assertAlmostEqual(lean, 0.)
-                            else:
-                                self.assertGreater(abs(lean), 0.)
+                            self.assertEqual(enemy._shots_fired, shot + 1)
+                            self.assertIs(enemy.frame, frame)
 
     def test_cancelled_volley_finishes_last_recoil_without_another_kick(self):
-        for kind in (CoilSentry, PowerAssembly):
-            with self.subTest(kind=kind):
-                enemy = self.start_visible_volley(kind)
-                enemy.update(.02)
+        for kind, phase, fired, clip in ((CoilSentry, 1, 1, 'charge'),
+                                        (PowerAssembly, 2, 1, 'shot_high'),
+                                        (PowerAssembly, 2, 2, 'shot')):
+            with self.subTest(kind=kind, phase=phase, fired=fired):
+                enemy = self.start_visible_volley(kind, phase)
+                enemy.update((fired - 1) * enemy.SHOT_INTERVAL + .02)
+                kick, returning, settle = enemy.clips[clip].frames
+                self.assertIs(enemy.frame, kick)
                 enemy.last_contact_charge = enemy._charge_id
-                for step in (.21, enemy.SHOT_INTERVAL - .21, .02):
+                for step, frame in ((.09, returning), (.12, settle), (enemy.SHOT_INTERVAL, settle)):
                     enemy.update(step)
-                    self.assertEqual(enemy._shots_fired, 1)
+                    self.assertEqual(enemy._shots_fired, fired)
                     self.assertEqual(enemy.bolts, [])
-                    self.assertEqual(enemy.frame.rect[0], 0)
-                    self.assertAlmostEqual(enemy_pose(enemy, enemy.kind)[-1], 0.)
+                    self.assertIs(enemy.frame, frame)

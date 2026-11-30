@@ -58,44 +58,44 @@
   "capacitor-guide": {
     "file": "capacitor-guide.png",
     "frameSize": [
-      106,
-      34
+      159,
+      51
     ],
     "columns": 8,
     "count": 12,
     "pivot": [
-      53,
-      24
+      79.5,
+      36
     ],
-    "scale": 3
+    "scale": 2
   },
   "capacitor-windup": {
     "file": "capacitor-windup.png",
     "frameSize": [
-      56,
-      40
+      84,
+      60
     ],
     "columns": 8,
     "count": 12,
     "pivot": [
-      28,
-      28
+      42,
+      42
     ],
-    "scale": 3
+    "scale": 2
   },
   "capacitor-pulse": {
     "file": "capacitor-pulse.png",
     "frameSize": [
-      106,
-      54
+      159,
+      81
     ],
     "columns": 8,
     "count": 8,
     "pivot": [
-      53,
-      41
+      79.5,
+      61.5
     ],
-    "scale": 3
+    "scale": 2
   },
   "diode-windup": {
     "file": "diode-windup.png",
@@ -184,239 +184,239 @@
   "boss-cable-guide": {
     "file": "boss-cable-guide.png",
     "frameSize": [
-      103,
-      38
+      206,
+      76
     ],
     "columns": 8,
     "count": 12,
     "pivot": [
-      12,
-      27
+      24,
+      54
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-cable-windup": {
     "file": "boss-cable-windup.png",
     "frameSize": [
-      66,
-      62
+      132,
+      124
     ],
     "columns": 8,
     "count": 12,
     "pivot": [
-      16,
-      52
+      32,
+      104
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-cable": {
     "file": "boss-cable.png",
     "frameSize": [
-      115,
-      72
+      230,
+      144
     ],
     "columns": 8,
     "count": 10,
     "pivot": [
-      19,
-      59
+      38,
+      118
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-shot-windup": {
     "file": "boss-shot-windup.png",
     "frameSize": [
-      52,
-      40
+      104,
+      80
     ],
     "columns": 8,
     "count": 12,
     "pivot": [
-      26,
-      20
+      52,
+      40
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-shot-flash": {
     "file": "boss-shot-flash.png",
     "frameSize": [
-      62,
-      42
+      124,
+      84
     ],
     "columns": 8,
     "count": 9,
     "pivot": [
-      23,
-      24
+      46,
+      48
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-shot-tracer": {
     "file": "boss-shot-tracer.png",
     "frameSize": [
-      72,
-      28
+      144,
+      56
     ],
     "columns": 8,
     "count": 8,
     "pivot": [
-      51,
-      14
+      102,
+      28
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-landing-target": {
     "file": "boss-landing-target.png",
     "frameSize": [
-      164,
-      42
+      328,
+      84
     ],
     "columns": 8,
     "count": 10,
     "pivot": [
-      82,
-      30
+      164,
+      60
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-landing": {
     "file": "boss-landing.png",
     "frameSize": [
-      166,
-      64
+      332,
+      128
     ],
     "columns": 8,
     "count": 10,
     "pivot": [
-      83,
-      50
+      166,
+      100
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-wave": {
     "file": "boss-wave.png",
     "frameSize": [
-      40,
-      32
+      80,
+      64
     ],
     "columns": 8,
     "count": 8,
     "pivot": [
-      24,
-      23
+      48,
+      46
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-intro": {
     "file": "boss-intro.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-overload": {
     "file": "boss-overload.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-surge-guide": {
     "file": "boss-surge-guide.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-surge-windup": {
     "file": "boss-surge-windup.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-surge": {
     "file": "boss-surge.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-stagger": {
     "file": "boss-stagger.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-death": {
     "file": "boss-death.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   },
   "boss-death-dust": {
     "file": "boss-death-dust.png",
     "frameSize": [
-      148,
-      105
+      296,
+      210
     ],
     "columns": 8,
     "count": 16,
     "pivot": [
-      74,
-      90
+      148,
+      180
     ],
-    "scale": 4
+    "scale": 2
   }
 }

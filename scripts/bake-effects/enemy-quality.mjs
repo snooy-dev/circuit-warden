@@ -389,11 +389,26 @@ const clips = [
       (p, t) => assembly(p, t, phase), phase.startsWith('death') ? 'fade' : 'phase')),
 ];
 
-function bake({ name, size: [w, h], pivot, scale, count, draw, mode }) {
+function scaledPainter(painter, scale) {
+  const coordinateCounts = { arc: 4, beam: 5, disc: 3, dot: 2, glow: 3, line: 4 };
+  const result = Object.fromEntries(Object.entries(coordinateCounts).map(([name, count]) =>
+    [name, (...args) => painter[name](...args.map((value, i) => i < count ? value * scale : value))]));
+  for (const name of ['poly', 'polyline']) {
+    result[name] = (points, ...args) => painter[name](points.map(([x, y]) => [x * scale, y * scale]), ...args);
+  }
+  return result;
+}
+
+function bake({ name, size, pivot, scale, count, draw, mode }) {
+  // 효과의 월드 크기는 보존하며 벡터를 2월드 단위의 논리 픽셀에 다시 그린다.
+  const density = scale / 2;
+  const [w, h] = size.map(value => Math.ceil(value * density));
+  pivot = pivot.map(value => value * density);
+  scale = 2;
   const columns = Math.min(8, count), sw = w * columns, sh = h * Math.ceil(count / columns);
   const sheet = new Uint8Array(sw * sh * 4);
   for (let index = 0; index < count; index++) {
-    const frame = createFrame(w, h), p = painterFor(frame).place(...pivot);
+    const frame = createFrame(w, h), p = scaledPainter(painterFor(frame).place(...pivot), density);
     const t = index / (mode === 'loop' ? count : count - 1);
     if (mode !== 'fade' || t < 1) draw(p, t);
     const rgba = composite(frame, new Uint8ClampedArray(w * h * 4));
