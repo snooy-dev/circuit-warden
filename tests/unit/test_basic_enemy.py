@@ -8,6 +8,7 @@ import pico2d.pico2d as pico
 from game.character import ATTACK_REACH, BODY_HEIGHT, GROUND_Y, HURT_SECONDS
 from game import enemy as enemy_rules
 from game.effects import SpriteEffect
+from game.encounters import room_encounters
 from game.scene import GameplayLevel
 from game.training_map import LOW_WALL, REJOIN_ENCOUNTER, TrainingMap
 from game_framework import Collider, GameObject, ImageRef, SpriteClip, SpriteFrame
@@ -39,6 +40,9 @@ class CombatFixture(unittest.TestCase):
             'charge': SpriteClip((frame,), (.28,), loop=False),
             'recover': SpriteClip((frame, frame), (.30, .30), loop=False),
         }
+        encounters = [dict(entry) for entry in room_encounters('training')]
+        encounters[0]['x_limits'] = (-1000, 1000)
+        self.enterContext(patch('game.scene.room_encounters', return_value=encounters))
         self.level = GameplayLevel(SimpleNamespace(load=lambda _: image))
         with patch('game.scene.TrainingMap', return_value=TrainingMap()), patch(
                 'game.scene.load_clips', return_value=clips), patch(
