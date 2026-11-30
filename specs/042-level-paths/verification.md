@@ -135,3 +135,30 @@ git diff --check
 2026-11-30 origin/main의 비네팅·마우스 검격·다중 임시 전하·전 종 크기 조정을 통합했다. 현재 경로의 일반71·보스1과 S04/C04 빈방을 유지하며 새 몸체에 맞춰 needle 팬11단위, C06 팬3단위를 이동하고 C02 다이오드 순찰폭을160에서140으로 조정했다. 지형·이동 규칙은 유지했다.
 
 `scripts/build-field-encounters.py` 재생성, `--check`, `--validate-existing`가 통과했다. 실제 SDL 자산을 사용하는 `tests.integration.test_power_supply_enemies.PowerSupplyEnemyTests.test_spawns_clear_terrain_and_controls_and_reset` 1개와 `tests.integration.test_level_pits tests.integration.test_mouse_combat` 8개를 통과했다. 배치72개체의 몸통·순찰·접지·도약 여유·출입구 안전거리·탄 공간을 검사했다. 전체 회귀와 사용자 직접 플레이는 실행하지 않았다. 미술 통합 수정은 이 병합 뒤 별도 증분으로 검증한다.
+
+## 지형 구조·재질 통합
+
+**FR-007·SC-004:** 승인된 출력부 시안과 실제 화면을 대조해 공통 몸체를 기존 `wall.png`의 오목 패널로 바꾸고 원화의 픽셀 밀도를 되살렸다. 빈 공간 합집합 외곽의 프레임과 방 좌표의 가로보·세로 지지대를 연결한다. 볼트는 부재 안에 놓으며 얇은 림의 국소 접합 그림자는 판금 내부로 절삭한다. 기존의 연속 암부·착지립·먼지를 유지한다. 충돌 모양·방 연결·길 배치와 공중 발판은 변경하지 않았다. 실제 직각 이동 경계를 없앴다는 뜻이 아니라 해당 경계를 판금 구조로 설명하는 수정이다.
+
+### 실제 화면 관찰
+
+동일 비네팅과 카메라 위치에서 core 상층·가운데, crown, S06 위쪽·지면, C04의 전후6쌍을 캡처해 직접 열었다. 골조·오목 패널·체결의 연결, 통로·갭 가독성, 화면 밖으로 뻗는 접합 그림자가 없는지 승인 시안과 비교했다. 독립 시각 검토도 같은6장을 확인했다. crown 천장 하단의 일부 체결은 구조 경계에서 잘리지만 통행을 가리거나 별도 부착물로 뜨지는 않았다. [실제 비교 화면](../../docs/figures/level-material-integration/index.html). 적을 제거한 미술 관찰이며 전투 완주나 사용자 미술 승인이 아니다.
+
+```powershell
+.\.venv\Scripts\python.exe art/level-design/edge-fix-capture.py material-final
+.\.venv\Scripts\python.exe -m unittest tests.unit.test_environment_caseframe tests.unit.test_environment_silhouette
+.\.venv\Scripts\python.exe art/level-design/material-validation.py --output-dir art/level-design/material-final-validation-opaque
+git diff --check
+```
+
+### 검사 결과와 한계
+
+- 단위10개 통과: 공유 조각 내부의 중복 프레임, 구조재·접합 그림자의 통로 침범, 기존 조명·암부 메시의 경계와 재사용을 검사했다.
+- 실제 SDL1280×720의 지정5시점에서 카메라 이동 전후 지형16,286표본의 배경 비침0, 동일 월드 좌표7,875표본의 픽셀 변화0, 보이는 출구27표본의 완전 가림0을 확인했다. core 가운데·S06의 출구는 시야 밖이어서 해당 시점 출구 표본은0이다. [표본 결과](../../docs/figures/level-material-integration/results.json).
+- 첫 불투명도 검사에서 새 원화의 내부 알파252~254 때문에 실제 배경색이 비쳤다. 열린 공간을 정확히 제외한 불투명 받침을 추가한 뒤 같은 범위만 재검사해 통과했다. 재질을 지우거나 배경을 더 어둡게 하는 것으로 해결하지 않았다.
+- 캐시 준비 뒤 시점별 `scene.draw()` 3회 평균 CPU 제출 시간은 약0.8~2.2ms 증가했다. SDL present·vsync·입력을 포함한 전체 FPS 측정은 아니다.
+- 변경하지 않은 충돌·이동·낙하 동작은 앞선 경로 검사와 병합 시 낙하·마우스8검사 근거를 재사용했다. 전체39실 재관찰·전체 회귀·사용자 직접 품질 평가는 실행하지 않았다.
+
+아트 기준과 level-environments는 구조·재질 연결과 내부 접합 그림자를, progress와 spec·plan·tasks는 구현·검증 및 기믹 미채택 상태를 반영한다. 주요 기믹6종의 별도 검토 자료는 유지하며 런타임 적용을 보류한다. README·원화 자산·게임 규칙은 이번 미술 증분에서 변경하지 않았다.
+
+변경 문서와 비교 페이지의 로컬 링크34개, 비교 PNG12개와 결과JSON의 존재·공백을 확인했다. FR-007·SC-004와 T018~T020의 구현·화면 관찰·검사·문서 대응을 대조했다.
