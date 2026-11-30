@@ -85,3 +85,5 @@ FR-001/002는 전 종 전후 평가·참고 분석, FR-003~006은 종류별 준�
 - 사용자 PR 생성·병합 승인 후 최신 main `173dceb`을 merge했다. 사망·리스폰 기능을 보존하고 progress 충돌은 두 항목을 모두 유지했다.
 - `.\.venv\Scripts\python.exe -m unittest tests.integration.test_player_death tests.integration.test_power_supply_boss tests.unit.test_enemy_combat_quality`: 24개 통과.
 - `.\.venv\Scripts\python.exe -m tests.smoke.enemy_combat_quality_smoke --width 1024 --case battle --output art/combat-quality/grid2/pr-final`: 전 패턴·과부하·처치·출구2441프레임, 체력5/5 통과. `git diff --check` 통과. 기존 무변경 자산·화면 검사는 재사용했다.
+
+- PR 게시 중 추가된 main `4b4d530`의 레벨 기믹·보스 테스트·Shift 입력을 통합했다. progress는 양쪽 변경과 일반72마리 현황을 보존했고 encounter-density의 과거 배치 표현을 맞췄다. `-m unittest tests.integration.test_power_supply_boss tests.unit.test_enemy_combat_quality` 20개 통과, 같은 보스 SDL 명령의 `--output art/combat-quality/grid2/pr-level-final`은2441프레임·체력5/5·처치·출구 통과. `git diff --check` 통과.

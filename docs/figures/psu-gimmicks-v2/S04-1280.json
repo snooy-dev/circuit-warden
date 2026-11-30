@@ -1,0 +1,117 @@
+{
+  "area": "S04",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "기존 배치 화면 및 적을 제거한 동작 검사",
+      "position": [
+        1016.0,
+        172.0
+      ],
+      "hp": 5,
+      "installed_enemies": []
+    },
+    {
+      "check": "노출 핀을 기본 점프로 넘어 반대편 평지 착지",
+      "position": [
+        1191.957103999402,
+        172.0
+      ],
+      "hp": 5,
+      "side": "left"
+    },
+    {
+      "check": "노출 핀을 기본 점프로 넘어 반대편 평지 착지",
+      "position": [
+        1013.7689279999347,
+        172.0
+      ],
+      "hp": 5,
+      "side": "right"
+    },
+    {
+      "check": "노출 핀 도보 접촉 1피해와 낙하 없음",
+      "position": [
+        1032.339487999794,
+        172.0
+      ],
+      "hp": 4
+    }
+  ],
+  "captures": [
+    {
+      "file": "S04-installed-1280.png",
+      "stage": "installed",
+      "time": 0.037,
+      "position": [
+        1016.0,
+        172.0
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S04-pins-jump-left-1280.png",
+      "stage": "pins-jump-left",
+      "time": 0.476,
+      "position": [
+        1114.2673279996498,
+        337.9074035526449
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-pins-jump-right-1280.png",
+      "stage": "pins-jump-right",
+      "time": 1.327,
+      "position": [
+        1083.0090239994927,
+        337.83886440816957
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-pins-hit-1280.png",
+      "stage": "pins-hit",
+      "time": 1.819,
+      "position": [
+        1032.339487999794,
+        172.0
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}

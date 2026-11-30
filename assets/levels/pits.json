@@ -15,21 +15,6 @@
           616,
           172
         ]
-      },
-      {
-        "id": "S04-medium",
-        "left": 1040,
-        "right": 1160,
-        "bottom": -80,
-        "top": 172,
-        "respawn_left": [
-          944,
-          172
-        ],
-        "respawn_right": [
-          1256,
-          172
-        ]
       }
     ]
   },

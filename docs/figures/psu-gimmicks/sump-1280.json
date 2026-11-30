@@ -1,0 +1,131 @@
+{
+  "area": "sump",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "예고 무피해·방전 1피해·휴지 전하 사용",
+      "hp": [
+        5,
+        4
+      ],
+      "destination": [
+        2000.0,
+        -1218.5
+      ],
+      "installed_enemies": [
+        "CoolingFan",
+        "CoilSentry"
+      ],
+      "isolated_run_enemies_removed": true
+    },
+    {
+      "check": "접지 복구 뒤 한 주기 동안 접점 피해·전하 없음",
+      "boss_shutter_kept": true
+    }
+  ],
+  "captures": [
+    {
+      "file": "sump-installed-1280.png",
+      "stage": "installed",
+      "time": 0.1,
+      "position": [
+        1720.0,
+        -1400.0
+      ],
+      "camera": [
+        1720.0,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "sump-installed-active-1280.png",
+      "stage": "installed-active",
+      "time": 2.015,
+      "position": [
+        1690.0,
+        -1400.0
+      ],
+      "camera": [
+        1690.0,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "sump-warning-1280.png",
+      "stage": "warning",
+      "time": 5.414,
+      "position": [
+        1690.0,
+        -1400.0
+      ],
+      "camera": [
+        1690.0,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-active-1280.png",
+      "stage": "active",
+      "time": 6.208,
+      "position": [
+        1782.7001440001195,
+        -1400.0
+      ],
+      "camera": [
+        1780.942024435209,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "sump-recovery-1280.png",
+      "stage": "recovery",
+      "time": 7.206,
+      "position": [
+        1780.910336000393,
+        -1400.0
+      ],
+      "camera": [
+        1752.606351317714,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "sump-charge-used-1280.png",
+      "stage": "charge-used",
+      "time": 7.283,
+      "position": [
+        2000.0,
+        -1260.0
+      ],
+      "camera": [
+        1794.0805987196118,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ]
+}

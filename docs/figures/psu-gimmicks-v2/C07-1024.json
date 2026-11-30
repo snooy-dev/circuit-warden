@@ -1,0 +1,165 @@
+{
+  "area": "C07",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "기존 배치 화면 및 적을 제거한 동작 검사",
+      "position": [
+        970.0,
+        167.0
+      ],
+      "hp": 5,
+      "installed_enemies": [
+        "DiodeHopper"
+      ]
+    },
+    {
+      "check": "팬 정지 틈을 양쪽에서 도보 통과",
+      "position": [
+        1132.3443759987133,
+        167.0
+      ],
+      "hp": 5,
+      "side": "left"
+    },
+    {
+      "check": "팬 정지 틈을 양쪽에서 도보 통과",
+      "position": [
+        966.7096880002645,
+        167.0
+      ],
+      "hp": 5,
+      "side": "right"
+    },
+    {
+      "check": "회전 중 아래 창은 1피해",
+      "position": [
+        1051.0081119992535,
+        167.0
+      ],
+      "hp": 4
+    },
+    {
+      "check": "회전 중 고정 프레임 280→375→280을 지나 평지 무피해 착지",
+      "position": [
+        1385.1548640013216,
+        167.0
+      ],
+      "hp": 4
+    },
+    {
+      "check": "재시작 뒤 날개 주기 초기화",
+      "position": [
+        160.0,
+        177
+      ],
+      "hp": 5
+    }
+  ],
+  "captures": [
+    {
+      "file": "C07-installed-1024.png",
+      "stage": "installed",
+      "time": 0.036,
+      "position": [
+        970.0,
+        167.0
+      ],
+      "camera": [
+        956.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "C07-fan-stopped-1024.png",
+      "stage": "fan-stopped",
+      "time": 0.374,
+      "position": [
+        1051.0841439987996,
+        167.0
+      ],
+      "camera": [
+        956.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-warning-1024.png",
+      "stage": "fan-warning",
+      "time": 3.23,
+      "position": [
+        970.0,
+        167.0
+      ],
+      "camera": [
+        956.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-hit-1024.png",
+      "stage": "fan-hit",
+      "time": 3.993,
+      "position": [
+        1051.0081119992535,
+        167.0
+      ],
+      "camera": [
+        956.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-bypass-1024.png",
+      "stage": "fan-bypass",
+      "time": 6.8,
+      "position": [
+        1070.6747760014841,
+        375.0
+      ],
+      "camera": [
+        956.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-bypass-landing-1024.png",
+      "stage": "fan-bypass-landing",
+      "time": 7.598,
+      "position": [
+        1258.1067360002785,
+        280.0
+      ],
+      "camera": [
+        956.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}

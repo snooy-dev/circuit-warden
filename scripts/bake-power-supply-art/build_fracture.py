@@ -225,7 +225,7 @@ def write_layout(props):
                     'diameter_px':600,'degrees_per_second':72}}],
           'props':props,'objects':objects,'collision':{'actorRadius':24,'ySquash':1,
           'rects':[r for surfaces in terrain.values() for r in surfaces]+outside,
-          'power_devices':devices,'busbar':source_rect(4950,2784,180,12),'output_lock':xywh(bounds(ROOMS['output-terminal'][1]))},
+          'power_devices':devices,'busbar':source_rect(4880,2784,320,12),'output_lock':xywh(bounds(ROOMS['output-terminal'][1]))},
           'spawns':[{'id':'start','x':source_x(460),'y':source_y(1310.5),'feet_y':source_y(1352),
                      'entry_origin':[source_x(460),source_y(936)]}],
           'enemies':[{'kind':kind,'position':[x,y],'x_limits':[lo,hi]} for kind,x,y,lo,hi in ENEMIES],

@@ -100,6 +100,7 @@ class GameplayLevel(Level):
         self.impact_clock = ImpactClock()
         self.impact_shake = ImpactShake()
         self.charges = []
+        self.residual_charge = None
         self.charge_art = None
         self.skill_charges = []
         self.cast_charges = MAX_CAST_CHARGES
@@ -218,6 +219,7 @@ class GameplayLevel(Level):
         self.spawn(SpriteEffect(self.combat_clips[name], position, facing, 1))
 
     def _reset_environment(self):
+        self._clear_residual_charge()
         previous = tuple(charge.position for charge in self.charges)
         for charge in self.charges:
             charge.destroy()
@@ -237,6 +239,22 @@ class GameplayLevel(Level):
             if positions:
                 self.charges[index] = self.spawn(Charge(self.charge_art, choice(positions)))
                 charge.destroy()
+        if self.power_supply:
+            if self.layout.contact_phase == 'recovery' and self.layout._visible_room() == 'sump':
+                if self.residual_charge is None:
+                    self.residual_charge = self.spawn(Charge(self.charge_art, self.layout.residual_position))
+                    self.charges.append(self.residual_charge)
+            else:
+                self._clear_residual_charge()
+
+    def _clear_residual_charge(self):
+        charge = self.residual_charge
+        if charge is not None:
+            if self.mode.pending_charge is charge:
+                self.mode.pending_charge = None
+            self.charges.remove(charge)
+            charge.destroy()
+            self.residual_charge = None
 
     def _clear_of_charges(self, position):
         return all(
@@ -433,6 +451,8 @@ class GameplayLevel(Level):
         if self.power_entry_effect is not None:
             self._update_power_entry()
         self._update_environment()
+        if not self.player.hp:
+            return
         damage_candidates = []
         if dt:
             velocity = ((self.player.x - player_position[0]) / dt,
@@ -474,9 +494,9 @@ class GameplayLevel(Level):
         if self.power_supply:
             if self.boss.hp == 0 and not self.layout.boss_defeated:
                 self.layout.defeat_boss()
-            busbar_direction = self.layout.damage_on_busbar(self.player)
-            if busbar_direction is not None:
-                self._show_player_hit(self.player.center, busbar_direction)
+            direction = self.layout.damage_on_contacts(self.player)
+            if direction is not None:
+                self._show_player_hit(self.player.center, direction)
         for obj in self.objects:
             if isinstance(obj, DashEffect):
                 obj.synchronize(dt)
@@ -640,7 +660,8 @@ class GameplayLevel(Level):
 
 
 class CharacterScene(LevelScene):
-    def __init__(self, *, power_supply=False, story_intro=False, run=None, entry=None, respawning=False):
+    def __init__(self, *, power_supply=False, story_intro=False, run=None, entry=None,
+                 boss_test=False, respawning=False):
         images = ImageStore(ASSETS)
         super().__init__(GameplayLevel(images, power_supply=power_supply),
                          view_height=DEFAULT_SIZE[1] if power_supply else HEIGHT, images=images)
@@ -653,6 +674,7 @@ class CharacterScene(LevelScene):
         self._pixel_target = None
         self._pixel_size = None
         self._story_intro = story_intro
+        self.boss_test = boss_test
         self.opening = None
         self.pause_menu = None
         self.map_open = False
@@ -795,7 +817,9 @@ class CharacterScene(LevelScene):
                                     self.restart_from_pause, self._main_menu_from_pause)
         if self.service_entry:
             self._restore_service_entry()
-        if self.respawn_fade:
+        if getattr(self, 'boss_test', False):
+            self._place_boss_test()
+        elif self.respawn_fade:
             self.level.finish_power_entry()
         self._follow_camera(0, self.character.x)
         if self.level.power_supply and self._story_intro:
@@ -857,9 +881,15 @@ class CharacterScene(LevelScene):
             name += b' | W: interact | Tab: map'
         else:
             name += b' | Standby Power'
-        pico.SDL_SetWindowTitle(pico.window, name + b' | A/D | Space: jump | J: attack | Air S+J: downstrike | R: create charge | Shift: dash | LMB: charge / attack | RMB: nearest charge | F6 / F11 | Esc: pause')
+        pico.SDL_SetWindowTitle(pico.window, name + b' | A/D | Space: jump | J: attack | Air S+J: downstrike | R: create charge | Shift: dash | LMB: charge / attack | RMB: nearest charge | F8: boss test | F6 / F11 | Esc: pause')
 
     def handle_event(self, event):
+        if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_F8:
+            if not self.leaving and not getattr(event, 'repeat', False):
+                self.level.mode.clear_input()
+                self.leaving = True
+                self.engine.change_scene(CharacterScene(power_supply=True, boss_test=True))
+            return
         if self.pause_menu.visible:
             if event.type in (pico.SDL_RENDER_DEVICE_RESET, pico.SDL_RENDER_TARGETS_RESET):
                 super().handle_event(event)
@@ -917,7 +947,7 @@ class CharacterScene(LevelScene):
         return True
 
     def restart_from_pause(self):
-        if not self.character.hp:
+        if not self.character.hp and not getattr(self, 'boss_test', False):
             self._update_death(0)
             self.death.elapsed = DEATH_SECONDS
             self._respawn()
@@ -928,6 +958,8 @@ class CharacterScene(LevelScene):
         if self.opening is not None:
             self._finish_opening()
         self.level.reset_combat()
+        if getattr(self, 'boss_test', False):
+            self._place_boss_test()
         self.service_entry = None
         if self.level.power_supply:
             self.service_run = ServiceRun()
@@ -943,6 +975,14 @@ class CharacterScene(LevelScene):
         self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
         self.pause_menu.hide()
+
+    def _place_boss_test(self):
+        self.level.finish_power_entry()
+        self.level.layout.power_restored = True
+        self.level.layout.induction = self.character.induction_jump = True
+        self.level.layout._place_devices()
+        self.character.x = self.level.boss.x - 430
+        self.character.y = self.level.boss.floor
 
     def _main_menu_from_pause(self):
         self.leaving = True
@@ -1001,7 +1041,8 @@ class CharacterScene(LevelScene):
 
     def _respawn(self):
         self.leaving = True
-        self.engine.change_scene(CharacterScene(power_supply=True, respawning=True))
+        self.engine.change_scene(CharacterScene(power_supply=True, respawning=True,
+                                               boss_test=getattr(self, 'boss_test', False)))
 
     def _check_service_crossing(self):
         if not self.map_open and self.level.mode.teleport_link is None:
@@ -1088,7 +1129,7 @@ def main():
     entry.add_argument('--training', action='store_true', help='PSU 대기전원부에서 시작')
     entry.add_argument('--area', choices=('storage', 'cooling'), help='지정한 탐색 구역에서 시작')
     args = parser.parse_args()
-    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / R 공중 전하 3개 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / F6 창 크기 / F11 전체화면 / Esc 일시정지 메뉴', flush=True)
+    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / R 공중 전하 3개 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / F8 보스전 테스트(진행 초기화) / F6 창 크기 / F11 전체화면 / Esc 일시정지 메뉴', flush=True)
     if args.area:
         from .region_scene import RegionScene
         Engine(*DEFAULT_SIZE).run(RegionScene(args.area))

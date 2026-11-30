@@ -1,0 +1,169 @@
+{
+  "area": "sump",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적·짧은 상부 선반·분리한 두 실장면 화면",
+      "position": [
+        1699.0,
+        -1330.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "CoolingFan",
+        "CoilSentry"
+      ]
+    },
+    {
+      "check": "braid에서 짧은 선반과 두 뱅크를 거쳐 earth로 기본 점프 통과",
+      "position": [
+        3024.918144000834,
+        -1400.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "braid",
+        "sump",
+        "earth"
+      ],
+      "above_arc": -1232.3
+    },
+    {
+      "check": "earth에서 역방향 실장면과 왼쪽 귀환 단차를 지나 braid 복귀",
+      "position": [
+        991.6148799988209,
+        -1330.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "earth",
+        "sump",
+        "braid"
+      ]
+    },
+    {
+      "check": "예고 중에는 안전하고 방전 중 경계 접촉은 1피해",
+      "position": [
+        1814.6414079996757,
+        -1330.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "check": "휴지기 오른쪽 턱 잔류 전하 소모",
+      "position": [
+        2000.0,
+        -1260.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "check": "접지 복구와 보스 셔터 보존, 재시작 뒤 주기 초기화",
+      "position": [
+        -6440.0,
+        44.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "sump-installed-1280.png",
+      "stage": "installed",
+      "time": 2.017,
+      "position": [
+        1699.0,
+        -1330.0
+      ],
+      "camera": [
+        1699.0,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "sump-short-upper-1280.png",
+      "stage": "short-upper",
+      "time": 4.742,
+      "position": [
+        1529.1988720002118,
+        -1094.0
+      ],
+      "camera": [
+        1636.0,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-arc-jump-1280.png",
+      "stage": "arc-jump",
+      "time": 9.437,
+      "position": [
+        1802.520711999923,
+        -1164.001290077313
+      ],
+      "camera": [
+        1769.529452755222,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-warning-1280.png",
+      "stage": "warning",
+      "time": 27.72,
+      "position": [
+        1814.6414079996757,
+        -1330.0
+      ],
+      "camera": [
+        1840.8057062925989,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-recovery-1280.png",
+      "stage": "recovery",
+      "time": 29.24,
+      "position": [
+        1896.0,
+        -1330.0
+      ],
+      "camera": [
+        1895.0198857915132,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [
+    19.681
+  ],
+  "motion_frames": 0
+}

@@ -1,0 +1,64 @@
+{
+  "area": "C04",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "기존 배치 화면 및 적을 제거한 동작 검사",
+      "position": [
+        423.0,
+        178.0
+      ],
+      "hp": 5,
+      "installed_enemies": []
+    },
+    {
+      "check": "C04에 복원한 160폭 갭 기본 점프로 무피해 통과",
+      "position": [
+        648.2730479990829,
+        178.0
+      ],
+      "hp": 5,
+      "side": "left"
+    },
+    {
+      "check": "C04에 복원한 160폭 갭 기본 점프로 무피해 통과",
+      "position": [
+        431.3100719994866,
+        178.0
+      ],
+      "hp": 5,
+      "side": "right"
+    }
+  ],
+  "captures": [
+    {
+      "file": "C04-installed-1024.png",
+      "stage": "installed",
+      "time": 0.036,
+      "position": [
+        423.0,
+        178.0
+      ],
+      "camera": [
+        578.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    }
+  ],
+  "focus_losses": []
+}

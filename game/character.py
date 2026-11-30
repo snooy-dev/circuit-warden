@@ -797,7 +797,7 @@ class Character(GameObject):
             return dt - flight
         return 0.0
 
-    def rebound_from_downstrike(self, contact_height):
+    def rebound_from_downstrike(self, contact_height, *, speed=downstrike.BOUNCE_SPEED):
         rise = max(0.0, contact_height - self.y)
         if rise:
             ceiling = self._blocking_contact((0, rise))
@@ -809,7 +809,7 @@ class Character(GameObject):
         self.air_dash_used = False
         self.induction_spent = False
         self._attack_recoil_remaining = 0.0
-        self._start_rebound(downstrike.BOUNCE_SPEED)
+        self._start_rebound(speed)
         self._downstrike_rise_remaining = downstrike.BOUNCE_SECONDS
         self._show_jump()
         self.downstrike_impact = True

@@ -1,0 +1,152 @@
+{
+  "area": "S04",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        771.4010559991002,
+        250.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "Enemy"
+      ],
+      "shutters": []
+    },
+    {
+      "check": "S03에서 첫 갭 이후 먼지와 조우, 왼 교전턱에 무피해 후퇴",
+      "position": [
+        747.4010559991004,
+        250.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "S03",
+        "S04"
+      ],
+      "opponent": "approach"
+    },
+    {
+      "check": "적 통과 뒤 핀 홈 기본 점프와 S05 출구 왕복·역점프",
+      "position": [
+        992.2805360010589,
+        250.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "S04",
+        "S05",
+        "S04"
+      ],
+      "exits_y": [
+        250,
+        245
+      ]
+    },
+    {
+      "check": "핀 홈 낙하 피해 뒤 보호 시간 내 반대편 안전턱 회수",
+      "position": [
+        1199.2816559997154,
+        245.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "S04-installed-1024.png",
+      "stage": "installed",
+      "time": 4.098,
+      "position": [
+        771.4010559991002,
+        250.0
+      ],
+      "camera": [
+        768.3886560026145,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S04-pins-enemy-1024.png",
+      "stage": "pins-enemy",
+      "time": 4.098,
+      "position": [
+        771.4010559991002,
+        250.0
+      ],
+      "camera": [
+        768.3886560026145,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-pins-jump-right-1024.png",
+      "stage": "pins-jump-right",
+      "time": 6.731,
+      "position": [
+        1110.842600615435,
+        415.8608918044245
+      ],
+      "camera": [
+        945.7426956981078,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-pins-jump-left-1024.png",
+      "stage": "pins-jump-left",
+      "time": 10.16,
+      "position": [
+        1087.6920080008917,
+        410.82512077514104
+      ],
+      "camera": [
+        946.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-pins-hit-1024.png",
+      "stage": "pins-hit",
+      "time": 11.069,
+      "position": [
+        1094.4276800011048,
+        173.02573476692766
+      ],
+      "camera": [
+        946.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [],
+  "motion_frames": 0
+}

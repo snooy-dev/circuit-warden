@@ -1,0 +1,134 @@
+{
+  "area": "S08",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        315.95888799917884,
+        126.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "CoilSentry",
+        "LeakingCapacitor"
+      ],
+      "shutters": []
+    },
+    {
+      "check": "S07에서 이어진 하네스 발판을 점프로 연결하여 아래 핀을 회피",
+      "position": [
+        688.2542799990158,
+        395.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "S07",
+        "S08"
+      ],
+      "landing": 395
+    },
+    {
+      "check": "상부에서 그대로 떨어지면 1피해, 아래 안전면에서 오른 턱 점프로 탈출",
+      "position": [
+        762.5936559995868,
+        199.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "S08-installed-1024.png",
+      "stage": "installed",
+      "time": 1.663,
+      "position": [
+        315.95888799917884,
+        126.0
+      ],
+      "camera": [
+        578.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S08-pins-high-route-1024.png",
+      "stage": "pins-high-route",
+      "time": 3.485,
+      "position": [
+        688.2542799990158,
+        395.0
+      ],
+      "camera": [
+        658.722136956177,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S08-pins-fall-1024.png",
+      "stage": "pins-fall",
+      "time": 4.956,
+      "position": [
+        648.3214720004471,
+        183.98271527456222
+      ],
+      "camera": [
+        625.2848183979178,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S08-pins-hit-1024.png",
+      "stage": "pins-hit",
+      "time": 5.013,
+      "position": [
+        648.3214720004471,
+        159.12886327501488
+      ],
+      "camera": [
+        632.8502641111808,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "S08-pins-escape-1024.png",
+      "stage": "pins-escape",
+      "time": 7.398,
+      "position": [
+        762.5936559995868,
+        199.0
+      ],
+      "camera": [
+        733.214505856031,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}

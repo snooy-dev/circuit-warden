@@ -1,0 +1,62 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>방전 재배치와 핀 확장</title><style>body{background:#111923;color:#e3ebee;font:16px/1.7 system-ui;margin:24px auto;max-width:1300px;padding:16px}a{color:#a6dcea}img{width:100%;display:block}figure{margin:0}figcaption{padding:10px;background:#20313d}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{margin:42px 0;border-top:1px solid #456;padding-top:16px}summary{cursor:pointer;padding:15px;color:#a6dcea}@media(max-width:760px){.grid{grid-template-columns:1fr}}</style><h1>방전 재배치 · 기판 폐기 · 핀 3곳</h1><p>넓은 방전 위의 작은 발판을 밟아 건넌다. 착지를 놓치면 방전 홈으로 떨어진다. 헐거운 기판은 제거했고, 핀은 서로 다른 교전·낙하 상황에 배치했다.</p><p><a href="../../../specs/046-gimmick-level-design/verification.md">검증 조건·명령·한계</a></p>
+<section><h2>sump · 320폭 방전 위 중앙44폭 발판</h2><p>양쪽 안전면 사이의 방전을 늘렸다. 발판은 방전 중앙 위에 두었다. 두 번의 점프로 건너며, 발판을 벗어나면 아래 위험면으로 떨어지고 양쪽으로 탈출할 수 있다.</p>
+<details open><summary>1280 × 720 실제 창</summary><div class="grid">
+<figure><a href="sump-installed-1280.png"><img loading="lazy" src="sump-installed-1280.png" alt="sump installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="sump-center-platform-1280.png"><img loading="lazy" src="sump-center-platform-1280.png" alt="sump center-platform"></a><figcaption>center-platform · HP 5</figcaption></figure>
+<figure><a href="sump-right-bank-1280.png"><img loading="lazy" src="sump-right-bank-1280.png" alt="sump right-bank"></a><figcaption>right-bank · HP 5</figcaption></figure>
+<figure><a href="sump-trench-fall-1280.png"><img loading="lazy" src="sump-trench-fall-1280.png" alt="sump trench-fall"></a><figcaption>trench-fall · HP 5</figcaption></figure>
+<figure><a href="sump-trench-hit-1280.png"><img loading="lazy" src="sump-trench-hit-1280.png" alt="sump trench-hit"></a><figcaption>trench-hit · HP 4</figcaption></figure>
+<figure><a href="sump-trench-recovery-1280.png"><img loading="lazy" src="sump-trench-recovery-1280.png" alt="sump trench-recovery"></a><figcaption>trench-recovery · HP 4</figcaption></figure>
+</div><ul><li>양쪽 실장 공간·긴 방전 홈·중앙 짧은 발판 설치 화면</li><li>braid에서 중앙 발판에 착지한 뒤 오른 실장대를 거쳐 earth로 통과</li><li>earth에서 중앙 발판과 왼 실장대를 거쳐 braid로 무피해 귀환</li><li>중앙 발판에서 떨어져 넓은 홈의 방전에 1피해</li><li>실패 뒤 홈에서 기본 점프로 오른 안전면 회수</li><li>오른 실장대의 휴지기 잔류 전하 소비</li><li>접지 복구·보스 셔터 보존·재시작 초기화</li></ul><a href="sump-1280.json">검사 조건과 위치 기록</a></details>
+<details><summary>1024 × 720 실제 창</summary><div class="grid">
+<figure><a href="sump-installed-1024.png"><img loading="lazy" src="sump-installed-1024.png" alt="sump installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="sump-center-platform-1024.png"><img loading="lazy" src="sump-center-platform-1024.png" alt="sump center-platform"></a><figcaption>center-platform · HP 5</figcaption></figure>
+<figure><a href="sump-right-bank-1024.png"><img loading="lazy" src="sump-right-bank-1024.png" alt="sump right-bank"></a><figcaption>right-bank · HP 5</figcaption></figure>
+<figure><a href="sump-trench-fall-1024.png"><img loading="lazy" src="sump-trench-fall-1024.png" alt="sump trench-fall"></a><figcaption>trench-fall · HP 5</figcaption></figure>
+<figure><a href="sump-trench-hit-1024.png"><img loading="lazy" src="sump-trench-hit-1024.png" alt="sump trench-hit"></a><figcaption>trench-hit · HP 4</figcaption></figure>
+<figure><a href="sump-trench-recovery-1024.png"><img loading="lazy" src="sump-trench-recovery-1024.png" alt="sump trench-recovery"></a><figcaption>trench-recovery · HP 4</figcaption></figure>
+</div><ul><li>양쪽 실장 공간·긴 방전 홈·중앙 짧은 발판 설치 화면</li><li>braid에서 중앙 발판에 착지한 뒤 오른 실장대를 거쳐 earth로 통과</li><li>earth에서 중앙 발판과 왼 실장대를 거쳐 braid로 무피해 귀환</li><li>중앙 발판에서 떨어져 넓은 홈의 방전에 1피해</li><li>실패 뒤 홈에서 기본 점프로 오른 안전면 회수</li><li>오른 실장대의 휴지기 잔류 전하 소비</li><li>접지 복구·보스 셔터 보존·재시작 초기화</li></ul><a href="sump-1024.json">검사 조건과 위치 기록</a></details>
+</section>
+<section><h2>S06 · 헐거운 기판 제거</h2><p>동작·전용 외형을 제거하고 해당 연결을 일반 고정 지형으로 바꿨다.</p>
+<details open><summary>1280 × 720 실제 창</summary><div class="grid">
+<figure><a href="../psu-gimmick-feedback/S06-installed-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S06-installed-1280.png" alt="S06 installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S06-fixed-platform-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S06-fixed-platform-1280.png" alt="S06 fixed-platform"></a><figcaption>fixed-platform · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S06-upper-landing-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S06-upper-landing-1280.png" alt="S06 upper-landing"></a><figcaption>upper-landing · HP 5</figcaption></figure>
+</div><ul><li>정상 적과 현재 잠금 상태의 설치 화면</li><li>S02에서 고정 발판에 1.1초 서도 지지되어 높은 턱에 도착</li><li>고정 발판과 걸쇠를 유지하며 S06→S02→S06 실제 왕복</li></ul><a href="../psu-gimmick-feedback/S06-1280.json">검사 조건과 위치 기록</a></details>
+<details><summary>1024 × 720 실제 창</summary><div class="grid">
+<figure><a href="../psu-gimmick-feedback/S06-installed-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S06-installed-1024.png" alt="S06 installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S06-fixed-platform-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S06-fixed-platform-1024.png" alt="S06 fixed-platform"></a><figcaption>fixed-platform · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S06-upper-landing-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S06-upper-landing-1024.png" alt="S06 upper-landing"></a><figcaption>upper-landing · HP 5</figcaption></figure>
+</div><ul><li>정상 적과 현재 잠금 상태의 설치 화면</li><li>S02에서 고정 발판에 1.1초 서도 지지되어 높은 턱에 도착</li><li>고정 발판과 걸쇠를 유지하며 S06→S02→S06 실제 왕복</li></ul><a href="../psu-gimmick-feedback/S06-1024.json">검사 조건과 위치 기록</a></details>
+</section>
+<section><h2>S07 · 교전 중 후퇴 경계의 핀</h2><p>적에게 접근한 뒤 뒤로 물러나는 공간의 끝에 핀을 놓았다. 입구와 적 사이 안전 교전면을 유지한다.</p>
+<details open><summary>1280 × 720 실제 창</summary><div class="grid">
+<figure><a href="../psu-gimmick-feedback/S07-installed-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-installed-1280.png" alt="S07 installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S07-pins-safe-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-pins-safe-1280.png" alt="S07 pins-safe"></a><figcaption>pins-safe · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S07-pins-hit-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-pins-hit-1280.png" alt="S07 pins-hit"></a><figcaption>pins-hit · HP 4</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S07-pins-escape-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-pins-escape-1280.png" alt="S07 pins-escape"></a><figcaption>pins-escape · HP 4</figcaption></figure>
+</div><ul><li>정상 적과 현재 잠금 상태의 설치 화면</li><li>S06 출구에서 S07 평지 핀을 점프로 넘고 적 앞 안전면에 도착</li><li>핀 위를 후퇴 보행하면 1피해, 보호 종료 뒤 반대 방향 점프로 탈출</li></ul><a href="../psu-gimmick-feedback/S07-1280.json">검사 조건과 위치 기록</a></details>
+<details><summary>1024 × 720 실제 창</summary><div class="grid">
+<figure><a href="../psu-gimmick-feedback/S07-installed-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-installed-1024.png" alt="S07 installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S07-pins-safe-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-pins-safe-1024.png" alt="S07 pins-safe"></a><figcaption>pins-safe · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S07-pins-hit-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-pins-hit-1024.png" alt="S07 pins-hit"></a><figcaption>pins-hit · HP 4</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S07-pins-escape-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S07-pins-escape-1024.png" alt="S07 pins-escape"></a><figcaption>pins-escape · HP 4</figcaption></figure>
+</div><ul><li>정상 적과 현재 잠금 상태의 설치 화면</li><li>S06 출구에서 S07 평지 핀을 점프로 넘고 적 앞 안전면에 도착</li><li>핀 위를 후퇴 보행하면 1피해, 보호 종료 뒤 반대 방향 점프로 탈출</li></ul><a href="../psu-gimmick-feedback/S07-1024.json">검사 조건과 위치 기록</a></details>
+</section>
+<section><h2>S08 · 상부 발판 아래 낙하 위치의 핀</h2><p>높은 발판에서 내려올 때 핀 위치를 읽게 한다. 상부로 점프하는 길과 낮은 안전 착지·탈출 공간을 확보한다.</p>
+<details open><summary>1280 × 720 실제 창</summary><div class="grid">
+<figure><a href="../psu-gimmick-feedback/S08-installed-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-installed-1280.png" alt="S08 installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-high-route-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-high-route-1280.png" alt="S08 pins-high-route"></a><figcaption>pins-high-route · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-fall-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-fall-1280.png" alt="S08 pins-fall"></a><figcaption>pins-fall · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-hit-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-hit-1280.png" alt="S08 pins-hit"></a><figcaption>pins-hit · HP 4</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-escape-1280.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-escape-1280.png" alt="S08 pins-escape"></a><figcaption>pins-escape · HP 4</figcaption></figure>
+</div><ul><li>정상 적과 현재 잠금 상태의 설치 화면</li><li>S07에서 이어진 하네스 발판을 점프로 연결하여 아래 핀을 회피</li><li>상부에서 그대로 떨어지면 1피해, 아래 안전면에서 오른 턱 점프로 탈출</li></ul><a href="../psu-gimmick-feedback/S08-1280.json">검사 조건과 위치 기록</a></details>
+<details><summary>1024 × 720 실제 창</summary><div class="grid">
+<figure><a href="../psu-gimmick-feedback/S08-installed-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-installed-1024.png" alt="S08 installed"></a><figcaption>installed · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-high-route-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-high-route-1024.png" alt="S08 pins-high-route"></a><figcaption>pins-high-route · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-fall-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-fall-1024.png" alt="S08 pins-fall"></a><figcaption>pins-fall · HP 5</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-hit-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-hit-1024.png" alt="S08 pins-hit"></a><figcaption>pins-hit · HP 4</figcaption></figure>
+<figure><a href="../psu-gimmick-feedback/S08-pins-escape-1024.png"><img loading="lazy" src="../psu-gimmick-feedback/S08-pins-escape-1024.png" alt="S08 pins-escape"></a><figcaption>pins-escape · HP 4</figcaption></figure>
+</div><ul><li>정상 적과 현재 잠금 상태의 설치 화면</li><li>S07에서 이어진 하네스 발판을 점프로 연결하여 아래 핀을 회피</li><li>상부에서 그대로 떨어지면 1피해, 아래 안전면에서 오른 턱 점프로 탈출</li></ul><a href="../psu-gimmick-feedback/S08-1024.json">검사 조건과 위치 기록</a></details>
+</section>
+<section><h2>S04 · 기존 핀 배치 유지</h2><p>교전턱 사이 낮은 홈의 기존 배치는 유지한다. S07·S08 추가분과 합계 3곳이다.</p><img src="../psu-gimmicks-v3/S04-pins-enemy-1280.png" alt="S04 기존 핀 교전턱"><p>이 S04 이미지는 변경 없는 이전 검사 화면이다. 다른 이미지는 이번 수정 후 실제 SDL이다. 전체 레벨 연속 완주와 사용자 직접 재미 평가는 미확인이다.</p></section></html>

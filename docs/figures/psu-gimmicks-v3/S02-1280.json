@@ -1,0 +1,183 @@
+{
+  "area": "S02",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        866.0,
+        105.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "CoilSentry",
+        "LeakingCapacitor",
+        "DiodeHopper"
+      ],
+      "shutters": []
+    },
+    {
+      "check": "주변 네 출발면 일반 점프의 높은 길 도달 실패",
+      "position": [
+        1407.6078319988912,
+        85.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "attempts": [
+        [
+          590,
+          205,
+          371.0
+        ],
+        [
+          882,
+          105,
+          271.0
+        ],
+        [
+          997,
+          85,
+          242.0
+        ],
+        [
+          1490,
+          85,
+          242.0
+        ]
+      ],
+      "induction": false,
+      "charge_used": false
+    },
+    {
+      "check": "정상 적과 S01→S02 반동 높은 길→S06, 정비 걸쇠 보존",
+      "position": [
+        67.0,
+        165.0
+      ],
+      "hp": 4,
+      "observation_only": false,
+      "route": [
+        "S01",
+        "S02",
+        "S06"
+      ],
+      "live_enemies": [
+        "CoilSentry",
+        "LeakingCapacitor",
+        "DiodeHopper"
+      ],
+      "landing": 360
+    },
+    {
+      "check": "S06에서 되돌아와 상부 끊김 아래 평지를 거쳐 S03 출구",
+      "position": [
+        67.0,
+        245.0
+      ],
+      "hp": 4,
+      "observation_only": false,
+      "route": [
+        "S06",
+        "S02",
+        "S03"
+      ],
+      "drop": 287
+    },
+    {
+      "check": "S03 저층에서 기존 환경 전하를 소모하여 높은 길 우회",
+      "position": [
+        1338.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false,
+      "route": [
+        "S03",
+        "S02"
+      ],
+      "destination": [
+        1338,
+        465
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "S02-installed-1280.png",
+      "stage": "installed",
+      "time": 0.057,
+      "position": [
+        866.0,
+        105.0
+      ],
+      "camera": [
+        866.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S02-spring-rebound-1280.png",
+      "stage": "spring-rebound",
+      "time": 10.649,
+      "position": [
+        1000.3921698446546,
+        134.94516685865375
+      ],
+      "camera": [
+        1000.2785380898746,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "S02-spring-landed-1280.png",
+      "stage": "spring-landed",
+      "time": 11.174,
+      "position": [
+        1069.8897138452783,
+        360.0
+      ],
+      "camera": [
+        1024.2555447713532,
+        391.18164399864526
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "S02-drop-route-1280.png",
+      "stage": "drop-route",
+      "time": 15.188,
+      "position": [
+        1496.8722079998115,
+        85.0
+      ],
+      "camera": [
+        1034.0,
+        361.2216556582995
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [],
+  "motion_frames": 0
+}

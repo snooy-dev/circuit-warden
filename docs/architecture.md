@@ -1,5 +1,9 @@
 # 기술 구조
 
+## 레벨 기믹 교체
+
+`level_gimmicks.py`는 접점 주기·실장 좌표·검격 접촉·개별 핀 접촉을 정의하고 `gimmick_art.py`는 같은 상태를 그린다. PowerSupplyMap은 접점 위상과 접지 해제를 소유하고 GameplayLevel은 기존 Charge로 잔류전하를 생성·소비·정리한다. RegionMap은 S02 반발과 S04·S07·S08의 방별 핀 접촉을 갱신한다. S06의 헐거운 기판 상태와 자산은 제거하고 일반 고정 지형으로 통행을 유지한다. 횡풍·절연 덮개·고장 팬·앞쪽 추락사 전용 상태/렌더와 자산은 폐기했다. C07은 일반 교전과 출구 연결 공간이다. [규칙](systems/level-gimmicks.md) · [작업](../specs/046-gimmick-level-design/plan.md).
+
 상태: **실행 기반·P1~P5 프레임워크·스프라이트·캐릭터 표시와 이동 검사 main 통합 / 자동·실제 SDL 검증 근거 보존 / 캐릭터 사용자 직접 품질 미확인**
 
 2026-11-08 사용자가 명세·계획 시각화 검토 후 계획을 승인했다. 당시 기본 실행 기반의 실제 키 조작은 사용자가 정상 확인했고 자동 검사 및 창 검사도 통과했다. 현재 캐릭터 검사의 사용자 직접 조작·품질 평가는 별도 미확인이다.
@@ -440,6 +444,10 @@ Character.visual_center는 연결의 경과 시간을 읽어 첫 프레임을 �
 환경 에셋은 `assets/levels/environment/`의 components·structure·backgrounds로 역할을 구분한다. 수정 차수는 파일명 대신 출처 메타데이터에 보존한다. 미사용 여부는 동적 로딩·제작 입력도 조사하며 승인 원본과 검증 자료는 배포 자산 정리에서 보존한다.
 
 ## 일시정지와 공유 화면 설정
+
+F8은 CharacterScene의 공통 이벤트 경로에서 새 `boss_test=True` 전원부 장면을 예약한다. RegionScene도 상속하며 오프닝·사망·정지 메뉴보다 먼저 처리한다. 키 반복과 이미 떠나는 장면은 무시한다. 새 장면 진입과 테스트 재시작은 같은 보스 앞 배치 함수를 사용하고 기존 장면 전환으로 이미지·메뉴·효과를 정리한다.
+
+Windows의 Shift 처리에는 `engine/windows_accessibility.py`의 전경 창 키보드 훅을 사용한다. 고정 키가 꺼져 있고 Shift 단축키가 활성인 경우에만 좌우 Shift를 SDL 키 이벤트로 전달하고 OS 전달을 막는다. 설정은 조회만 하며 `SPI_SETSTICKYKEYS`·레지스트리 쓰기는 없다. 다른 전경 창의 입력은 통과시키고 포커스 상실 때 유지 상태를 비우며 엔진 finally에서 훅을 해제한다. 프로세스 종료 후 남을 Windows 설정 변경은 없다. 게임은 SDL 키 이벤트를 사용하며 이 경로는 OS의 Shift modifier 상태를 합성하지 않는다. [검증·제한](../specs/046-boss-test-hotkey/verification.md).
 
 CharacterScene과 RegionScene은 PauseMenu가 보이는 동안 월드 갱신과 게임 입력을 차단하고 현재 화면 위에 메뉴를 그린다. GameplayMode.clear_input은 생성 유지 상태·순간이동 예약을 비우고 Character.clear_input으로 이동·행동 선입력을 정리한다. 진행 중 연결 효과는 멈춘 시점에서 재개한다. restart_from_pause는 기존 reset_combat와 카메라·장면 이동 상태 초기화를 연결한다. 타이틀 복귀는 장면 전환으로 게임과 메뉴 Canvas·이미지를 해제한다.
 

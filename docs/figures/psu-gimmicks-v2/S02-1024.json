@@ -1,0 +1,110 @@
+{
+  "area": "S02",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "기존 배치 화면 및 적을 제거한 동작 검사",
+      "position": [
+        920.0,
+        182.0
+      ],
+      "hp": 5,
+      "installed_enemies": [
+        "CoilSentry",
+        "LeakingCapacitor",
+        "DiodeHopper"
+      ]
+    },
+    {
+      "check": "일반 점프만으로는 312 높이 턱 도달 실패",
+      "position": [
+        1106.5319679993668,
+        85.0
+      ],
+      "hp": 5,
+      "apex": 181.9
+    },
+    {
+      "check": "정상 적 배치에서 공중 S+J 반동 후 오른쪽 312 높이 턱 착지",
+      "position": [
+        1111.3466560007073,
+        312.0
+      ],
+      "hp": 5,
+      "live_enemies": [
+        "CoilSentry",
+        "LeakingCapacitor",
+        "DiodeHopper"
+      ]
+    },
+    {
+      "check": "재시작 뒤 스프링 상태 초기화",
+      "position": [
+        160.0,
+        110
+      ],
+      "hp": 5
+    }
+  ],
+  "captures": [
+    {
+      "file": "S02-installed-1024.png",
+      "stage": "installed",
+      "time": 0.057,
+      "position": [
+        920.0,
+        182.0
+      ],
+      "camera": [
+        920.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S02-spring-rebound-1024.png",
+      "stage": "spring-rebound",
+      "time": 1.326,
+      "position": [
+        997.0,
+        133.79906557968457
+      ],
+      "camera": [
+        997.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S02-spring-landed-1024.png",
+      "stage": "spring-landed",
+      "time": 2.007,
+      "position": [
+        1111.3466560007073,
+        312.0
+      ],
+      "camera": [
+        1081.050845233923,
+        365.51200885984184
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}
