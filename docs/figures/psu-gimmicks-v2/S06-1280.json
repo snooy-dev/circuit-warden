@@ -1,0 +1,134 @@
+{
+  "area": "S06",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "기존 배치 화면 및 적을 제거한 동작 검사",
+      "position": [
+        795.0,
+        260.0
+      ],
+      "hp": 5,
+      "installed_enemies": [
+        "LeakingCapacitor",
+        "Enemy",
+        "CoilSentry"
+      ]
+    },
+    {
+      "check": "하중 예고·붕괴·아래층 무피해 및 점유 중 복귀 유예",
+      "position": [
+        908.240871998714,
+        180.0
+      ],
+      "hp": 5
+    },
+    {
+      "check": "안전층에서 복귀하고 기판을 짧게 딛어 450 높이 턱 도달",
+      "position": [
+        1065.2615919989998,
+        450.0
+      ],
+      "hp": 5
+    },
+    {
+      "check": "리셋 없이 방 왕복 후 기판과 출구 정상",
+      "position": [
+        67.0,
+        165.0
+      ],
+      "hp": 5
+    }
+  ],
+  "captures": [
+    {
+      "file": "S06-installed-1280.png",
+      "stage": "installed",
+      "time": 0.057,
+      "position": [
+        795.0,
+        260.0
+      ],
+      "camera": [
+        795.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S06-board-warning-1280.png",
+      "stage": "board-warning",
+      "time": 1.153,
+      "position": [
+        908.240871998714,
+        350.0
+      ],
+      "camera": [
+        907.8276613761733,
+        390.1786067887546
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S06-board-falling-1280.png",
+      "stage": "board-falling",
+      "time": 1.407,
+      "position": [
+        908.240871998714,
+        347.28815451277694
+      ],
+      "camera": [
+        908.1870272641459,
+        390.99299247975495
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S06-board-below-1280.png",
+      "stage": "board-below",
+      "time": 1.767,
+      "position": [
+        908.240871998714,
+        180.0
+      ],
+      "camera": [
+        908.240871998714,
+        362.6716290431386
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S06-board-upper-exit-1280.png",
+      "stage": "board-upper-exit",
+      "time": 6.404,
+      "position": [
+        1065.2615919989998,
+        450.0
+      ],
+      "camera": [
+        1008.0376178721956,
+        442.55155528641785
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}

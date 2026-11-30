@@ -33,7 +33,7 @@
 
 | 변경 범위 | 선택 명령 |
 |---|---|
-| 접점 방전·잔류전하 클릭, 팬 횡풍 양방향 보행, 절연 덮개 공격·왕복·재시작 | `.\.venv\Scripts\python.exe -B tests/smoke/psu_gimmicks_smoke.py --output $testOutput --width 1280` (좁은 창은 `--width 1024`) |
+| 방전 점프·잔류전하, 상하 횡풍 착지, 판스프링 반동, 기판 낙하/회수, 핀 도약, 팬 정지/상부 우회 | `.\.venv\Scripts\python.exe -B tests/smoke/psu_gimmicks_smoke.py --output $testOutput --width 1280` (좁은 창은 `--width 1024`) |
 | 기본 적의 이동·공격 포즈·양방향 전투·회피·체력·재시작 | `.\.venv\Scripts\python.exe -B -m tests.smoke.basic_enemy_smoke --output-dir $testOutput` |
 | 일반 적 5종의 차폐·새 예고·순찰과 실제 화면 | `.\.venv\Scripts\python.exe -B -m tests.smoke.enemy_ai_smoke --output $testOutput` |
 | 출력·냉각부 갭의 양방향 점프·추락 복귀와 변경 전투층 화면 | `.\.venv\Scripts\python.exe -B tests/smoke/level_paths_smoke.py --output $testOutput --width 1280 --rooms` |

@@ -9,7 +9,7 @@ import pico2d.pico2d as pico
 from game.character import BODY_HEIGHT
 from game.charge import Charge
 from game.enemy import Enemy
-from game.level_gimmicks import COVER_BOUNDS, COVER_KEY, WIND_SPEED
+from game.level_gimmicks import BOARD_BOUNDS, FAN_OPENING, WIND_SPEED
 from game.region_scene import RegionScene
 from game.teleport_link import TeleportLink
 from tests.integration import test_character_scene
@@ -118,61 +118,120 @@ class LevelPitTests(unittest.TestCase):
         self.assertEqual(level.pits.sides[pit['id']], 'left')
         level.enter_room('C04')
         level.pits.observe(level.player)
-        self.assertEqual({entry['id'] for entry in level.pits.pits}, {'C04-medium'})
+        self.assertEqual({entry['id'] for entry in level.pits.pits}, {'C04-wide', 'C04-medium'})
         self.assertNotIn(pit['id'], level.pits.sides)
 
-    def test_cover_requires_a_reaching_blade_and_restores_on_return(self):
-        level = self.scene.level
-        for x, facing in ((1000, 1), (1180, -1)):
-            with self.subTest(x=x):
-                level.enter_room('S04')
-                actor, layout = level.player, level.layout
-                actor.x, actor.y = x, 172
-                actor.view_bounds = (0, 0, 1490, 720)
-                actor.facing = -facing
-                strike = SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN, button=pico.SDL_BUTTON_LEFT)
-                actor.control(strike)
-                level.update(.5)
-                self.assertNotIn(COVER_KEY, layout.opened)
-                actor.facing = facing
-                actor.control(strike)
-                level.update(.2)
-                self.assertIn(COVER_KEY, layout.opened)
-                self.assertLess(layout.cover_fraction, 1)
-                level.update(.6)
-                self.assertIn(COVER_BOUNDS, layout.physical_terrain)
-                actor.x, actor.y = 1100, 172
-                self.assertTrue(actor.grounded)
-                level.enter_room('S05')
-                level.enter_room('S04')
-                self.assertIn(COVER_BOUNDS, layout.physical_terrain)
-                level.reset_combat()
-                level.enter_room('S04')
-                self.assertNotIn(COVER_BOUNDS, layout.physical_terrain)
-                self.assertNotIn(COVER_KEY, layout.opened)
-
-    def test_fan_push_stays_on_ground_and_reverse_walk_and_guard_work(self):
-        level = self.scene.level
-        level.enter_room('C04')
-        actor, layout = level.player, level.layout
-        actor.x, actor.y = 500, 178
-        actor.view_bounds = (0, 0, 1610, 720)
-        layout.wind_elapsed = 1.6
-        level.update(.2)
-        self.assertAlmostEqual(actor.x, 500 + WIND_SPEED * .2)
+    def stand(self, room, x, feet):
+        self.scene.level.enter_room(room)
+        actor = self.scene.character
+        actor.arrive_at_charge((x, feet + BODY_HEIGHT / 2))
+        actor.view_bounds = (0, 0, *self.scene.level.layout.room.size)
+        actor.clear_input()
         self.assertTrue(actor.grounded)
-        actor.pressed.add(pico.SDLK_a)
-        level.update(.2)
-        self.assertLess(actor.x, 500)
-        actor.pressed.clear()
-        actor.teleport_guard_remaining = .25
-        x = actor.x
-        level.update(.2)
-        self.assertEqual(actor.x, x)
+        return actor
+
+    def test_pins_can_be_jumped_in_both_directions_but_walking_hurts(self):
+        level = self.scene.level
+        for x, key in ((1016, pico.SDLK_d), (1182, pico.SDLK_a)):
+            actor = self.stand('S04', x, 172)
+            actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+            actor.pressed.add(key)
+            level.update(1.)
+            self.assertTrue(actor.grounded)
+            self.assertEqual(actor.hp, actor.MAX_HP)
+            self.assertTrue(actor.x > 1168 if x < 1100 else actor.x < 1032)
+        actor = self.stand('S04', 1016, 172)
+        actor.pressed.add(pico.SDLK_d)
+        level.update(.25)
+        self.assertEqual(actor.hp, actor.MAX_HP - 1)
+
+    def test_downstrike_on_finger_reaches_upper_shelf(self):
+        level = self.scene.level
+        actor = self.stand('S02', 997, 85)
+        actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+        for _ in range(140):
+            level.update(.01)
+            if actor.velocity_y < 0 and 130 < actor.y < 165:
+                break
+        self.assertLess(actor.velocity_y, 0)
+        self.assertGreater(actor.y, 130)
+        actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_s))
+        actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
+        level.update(.10)
+        self.assertGreater(level.layout.spring_fraction, 0)
+        for _ in range(50):
+            if actor.y >= 314:
+                break
+            level.update(.01)
+        self.assertGreaterEqual(actor.y, 314)
+        actor.pressed.add(pico.SDLK_d)
+        level.update(.48)
+        self.assertTrue(actor.grounded)
+        self.assertEqual(actor.y, 312)
         self.assertEqual(actor.hp, actor.MAX_HP)
-        actor.x = 800
+
+    def test_board_gives_time_to_leave_then_drops_to_safe_recovery_and_waits_for_clearance(self):
+        level = self.scene.level
+        actor = self.stand('S06', 905, 350)
+        layout = level.layout
+        level.update(.52)
+        self.assertIn(BOARD_BOUNDS, layout.physical_terrain)
+        self.assertGreater(layout.board_load, .5)
+        level.update(.65)
+        self.assertNotIn(BOARD_BOUNDS, layout.physical_terrain)
+        self.assertEqual((actor.y, actor.hp), (180, actor.MAX_HP))
+        self.assertTrue(actor.grounded)
+        level.update(2.5)
+        self.assertEqual(layout.board_fraction, 1)
+        self.assertNotIn(BOARD_BOUNDS, layout.physical_terrain)
+        actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+        actor.pressed.add(pico.SDLK_a)
+        for _ in range(120):
+            level.update(.01)
+            if actor.x <= 795:
+                actor.pressed.discard(pico.SDLK_a)
+            if actor.grounded and actor.y == 260:
+                break
+        self.assertTrue(actor.grounded)
+        self.assertEqual(actor.y, 260)
+        level.update(.3)
+        self.assertEqual(layout.board_fraction, 0)
+        self.assertIn(BOARD_BOUNDS, layout.physical_terrain)
+
+    def test_tier_wind_changes_takeoff_drift_and_is_absent_in_c04(self):
+        level = self.scene.level
+        positions = []
+        for time in (0., 1.7):
+            actor = self.stand('C03', 470, 305)
+            level.layout.wind_elapsed = time
+            actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+            level.update(.22)
+            positions.append(actor.x)
+            self.assertGreater(actor.y, 305)
+        self.assertAlmostEqual(positions[0], 470)
+        self.assertGreater(positions[1], 470 + WIND_SPEED * .15)
+        actor = self.stand('C04', 400, 178)
+        level.update(2)
+        self.assertEqual(actor.x, 400)
+        self.assertEqual(len(level.pits.rooms['C04']), 2)
+
+    def test_rotor_only_damages_in_the_broken_opening_while_running(self):
+        level = self.scene.level
+        actor = self.stand('C07', 1050, 167)
+        layout = level.layout
         level.update(.2)
-        self.assertEqual(actor.x, 800)
+        self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.x = FAN_OPENING[0] - 30
+        layout.fan_elapsed = 2.9
+        level.update(.15)
+        self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.x = 1050
+        actor.y = 375
+        level.update(.15)
+        self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.y = 167
+        level.update(.15)
+        self.assertEqual(actor.hp, actor.MAX_HP - 1)
 
     def test_charge_escape_rearms_fall_from_new_safe_side(self):
         level = self.scene.level

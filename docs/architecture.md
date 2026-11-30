@@ -2,7 +2,7 @@
 
 ## 레벨 기믹 교체
 
-`level_gimmicks.py`는 주기·실장 좌표·검격 고정쇠 접촉을 정의하고 `gimmick_art.py`는 같은 상태를 그린다. PowerSupplyMap은 접점 위상과 접지 해제를 소유하고 GameplayLevel은 기존 Charge로 잔류전하를 생성·소비·정리한다. RegionMap은 횡풍과 덮개 상태를 갱신하며, 덮개 개방 키는 기존 ServiceRun의 opened 상태와 함께 보존한다. 판이 내려온 다음 충돌면을 갱신한다. C04의 기존 큰 피트는 지형/피트 데이터에서 함께 제거한다. [규칙](systems/level-gimmicks.md) · [작업](../specs/044-psu-gimmicks/plan.md).
+`level_gimmicks.py`는 주기·실장 좌표·검격 접촉·핀/회전 날개의 실제 피해 윤곽을 정의하고 `gimmick_art.py`는 같은 상태를 그린다. PowerSupplyMap은 접점 위상과 접지 해제를 소유하고 GameplayLevel은 기존 Charge로 잔류전하를 생성·소비·정리한다. RegionMap은 C03 공중 횡풍, S02 아래 베기 반발, S06 기판의 체류/기울기/복원, S04 핀, C07 팬을 갱신한다. 판은 배우가 아래 회수 공간을 벗어난 뒤 복귀하고, 복귀를 마친 뒤 충돌면을 되살린다. 팬 피해는 파손 가드 안에서 원화 마스크와 같은 회전각으로 판정한다. 폐기한 절연 덮개의 상태·게임 자산은 제거했고 C04의 원래 갭을 지형/피트 데이터에 함께 복원했다. [규칙](systems/level-gimmicks.md) · [작업](../specs/045-gimmick-traversal/plan.md).
 
 상태: **실행 기반·P1~P5 프레임워크·스프라이트·캐릭터 표시와 이동 검사 main 통합 / 자동·실제 SDL 검증 근거 보존 / 캐릭터 사용자 직접 품질 미확인**
 

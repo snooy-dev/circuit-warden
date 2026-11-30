@@ -108,7 +108,7 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
 
     def test_contacts_warn_then_damage_once_and_grounding_disables_arc(self):
         actor, layout = self.scene.character, self.level.layout
-        left, bottom, right, _ = layout.busbar
+        left, bottom, right, _ = layout.contact_bounds
         actor.x, actor.y = (left + right) / 2, bottom
         layout.contact_elapsed = 1.5
         self.level.update(0)
@@ -184,6 +184,24 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         actor.x = (left + right) / 2
         self.level.update(0)
         self.assertEqual(actor.hp, actor.MAX_HP - 1)
+
+    def test_active_contact_gap_allows_basic_jumps_in_both_directions(self):
+        actor, layout = self.scene.character, self.level.layout
+        for x, key in ((1698, pico.SDLK_d), (1855, pico.SDLK_a)):
+            actor.arrive_at_charge((x, -1400 + BODY_HEIGHT / 2))
+            actor.clear_input()
+            actor.view_bounds = layout.rooms['sump']
+            layout.contact_elapsed = 1.83
+            actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+            actor.pressed.add(key)
+            crossed = False
+            for _ in range(100):
+                self.level.update(.01)
+                if layout.contact_phase == 'active' and 1740 <= actor.x <= 1812:
+                    crossed = True
+                    self.assertGreater(actor.y, -1360)
+            self.assertTrue(crossed and actor.grounded)
+            self.assertEqual(actor.hp, actor.MAX_HP)
 
     def start_opening(self):
         self.level.reset_combat()

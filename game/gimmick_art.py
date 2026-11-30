@@ -1,9 +1,13 @@
 """PSU 부품의 접지면과 실제 작동 범위에 맞춘 픽셀 시트 재생."""
 
+from math import cos, radians, sin
+
 import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
 from game_framework import draw_image
+
+from .level_gimmicks import FAN_CANVAS_SIZE, FAN_CENTER, FAN_PARK_ANGLE
 
 
 class GimmickArt:
@@ -11,15 +15,17 @@ class GimmickArt:
         self.images = images
         self.textures = {}
 
-    def _draw(self, name, transform, opacity, bounds, *, frame=0, frames=1):
-        if name not in self.textures:
-            image = self.images.load(f'levels/environment/gimmicks/{name}.png')._borrow()
+    def _draw(self, name, transform, opacity, bounds, *, frame=0, frames=1, columns=1,
+              angle=0, folder='gimmicks'):
+        key = (folder, name)
+        if key not in self.textures:
+            image = self.images.load(f'levels/environment/{folder}/{name}.png')._borrow()
             _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
-            self.textures[name] = image
-        image = self.textures[name]
-        height = image.h // frames
-        source = None if frames == 1 else (0, frame*height, image.w, height)
-        draw_image(image, transform, bounds, opacity, source=source)
+            self.textures[key] = image
+        image = self.textures[key]
+        width, height = image.w//columns, image.h//(frames//columns)
+        source = None if frames == 1 else (width*(frame%columns), height*(frame//columns), width, height)
+        draw_image(image, transform, bounds, opacity, source=source, angle=angle)
 
     def draw_contacts(self, transform, opacity, bounds, phase, elapsed):
         left, floor, right, top = bounds
@@ -33,21 +39,47 @@ class GimmickArt:
                        frame=frame + (8 if phase == 'active' else 0), frames=16)
 
     def draw_wind(self, transform, opacity, bounds, phase, elapsed):
-        left, floor, _, _ = bounds
-        # 팬 프레임 앞에 고정한 국소 배플의 토출구가 흐름의 왼쪽 끝과 만난다.
-        unit = 1.6
-        stock = (left-101*unit, floor-8*unit, left+9*unit, floor+47*unit)
+        left, bottom, _, _ = bounds
+        floor = bottom-45
+        stock = (left-101, floor-16, left+3, floor+158)
         self._draw('fan-duct', transform, opacity, stock)
         if phase in ('warning', 'active', 'recovery'):
-            frame = int(elapsed*(24 if phase == 'active' else 14)) % 20
+            frame = int(elapsed*(30 if phase == 'active' else 17)) % 24
             self._draw('fibres', transform, opacity, bounds,
-                       frame=frame + (20 if phase == 'active' else 0), frames=40)
+                       frame=frame + (24 if phase == 'active' else 0), frames=48, columns=4)
 
-    def draw_cover(self, transform, opacity, bounds, fraction):
-        left, bottom, right, top = bounds
-        unit = (right-left)/60
-        axis = (bottom+top)/2
-        stock = (left-14*unit, axis-13*unit, left+69*unit, axis+67*unit)
-        self._draw('cover', transform, opacity, stock, frame=round(16*fraction), frames=17)
-        hinge = (stock[0], axis-16*unit, stock[2], axis+7*unit)
-        self._draw('hinge', transform, opacity, hinge)
+    def draw_spring(self, transform, opacity, bounds, fraction):
+        left, floor, right, top = bounds
+        stock = (left-12, floor-10, right+14, top+11)
+        self._draw('spring', transform, opacity, stock, frame=round(8*fraction), frames=9)
+
+    def draw_pins(self, transform, opacity, bounds):
+        left, floor, right, top = bounds
+        self._draw('solder-pins', transform, opacity, (left-10, floor-12, right+12, top+3))
+
+    def draw_board(self, transform, opacity, bounds, fraction, warning):
+        left, _, right, top = bounds
+        width, height = right-left, 44
+        angle = 65*fraction + (2 if warning else 0)
+        theta = radians(angle)
+        # 가장 왼쪽 PCB 소켓에 물린 단면은 처져도 제자리에 남는다.
+        dx, dy = width/2-4, -height/2+4
+        cx = left+4 + dx*cos(theta) + dy*sin(theta)
+        cy = top + dy*cos(theta) - dx*sin(theta)
+        self._draw('board-socket', transform, opacity, (left-40, top-98, left+20, top+6))
+        self._draw('carbon-board', transform, opacity, (cx-width/2, cy-height/2, cx+width/2, cy+height/2),
+                   frame=int(warning), frames=2, angle=angle)
+
+    def draw_fan(self, transform, opacity, bounds, phase, angle):
+        _, floor, right, _ = bounds
+        cx, cy = FAN_CENTER
+        radius = FAN_CANVAS_SIZE/2
+        # 프레임 원화의 구멍 중심은 380×410 시트의 (190,184)다.
+        scale = 980/380
+        self._draw('intake-frame', transform, opacity,
+                   (cx-490, cy-226*scale, cx+490, cy+184*scale), folder='components')
+        self._draw('intake-rotor', transform, opacity, (cx-radius, cy-radius, cx+radius, cy+radius),
+                   angle=angle+FAN_PARK_ANGLE, folder='components')
+        self._draw('fan-guard', transform, opacity, (cx-404, cy-404, cx+404, cy+404))
+        self._draw('fan-sensor', transform, opacity, (right+2, floor+87, right+36, floor+111),
+                   frame=('idle','warning','active','recovery').index(phase), frames=4)

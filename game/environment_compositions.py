@@ -148,6 +148,6 @@ COMPOSITIONS = {
     ('cooling', 'C04'): Bay('air-guide', 'fan-frame', 1030, .48, ('folded-rail', .96, .96, 152), 140, 'far-duct'),
     ('cooling', 'C05'): Bay('sink', 'air-guide', 940, .56, ('fan-grille', .07, .93, 174), 115, 'far-duct'),
     ('cooling', 'C06'): Bay('air-guide', 'exhaust', 1130, .43, ('folded-rail', .94, .98, 146), 150, 'far-duct'),
-    ('cooling', 'C07'): Bay('fan-frame', 'sink', 950, .44, ('fan-grille', .03, .90, 135), lift=118),
+    ('cooling', 'C07'): Bay('exhaust', 'sink', 950, .34, ('fan-grille', .03, .90, 135), lift=118),
     ('cooling', 'C08'): Bay('exhaust', 'air-guide', 1070, .53, ('folded-rail', .94, .92, 166), 175, 'far-duct'),
 }

@@ -13,8 +13,10 @@ from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
 from .gimmick_art import GimmickArt
 from .layered_environment import LayeredEnvironment
-from .level_gimmicks import (COVER_BOUNDS, COVER_DROP_SECONDS, COVER_KEY, WIND_BOUNDS,
-                             WIND_CYCLE, WIND_SPEED, cycle_phase, hits_fastener)
+from .level_gimmicks import (BOARD_BOUNDS, BOARD_DELAY, BOARD_REST, BOARD_SWING, FAN_CYCLE,
+                             FAN_OPENING, PIN_BOUNDS, SPRING_BOUNDS, SPRING_SPEED, WIND_BOUNDS,
+                             WIND_CYCLE, WIND_SPEED, cycle_phase, fan_angle, hits_spring,
+                             pin_contact, rotor_contact)
 from .level_pits import LevelPits
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
@@ -40,13 +42,13 @@ class RegionMap(GameObject):
         self.opened = set()
         self.completed = False
         self.room_id = None
-        self.wind_elapsed = 0.
-        self.cover_fraction = 0.
 
     def load(self, room_id):
         self.room_id = room_id
         self.wind_elapsed = 0.
-        self.cover_fraction = float(COVER_KEY in self.opened) if room_id == 'S04' else 0.
+        self.fan_elapsed = self.spring_fraction = self.board_load = self.board_fraction = 0.
+        self.board_elapsed = None
+        self.spring_attack = None
         region = region_of(room_id)
         rooms = REGIONS[region]
         self.rooms = {key: (0, 0, *room.size) for key, room in rooms.items()}
@@ -61,8 +63,8 @@ class RegionMap(GameObject):
 
     def set_colliders(self):
         self.physical_terrain = self.room.terrain
-        if self.room_id == 'S04' and self.cover_fraction == 1:
-            self.physical_terrain += (COVER_BOUNDS,)
+        if self.room_id == 'S06' and self.board_elapsed is None:
+            self.physical_terrain += (BOARD_BOUNDS,)
         shutters = []
         for m in self.mouths:
             if self.locked(self.gate(m.destination)):
@@ -75,27 +77,77 @@ class RegionMap(GameObject):
     def update(self, dt):
         self.scenery.update(dt)
         player = self.level.player
-        if self.room_id == 'C04':
+        if self.room_id == 'C03':
             self.wind_elapsed += dt
             if (self.wind_phase == 'active' and player.state not in ('dash', 'hurt')
                     and not player.teleport_guard_remaining and overlaps(player.hurt_box, WIND_BOUNDS)):
                 player.x = player.clamped_horizontal_target(player.x + WIND_SPEED * dt)
-        elif self.room_id == 'S04' and COVER_KEY in self.opened and self.cover_fraction < 1:
-            progress = self.cover_fraction + dt / COVER_DROP_SECONDS
-            if progress >= 1 and not overlaps(player.hurt_box, COVER_BOUNDS):
-                self.cover_fraction = 1.
+        elif self.room_id == 'C07':
+            self.fan_elapsed += dt
+        elif self.room_id == 'S06':
+            self._update_board(player, dt)
+        elif self.room_id == 'S02':
+            self.spring_fraction = max(0., self.spring_fraction - dt / .4)
+
+    def _update_board(self, player, dt):
+        left, _, right, top = BOARD_BOUNDS
+        if self.board_elapsed is None:
+            stood = (abs(player.y - top) < .01 and left < player.hurt_box[2]
+                     and player.hurt_box[0] < right and player.grounded)
+            self.board_load = self.board_load + dt if stood else 0.
+            if self.board_load + 1e-9 >= BOARD_DELAY:
+                self.board_elapsed = 0.
                 self.set_colliders()
-            else:
-                # 낙하 중인 워든의 몸통 안에 새 고체를 만들지 않는다.
-                self.cover_fraction = min(.99, progress)
+            return
+        self.board_elapsed += dt
+        if self.board_elapsed < BOARD_SWING:
+            self.board_fraction = self.board_elapsed / BOARD_SWING
+        elif self.board_elapsed <= BOARD_SWING + BOARD_REST:
+            self.board_fraction = 1.
+        elif player.y < top and left < player.hurt_box[2] and player.hurt_box[0] < right:
+            # 회수턱에서 다시 올라갈 머리 공간을 워든이 나갈 때까지 열어 둔다.
+            self.board_elapsed = BOARD_SWING + BOARD_REST
+            self.board_fraction = 1.
+        else:
+            self.board_fraction = max(0., 1 - (self.board_elapsed - BOARD_SWING - BOARD_REST) / BOARD_SWING)
+            if self.board_fraction == 0:
+                self.board_elapsed = None
+                self.board_load = 0.
+                self.set_colliders()
 
     @property
     def wind_phase(self):
         return cycle_phase(self.wind_elapsed, WIND_CYCLE)
 
-    def release_cover(self, sweeps):
-        if self.room_id == 'S04' and COVER_KEY not in self.opened and any(map(hits_fastener, sweeps)):
-            self.opened.add(COVER_KEY)
+    @property
+    def fan_phase(self):
+        return cycle_phase(self.fan_elapsed, FAN_CYCLE)
+
+    @property
+    def fan_angle(self):
+        return fan_angle(self.fan_elapsed)
+
+    def resolve_gimmicks(self, player):
+        if self.room_id == 'S02':
+            for sweep in player.attack_sweeps:
+                if (sweep.sword is player.down_blade and sweep.attack_id != self.spring_attack
+                        and hits_spring(sweep)):
+                    self.spring_attack = sweep.attack_id
+                    self.spring_fraction = 1.
+                    player.rebound_from_downstrike(player.y, speed=SPRING_SPEED)
+                    break
+            return
+        if player.teleport_guard_remaining or player.invulnerability_remaining:
+            return
+        if self.room_id == 'S04' and pin_contact(player.hurt_box):
+            bounds = PIN_BOUNDS
+        elif self.room_id == 'C07' and self.fan_phase == 'active' and rotor_contact(player.hurt_box, self.fan_angle):
+            bounds = FAN_OPENING
+        else:
+            return
+        direction = -1 if player.x < (bounds[0] + bounds[2]) / 2 else 1
+        if player.take_hit(direction):
+            self.level._show_player_hit(player.center, direction)
 
     def on_destroy(self):
         for scenery in self.environments.values():
@@ -172,18 +224,23 @@ class RegionMap(GameObject):
 
     def render_items(self):
         items = (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))
-        if self.room_id == 'S04':
-            # 같은 순서에서 맵이 워든보다 먼저 그려지며 덮개는 갭 암부 위에 놓인다.
-            return (*items, RenderItem(self._draw_cover, draw_order=0))
-        if self.room_id == 'C04':
-            return (*items, RenderItem(self._draw_wind, draw_order=-1))
+        if self.room_id in ('S02', 'S04', 'S06', 'C03', 'C07'):
+            return (*items, RenderItem(self._draw_gimmick, draw_order=-3 if self.room_id == 'C07' else -1))
         return items
 
-    def _draw_cover(self, transform, opacity):
-        self.gimmick_art.draw_cover(transform, opacity, COVER_BOUNDS, self.cover_fraction)
-
-    def _draw_wind(self, transform, opacity):
-        self.gimmick_art.draw_wind(transform, opacity, WIND_BOUNDS, self.wind_phase, self.wind_elapsed)
+    def _draw_gimmick(self, transform, opacity):
+        art = self.gimmick_art
+        if self.room_id == 'C03':
+            art.draw_wind(transform, opacity, WIND_BOUNDS, self.wind_phase, self.wind_elapsed)
+        elif self.room_id == 'C07':
+            art.draw_fan(transform, opacity, FAN_OPENING, self.fan_phase, self.fan_angle)
+        elif self.room_id == 'S02':
+            art.draw_spring(transform, opacity, SPRING_BOUNDS, self.spring_fraction)
+        elif self.room_id == 'S04':
+            art.draw_pins(transform, opacity, PIN_BOUNDS)
+        elif self.room_id == 'S06':
+            art.draw_board(transform, opacity, BOARD_BOUNDS, self.board_fraction,
+                           self.board_load > 0 and self.board_elapsed is None)
 
 
 class RegionLevel(GameplayLevel):
@@ -216,7 +273,7 @@ class RegionLevel(GameplayLevel):
 
     def _update_environment(self):
         super()._update_environment()
-        self.layout.release_cover(self.player.attack_sweeps)
+        self.layout.resolve_gimmicks(self.player)
 
     def enter_room(self, room_id, previous=None):
         self.save_enemies()
