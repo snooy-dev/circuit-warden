@@ -12,6 +12,7 @@ from .effects import SpriteEffect, TransientEffect
 from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
 from .layered_environment import LayeredEnvironment
+from .level_pits import LevelPits
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
 from .scene import ASSETS, DEFAULT_SIZE, CharacterScene, GameplayLevel, load_combat_clips
@@ -152,6 +153,7 @@ class RegionLevel(GameplayLevel):
 
     def on_open(self):
         self.layout = self.spawn(RegionMap(self.images, self.entry_buffer))
+        self.pits = self.spawn(LevelPits(('storage', 'cooling'), self.layout._visible_room))
         self._spawn_player(load_clips(self.images))
         self.charge_art = ChargeArt(self.images)
         self.link_art = LinkArt(self.images)
@@ -185,6 +187,7 @@ class RegionLevel(GameplayLevel):
         self.charges.clear()
         layout = self.layout
         layout.load(room_id)
+        self.pits.reset()
         room = layout.room
         self.world_bounds = self.player.world_bounds = (0, 0, *room.size)
         if previous:
@@ -198,6 +201,7 @@ class RegionLevel(GameplayLevel):
         self.environment_sites = tuple(((x - 12, y), (x + 12, y + 8)) for x, y in room.charges)
         self._reset_environment()
         self.spawn_room_enemies()
+        self.pits.observe(self.player)
 
     def save_enemies(self):
         if self.layout.room_id is not None and self.enemies:

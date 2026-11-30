@@ -46,20 +46,38 @@ PLANS = {
     'S01': [('metal_dust', .33, .15), ('diode_hopper', .66, .20)],
     'S02': [('coil_sentry', .29, .27), ('leaking_capacitor', .49, .23), ('diode_hopper', .69, .40)],
     'S03': [('leaking_capacitor', .76, .27), ('diode_hopper', .48, .12)],
-    'S04': [('diode_hopper', .42, .20), ('coil_sentry', .70, .24)],
-    'S05': [('metal_dust', .45, .30), ('leaking_capacitor', .72, .40)],
-    'S06': [('leaking_capacitor', .39, .22), ('metal_dust', .71, .11, 100), ('coil_sentry', .74, .43)],
+    'S04': [],  # 짧은 두 낭떠러지를 적 없이 익힌다.
+    'S05': [('leaking_capacitor', .84, .40)],
+    'S06': [('leaking_capacitor', .39, .22), ('metal_dust', .72, .11, 160), ('coil_sentry', .72, .56)],
     'S07': [('diode_hopper', .52, .21)],
-    'S08': [('metal_dust', .67, .28), ('coil_sentry', .48, .55), ('leaking_capacitor', .78, .46)],
-    'C01': [('diode_hopper', .42, .14), ('coil_sentry', .71, .46)],
-    'C02': [('leaking_capacitor', .36, .25), ('cooling_fan', .60, .45), ('diode_hopper', .74, .47)],
+    'S08': [('coil_sentry', .48, .55), ('leaking_capacitor', .78, .46)],
+    'C01': [('diode_hopper', .73, .14), ('coil_sentry', .72, .58)],
+    'C02': [('leaking_capacitor', .36, .25), ('cooling_fan', .60, .58), ('diode_hopper', .76, .14)],
     'C03': [('coil_sentry', .25, .72), ('leaking_capacitor', .49, .58), ('cooling_fan', .73, .44)],
-    'C04': [('diode_hopper', .42, .23), ('cooling_fan', .73, .33)],
+    'C04': [],  # 넓어진 갭의 이륙·착지 판단을 분리한다.
     'C05': [('diode_hopper', .36, .12), ('leaking_capacitor', .74, .33)],
-    'C06': [('cooling_fan', .31, .44), ('leaking_capacitor', .49, .38), ('diode_hopper', .72, .11)],
+    'C06': [('cooling_fan', .31, .49), ('leaking_capacitor', .77, .55), ('diode_hopper', .73, .11)],
     'C07': [('diode_hopper', .51, .23)],
     'C08': [('leaking_capacitor', .48, .47), ('cooling_fan', .73, .53)],
     'training': [('diode_hopper', .14, .36), ('diode_hopper', .64, .43)],
+}
+
+# 실제 경로·화면 검토에서 확정한 위치. 방/종류별 후보 생성 뒤 적용하며,
+# 아래 물리·출입구·탄 경로 검사를 그대로 통과해야 한다.
+# 값은 (x, 발 높이, 순찰 왼쪽, 순찰 오른쪽)이다.
+AUTHORED_POSITIONS = {
+    ('core', 0): (400, -740, 400, 400),
+    ('core', 2): (951.6, 204.0, 856.6, 1046.6),
+    ('ring', 2): (-1670, -370, -1750, -1590),
+    ('balcony', 2): (2907.0, 496.0, 2907.0, 2907.0),
+    ('needle', 1): (5970, 270, 5920, 6020),
+    ('S06', 1): (1240, 90, 1160, 1320),
+    ('S06', 2): (1240, 450, 1240, 1240),
+    ('S08', 1): (516.0, 265, 516.0, 516.0),
+    ('C01', 1): (1050, 420, 1050, 1050),
+    ('C02', 1): (972, 440, 877, 1067),
+    ('C06', 0): (492.9, 400, 397.9, 587.9),
+    ('training', 3): (628.0, -52, 548.0, 708.0),
 }
 
 
@@ -313,6 +331,8 @@ def build():
     for key, entries in encounters.items():
         for index, entry in enumerate(entries):
             entries[index] = fit_physical(physical[key], entry, entries[:index] + entries[index + 1:])
+    for (key, index), (x, y, left, right) in AUTHORED_POSITIONS.items():
+        encounters[key][index].update(position=(x, y), x_limits=(left, right))
     validate(physical_geometry(rooms, encounters), encounters)
     return encounters
 

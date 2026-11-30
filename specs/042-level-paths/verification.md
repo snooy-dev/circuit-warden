@@ -1,0 +1,114 @@
+# Verification: 경로와 낭떠러지
+
+**Date**: 2026-11-30
+**Status**: 경로·낙하 증분 검증 완료, 새 트랩은 수정 의견·재검토 대기
+
+## 구현 범위
+
+- FR-001/002/005: 전원부 core·ring·kiln·balcony·needle·pocket의 긴 상판·낮은 귀환 단차를 조정했다. 출력·냉각부 S05/S06/C01/C02/C06의 교전층과 계단을 정리했다. 연결·잠금·능력 규칙은 보존했다.
+- FR-003/004: S04에80·120, C04에160·120 폭의 실제 갭을 만들었다. 마지막으로 몸 전체를 안전면에 놓은 쪽으로 피해1 후 복귀하고 입력·전하 예약·대시·카메라를 정리한다. 적 체력·진행 상태는 유지한다.
+- FR-006: 지역 트랩6종 시안을 제시했으나 사용자가 수정 후 재검토를 요청했다. 구체 수정 의견과 채택이 남아 있으며 신규 트랩 자산·런타임은 추가하지 않았다.
+
+## 선택한 자동 검사
+
+게임 Python은 `.venv/Scripts/python.exe`다. 변경 동작과 직접 영향 범위만 선택했으며 전체 회귀는 실행하지 않았다.
+
+### 낙하 상태
+
+아래는 선택한 메서드와 실제 실행 결과다.
+
+| 메서드 (`tests.integration.test_level_pits.LevelPitTests.` 뒤) | 결과·보장 범위 |
+|---|---|
+| `test_every_gap_falls_and_recovers_to_approach_side_without_reset` | 통과.4갭×양쪽의 피해·안전 복귀·적 체력·진행 유지 |
+| `test_invulnerable_fall_cancels_actions_and_queued_charge_before_sweeps` | 통과.전투 무적 중 추락도 피해1, 공격·대시·예약 이동과 복귀 sweep 취소 |
+| `test_lethal_fall_stays_dead_then_restart_and_room_change_forget_approach` | 통과.체력0 사망 유지·재시작·방 전환의 출발측 기억 초기화 |
+| `test_charge_escape_rearms_fall_from_new_safe_side` | 통과.전하로 탈출한 뒤 새 안전면에서 다음 낙하 재판정 |
+| `test_airborne_return_does_not_replace_last_safe_approach_side` | 통과.공중 반대편 접근·부분 걸침으로 안전측을 덮어쓰지 않음 |
+
+안전측을 공중에서 바꾸던 결함을 수정한 뒤 관련4개를 다시 실행했다(1.296초). 무적·예약 이동 검사는 관련 동작이 바뀌지 않아 이전 통과 결과를 재사용했다.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.integration.test_level_pits.LevelPitTests.test_airborne_return_does_not_replace_last_safe_approach_side tests.integration.test_level_pits.LevelPitTests.test_every_gap_falls_and_recovers_to_approach_side_without_reset tests.integration.test_level_pits.LevelPitTests.test_lethal_fall_stays_dead_then_restart_and_room_change_forget_approach tests.integration.test_level_pits.LevelPitTests.test_charge_escape_rearms_fall_from_new_safe_side
+.\.venv\Scripts\python.exe -m unittest tests.integration.test_level_pits.LevelPitTests.test_invulnerable_fall_cancels_actions_and_queued_charge_before_sweeps tests.integration.test_level_pits.LevelPitTests.test_every_gap_falls_and_recovers_to_approach_side_without_reset tests.integration.test_level_pits.LevelPitTests.test_lethal_fall_stays_dead_then_restart_and_room_change_forget_approach
+```
+
+두 번째 명령은 안전측 조건 수정 전3개 검사로0.991초에 통과했고, 첫 번째 명령은 수정 후4개 검사다.
+
+직접 영향을 받는 기존 검사3개도 통과했다(1.063초). 안전측 기록 조건 수정 뒤에는 이 검사 대신 위 신규 검사로 해당 위험을 확인했다.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.integration.test_pause_menu.PauseMenuTests.test_region_restart_after_death_and_mouse_return_to_title tests.integration.test_pause_menu.PauseMenuTests.test_opening_pauses_resumes_and_can_be_restarted tests.integration.test_region_encounters.RegionEncounterTests.test_dead_and_wounded_enemies_survive_room_round_trip_and_reset
+```
+
+### 경로와 배치
+
+변경한 후반7방에만 기존 출구 왕복 검사를 적용해 통과했다(0.390초). 아래는 실제 실행한 입력이다.
+
+```powershell
+@'
+import unittest
+from tests.unit import test_region_traversal as t
+from game.region_rooms import REGIONS
+changed = {'S04','S05','S06','C01','C02','C04','C06'}
+t.REGIONS = {region: {key: room for key, room in rooms.items() if key in changed}
+             for region, rooms in REGIONS.items()}
+result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromModule(t))
+raise SystemExit(not result.wasSuccessful())
+'@ | .\.venv\Scripts\python.exe -B -
+```
+
+전원부는 로컬 `art/level-design/power-route-check.py`로 실제 Character·충돌면의 기본 점프 그래프를 탐색했다. core의 층간·상층 진입, ring 양쪽, kiln·balcony 상승로, needle↔pocket 귀환을 확인했다. 능력 전용 피드백 기판과 PFC 하부 경로를 기본 점프 통과로 주장하지 않는다. 대표 입력은 추적하는 `tests/smoke/power_paths_smoke.py`에 보존한다.
+
+초기 후반8방14적의 몸체·바닥 지지 검사는 통과했으나 출구 거리·첫 탄환 경로는 검사하지 않았다. 생성기의 배치 유효성 검사에서 추가 결함을 찾아 후반 적5마리의 출구 안전거리를 확보하고 core 코일을 넓은 하부 전투면으로 옮겼다. 확정 위치는 생성 원본에도 반영했다. 다음 명령이 통과해 JSON 재생성 일치·몸통·순찰·접지·도약·안전거리·첫 탄 경로를 확인했다. 일반 적71마리·보스1마리다.
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts/build-field-encounters.py --check
+.\.venv\Scripts\python.exe scripts/bake-power-supply-art/build_fracture.py --geometry-only
+```
+
+두 번째 명령 전후 `map.json` SHA-256이 동일했다. 미술 자산은 다시 생성하지 않았다. 전원부의 기존 표적 검사3개도 통과했다.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.integration.test_power_supply_enemies.PowerSupplyEnemyTests.test_spawns_clear_terrain_and_controls_and_reset tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_room_outlines_doors_and_charge_clearance tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_passage_ownership_waits_for_the_visible_exit_edge
+```
+
+마지막 core 적 이동 후에는 직접 영향을 받는 첫 메서드만 다시 실행해 통과했다. 나머지 두 결과는 재사용했다.
+
+## 실제 표시 창·입력
+
+```powershell
+.\.venv\Scripts\python.exe -B tests/smoke/level_paths_smoke.py --output art/level-design/native-pits/1280 --width 1280 --rooms
+.\.venv\Scripts\python.exe -B tests/smoke/level_paths_smoke.py --output art/level-design/native-pits/1024 --width 1024 --rooms
+```
+
+Windows SDL의 표시된 창과 `SDL_PushEvent` 키 입력을 사용했다.1280×720·1024×720에서4갭×양방향×점프/낙하=32개 통과,1,392프레임을 기록했다. 점프 중 지형 비중첩·체력 유지, 출발 때 다음 착지면 표시, 착지 뒤 몸 전체 지지까지의 보행을 확인했다. 낙하는 실제 보행으로 갭에 들어가 입력을 해제한 뒤 피해1·정확한 출발측 복귀를 확인했다.160폭 갭도 양방향47~50프레임에 완전 지지면에 도달했다.
+
+S05/S06/C01/C02/C06의 두 창 크기 화면10장을 포함해106PNG를 로컬 `art/level-design/native-pits/`에 보존했다. S06/C06 전하의 배치·순간이동·활성은2크기×4목적지=8회 통과했다. S06 전하는 상판 변경 후 코일 몸체와 도착점이 겹쳐580으로 올린 뒤 재확인했다.
+
+자동 입력 결과와 별도로 대표 실제 화면을 열어 낭떠러지 경계·착지면과 S06/C01의 열린 전투층을 관찰했다. 모든 캡처의 미술 검수나 사용자의 직접 조작 평가는 아니다.
+
+적 안전거리 조정 후에는 피트32개를 반복하지 않고 다음 명령으로 교전5방×2크기10화면·전하 목적지를 재확인했다. 모두 통과했다.
+
+```powershell
+.\.venv\Scripts\python.exe -B tests/smoke/level_paths_smoke.py --output art/level-design/native-pits/final-rooms-1280 --width 1280 --rooms-only
+.\.venv\Scripts\python.exe -B tests/smoke/level_paths_smoke.py --output art/level-design/native-pits/final-rooms-1024 --width 1024 --rooms-only
+```
+
+전원부는1280×720·960×720에서 대표16개씩 총32개 이동을 통과했다. 각 크기에서 실제 Windows SDL 입력·이동772프레임의 지형 비중첩·출발과 착지 시 몸 전체의 카메라 표시를 확인했다. 독립 사례 위치 이동 뒤 이전 카메라 보간이 남던 검사 설정을 바로잡아 재실행했다. 적은 core 코일을 제외하고 제거한 이동 검사이며 연속 전투 완주 검사가 아니다. 새 코일은 별도 실제 화면으로 확인했다.
+
+```powershell
+.\.venv\Scripts\python.exe tests/smoke/power_paths_smoke.py --width 1280 --height 720
+.\.venv\Scripts\python.exe tests/smoke/power_paths_smoke.py --width 960 --height 720
+```
+
+대표 근거: [상층 계단](../../docs/figures/level-paths/core-stairs.png) · [출력 교전층](../../docs/figures/level-paths/output-combat.png) · [냉각 교전층](../../docs/figures/level-paths/cooling-combat.png) · [넓은 갭](../../docs/figures/level-paths/wide-gap.png) · [선택 검사 결과](../../docs/figures/level-paths/results.json). 전체 캡처·프레임 표본은 로컬 art/에 보존한다.
+
+## 정합성·문서 영향
+
+`docs/research/level-path-design.md`에 제작진 인터뷰·공식 이미지 관찰과 본 게임의 해석을 구분했다. `game-design`은 길의 역할, `level-room-layouts`는 배치·낙하 규칙, `architecture`는 복귀 수명, `basic-enemy`는 현재 개체 수, `art-direction`·`progress`는 미채택 트랩 상태를 반영한다. 루트 README와 원작 자산은 변경하지 않는다.
+
+`git diff --check`와 신규·변경 Markdown의 추가 로컬 링크25개 검사가 통과했다. 필수 요구6개·성공 기준4개·수용 시나리오6개·계획 결정5개·헌법5원칙을 대조해 이 경로 증분의 추가 구현 누락은 없었다. 트랩 재검토 대기는 별도로 유지한다. `art/`의 시안·원본 기록·전체 캡처는 추적하지 않고 대표 검증 화면4장과 축약 결과만 docs에 보존한다.
+
+## 남은 사항
+
+트랩 수정 방향·재검토와 사용자 직접 재미·난이도 평가는 남아 있다. 자동 검사로 원작과의 프레임별 동일성이나 전체39실의 새 플레이 평가를 주장하지 않는다. 트랩 구현까지 포함한 전체 요청을 완료로 표시하지 않는다.
