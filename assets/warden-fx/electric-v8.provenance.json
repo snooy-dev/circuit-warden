@@ -1,0 +1,11 @@
+{
+  "version": "v8",
+  "sourcePreview": "preview-v8.html",
+  "filesSha256": {
+    "electric-crescent.png": "24108edb432fa60470cfbdd7a76fdc4db4d0e18b8b8e4c68c94d776c1c9cb2b3",
+    "electric-crescent.json": "f006c84e883f4a2327095d4be48d7623a523a061d662014ea51b31b32b63ab0a",
+    "electric-down.png": "e372d0c337264a70ba71108827567e3478f66b3c82c89bcebfe9994fec26fafc",
+    "electric-down.json": "77bf0a2f8d47b976aa23a6077bf8f86b28b2c259563b3c0213d8e3dfbaf3f8b8"
+  },
+  "note": "원본 PNG와 Aseprite JSON을 그대로 복사. 게임 재생 시간·배율은 game/character.py에서 조정."
+}

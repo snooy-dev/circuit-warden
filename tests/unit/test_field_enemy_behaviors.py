@@ -125,7 +125,7 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
         self.assertAlmostEqual(enemy.x, enemy.home_x)
         self.assertAlmostEqual(enemy.y, enemy.floor)
 
-    def test_sentry_warns_then_emits_one_horizontal_bolt_with_harmless_body(self):
+    def test_sentry_warns_then_emits_one_horizontal_bolt(self):
         level, enemy = self.make_enemy(CoilSentry)
         enemy.update(.19)
         self.assertEqual(enemy.state, 'windup')
@@ -235,22 +235,6 @@ class FieldEnemyCombatTests(CombatFixture):
                 self.assertEqual(enemy.hp, enemy.MAX_HP - 1)
                 self.level.update(.2)
                 self.assertEqual(enemy.hp, enemy.MAX_HP - 1)
-
-    def test_falling_onto_each_new_body_rebounds_without_damage(self):
-        for kind in (DiodeHopper, CoilSentry):
-            with self.subTest(kind=kind.__name__):
-                self.level.reset_combat()
-                self.actor = self.level.player
-                enemy = self.replace_enemy(kind)
-                top = enemy.hurt_box[3]
-                self.actor.x, self.actor.y = enemy.x, top + 4
-                self.actor.velocity_y = -170
-                self.actor._machine.jump()
-                self.actor.jump_phase = 'fall'
-                self.level.update(.05)
-                self.assertGreater(self.actor.y, top)
-                self.assertGreater(self.actor.velocity_y, 0)
-                self.assertEqual(self.actor.hp, 5)
 
 
 if __name__ == '__main__':

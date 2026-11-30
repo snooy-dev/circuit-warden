@@ -26,23 +26,23 @@ class HudSmoke(Scene):
         if not scene.pause_menu.visible and not scene.map_open and scene.opening is None:
             width = self.engine.output_size[0]
             for index in range(5):
-                pixel = pixels[58 * width + 118 + index * 28]
+                pixel = pixels[60 * width + 114 + index * 48]
                 rgb = tuple((pixel >> shift) & 255 for shift in (0, 8, 16))
-                assert rgb == ((235, 242, 231) if index < scene.character.hp else (25, 42, 58)), (name, index, rgb)
+                assert rgb == ((108, 222, 248) if index < scene.character.hp else (26, 42, 56)), (name, index, rgb)
         if name == 'training-full':
             self.save_hud()
         pico.SDL_RenderPresent(pico.renderer)
         return pixels
 
-    def save_hud(self):
+    def save_hud(self, name='hud-only'):
         # 화면을 다시 그리거나 이미지 편집하지 않고 실제 HUD 출력 영역을 읽는다.
-        rect = pico.SDL_Rect(12, 12, 256, 88)
+        rect = pico.SDL_Rect(12, 12, 352, 104)
         surface = pico.SDL_CreateRGBSurfaceWithFormat(0, rect.w, rect.h, 32, pico.SDL_PIXELFORMAT_RGBA32)
         assert surface
         try:
             assert pico.SDL_RenderReadPixels(pico.renderer, rect, pico.SDL_PIXELFORMAT_RGBA32,
                                             surface.contents.pixels, surface.contents.pitch) == 0
-            assert pico.IMG_SavePNG(surface, str(self.output / 'hud-only.png').encode('utf-8')) == 0
+            assert pico.IMG_SavePNG(surface, str(self.output / f'{name}.png').encode('utf-8')) == 0
         finally:
             pico.SDL_FreeSurface(surface)
 
@@ -68,6 +68,10 @@ class HudSmoke(Scene):
                     enemy.destroy()
                 full = self.capture(scene, area + '-full')
                 before_images = len(scene.images._images)
+                if area == 'training':
+                    for frame in range(24):
+                        scene.level.update(.05)
+                        self.capture(scene, f'fx-{frame:02}')
                 for remaining in (2, 1, 0):
                     push_key(pico.SDLK_r)
                     push_key(pico.SDLK_r, pico.SDL_KEYUP)
@@ -81,8 +85,10 @@ class HudSmoke(Scene):
                 assert scene.level.cast_charges == 0
                 scene.pause_menu.show()
                 timer = scene.level._cast_cooldown
+                hud_time = scene.level.hud_effects.time
                 scene.update(1.)
                 assert scene.level._cast_cooldown == timer
+                assert scene.level.hud_effects.time == hud_time
                 self.capture(scene, area + '-pause')
                 scene.pause_menu.hide()
                 scene.level.update(CAST_COOLDOWN)
@@ -98,6 +104,25 @@ class HudSmoke(Scene):
                 self.dispatch(scene)
                 assert scene.character.hp == 5 and scene.level.cast_charges == 3
                 self.capture(scene, area + '-restart')
+                assert scene.level.hud_effects.time == 0
+                assert not scene.level.hud_effects.hurt
+                assert scene.level.hud_effects.battery_flash == 0
+                if area == 'training':
+                    for enemy in scene.level.enemies:
+                        enemy.destroy()
+                    for frame in range(75):
+                        if frame == 4:
+                            scene.level.cast_charge()
+                            scene.level.cast_charge()
+                        if frame in (12, 22):
+                            assert scene.character.take_hit(0)
+                        scene.level.update(.15)
+                        clear_frame()
+                        scene.draw()
+                        self.save_hud(f'animation-{frame:02}')
+                        pico.SDL_RenderPresent(pico.renderer)
+                    assert scene.level.cast_charges == 2
+                    assert scene.character.hp == 3
                 if area == 'power':
                     scene.map_open = True
                     with patch('game.scene.draw_gameplay_hud') as draw:

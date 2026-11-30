@@ -266,7 +266,8 @@ class EnemyAITests(unittest.TestCase):
             enemy.state, enemy.state_remaining, enemy.facing = 'approach', 0, 1
             enemy._engaged = True
             self.place_target(level, 220, 60)
-            self.add_terrain(level, (195, 79, 197, 81))
+            # 현재 몸 중심 높이에서 출발할 때는 보이고, 예고 거리 직전에는 가려진다.
+            self.add_terrain(level, (195, 75, 197, 77))
             self.assertTrue(enemy._can_see(level.player))
             enemies.append(enemy)
         whole, split = enemies
@@ -282,7 +283,7 @@ class EnemyAITests(unittest.TestCase):
         enemies = []
         for _ in range(2):
             level, enemy = self.make_enemy(Enemy)
-            enemy.x = 72
+            enemy.x = 27 - enemy.body.bounds[0] + 5
             enemy.state, enemy.state_remaining, enemy.facing = 'return', 0, -1
             self.place_target(level, 1000)
             self.add_terrain(level, (25, 0, 27, 80))

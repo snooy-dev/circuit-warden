@@ -20,9 +20,6 @@ from .teleport_link import DURATION as LINK_SECONDS
 
 GROUND_Y = -180
 SPEED = 240
-PUSHBACK_SPEED = 440
-PUSHBACK_SECONDS = .12
-BODY_BOUNCE_SPEED = 245
 DISPLAY_SCALE = 1
 # 이동·점프·충돌에서 사용하는 월드 키.
 BODY_HEIGHT = 83 * DISPLAY_SCALE
@@ -50,7 +47,8 @@ ATTACK_SECONDS = .35
 ATTACK_ACTIVE_START = .02
 ATTACK_ACTIVE_END = .10
 ATTACK_COOLDOWN_SECONDS = .41
-ATTACK_REACH = 85
+# 지상·공중 전방 검광의 선명한 외곽을 감싸는 공통 판정.
+ATTACK_REACH = 134
 INPUT_BUFFER_SECONDS = .1
 HURT_INPUT_BUFFER_SECONDS = .15
 AIR_JUMP_BUFFER_SECONDS = .12
@@ -100,7 +98,6 @@ def _load_clip(images, animation, root=None):
 WARDEN_ART = Path(__file__).resolve().parents[1] / 'assets/warden'
 WARDEN_FX = Path(__file__).resolve().parents[1] / 'assets/warden-fx'
 WARDEN_HURT_FLASH = WARDEN_FX.parent / 'combat' / 'flash' / 'warden-hurt.png'
-ATTACK_FX = {'ground-attack': 'ground', 'air-attack': 'air', 'downstrike': 'down'}
 WARDEN_MOTIONS = (
     'idle', 'walk', 'run-start', 'run', 'sprint', 'jump-start', 'jump-rise', 'jump-fall',
     'jump-land', 'ground-dash', 'air-dash', 'ground-attack', 'air-attack', 'downstrike',
@@ -132,6 +129,30 @@ def _attack_clip(clip):
     return SpriteClip(clip.frames, tuple(end - start for start, end in zip((0, *ends), ends)), loop=clip.loop)
 
 
+def _load_attack_fx(images, name, windup, active_end, duration):
+    path = WARDEN_FX / f'{name}.json'
+    data = json.loads(path.read_text(encoding='utf-8'))
+    image = images.load(WARDEN_FX / f'{name}.png')
+    width, height = data['meta']['pixelfx']['frameSize']
+    px, py = data['meta']['pixelfx']['pivot']
+    frames, times = [], []
+    for entry in data['frames']:
+        if entry['rotated'] or entry['trimmed']:
+            raise ValueError(f'{path}: 회전·잘린 프레임은 지원하지 않습니다.')
+        rect = entry['frame']
+        frames.append(SpriteFrame(image, tuple(rect[k] for k in ('x', 'y', 'w', 'h')),
+                                  (px / width, py / height)))
+        times.append(entry['duration'] / 1000)
+    source = SpriteClip(tuple(frames), tuple(times), loop=False)
+    # v8의 투명 준비 / 원호 전개 / 소멸을 기존 게임 공격 구간에 맞춘다.
+    mapped = []
+    for selection, seconds in ((slice(0, 1), windup), (slice(1, 7), active_end - windup),
+                               (slice(7, None), duration - active_end)):
+        segment = source.durations[selection]
+        mapped.extend(t * seconds / sum(segment) for t in segment)
+    return SpriteClip(source.frames, tuple(mapped), loop=False)
+
+
 def load_clips(images):
     path = WARDEN_ART / 'animations.json'
     clips = {}
@@ -149,10 +170,6 @@ def load_clips(images):
             if clip.loop != (name in ('idle', 'walk', 'run', 'sprint', 'jump-fall')):
                 raise ValueError('동작의 loop 설정을 확인하세요.')
             clips[name] = clip
-            if name in ATTACK_FX:
-                fx = ATTACK_FX[name]
-                effect = dict(animation, file=f'{fx}.png', frameSize=(512, 448), pivot=(256, 272))
-                clips[f'{fx}_fx'] = _load_clip(images, effect, WARDEN_FX)
             if name in ('ground-attack', 'air-attack'):
                 clips['attack' if name == 'ground-attack' else 'air_attack'] = _attack_clip(clip)
             if name == 'hurt':
@@ -163,6 +180,12 @@ def load_clips(images):
                 image.flash_image = mask
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise ValueError(f'애니메이션 설정 오류: {path} ({name}): {error}') from error
+
+    clips['ground_fx'] = _load_attack_fx(images, 'electric-crescent',
+                                        ATTACK_ACTIVE_START, ATTACK_ACTIVE_END, ATTACK_SECONDS)
+    clips['air_fx'] = clips['ground_fx']
+    clips['down_fx'] = _load_attack_fx(images, 'electric-down',
+                                      downstrike.WINDUP, downstrike.ACTIVE_END, downstrike.DURATION)
 
     # 조작을 잠그는 구간은 기존 게임 시간에 맞춰 원본 프레임의 비율을 유지한다.
     clips['downstrike'] = _timed_clip(clips['downstrike'], downstrike.DURATION)
@@ -186,8 +209,8 @@ class Character(GameObject):
     body = Collider((-24, 0, 24, BODY_HEIGHT), 'player', blocks={'terrain'}, overlaps={'enemy'})
     colliders = (body,)
     swords = {
-        -1: Collider((-ATTACK_REACH, 8, 0, 70), 'sword', overlaps={'enemy'}),
-        1: Collider((0, 8, ATTACK_REACH, 70), 'sword', overlaps={'enemy'}),
+        -1: Collider((-ATTACK_REACH, -2, 0, 90), 'sword', overlaps={'enemy'}),
+        1: Collider((0, -2, ATTACK_REACH, 90), 'sword', overlaps={'enemy'}),
     }
     down_blade = Collider((-downstrike.HALF_WIDTH, -downstrike.REACH, downstrike.HALF_WIDTH, 0),
                           'sword', overlaps={'enemy'})
@@ -196,10 +219,6 @@ class Character(GameObject):
         super().__init__()
         self.clips = clips
         self.emit_motion_fx = emit_motion_fx
-        self.attack_overlays = {}
-        for name, fx in ATTACK_FX.items():
-            if f'{fx}_fx' in clips:
-                self.attack_overlays.update(zip(clips[name].frames, clips[f'{fx}_fx'].frames, strict=True))
         self.player = SpritePlayer(clips['idle'])
         self.pose_player = SpritePlayer(clips['idle'])
         self.x = 0.0
@@ -213,9 +232,6 @@ class Character(GameObject):
         self.impact_frozen = False
         self.teleport_guard_remaining = 0.0
         self.arrival_link = None
-        self.pushback_direction = 0
-        self.pushback_remaining = 0.0
-        self.pushback_speed = PUSHBACK_SPEED
         self.hurt_direction = 0
         self._attack_recoil_id = 0
         self._attack_recoil_direction = 0
@@ -324,34 +340,8 @@ class Character(GameObject):
     def move_enemy_push(self, destination):
         self.x = self.clamped_horizontal_target(destination)
 
-    def begin_enemy_push(self, direction, elapsed):
-        if self.hp == 0 or self.state == 'hurt':
-            return
-        self.ledge_jump_remaining = 0.0
-        if self.state == 'dash':
-            self._cancel_dash()
-            self._machine.end_dash()
-            if self.jump_phase is None:
-                self.player.play(self.clips['idle'])
-            else:
-                self._machine.jump()
-                self._show_jump()
-        if self.pushback_remaining == 0 or self.pushback_direction != direction:
-            self.pushback_direction = direction
-            self.pushback_remaining = PUSHBACK_SECONDS
-            self.pushback_speed = PUSHBACK_SPEED
-            self._advance_pushback(elapsed)
-
     def _cancel_dash(self):
         self.dash_phase, self.dash_remaining = None, 0.0
-
-    def _advance_pushback(self, dt):
-        step = min(dt, self.pushback_remaining)
-        if step:
-            speed = self.pushback_speed * (2 * self.pushback_remaining - step) / PUSHBACK_SECONDS
-            self.move_enemy_push(self.x + self.pushback_direction * speed * step)
-            self.pushback_remaining -= step
-        return step
 
     def recoil_from_attack(self, direction, attack_id):
         if attack_id <= self._attack_recoil_id:
@@ -361,13 +351,13 @@ class Character(GameObject):
             self._attack_recoil_direction = -direction
             self._attack_recoil_remaining = ATTACK_RECOIL_SECONDS
 
-    def _advance_attack_recoil(self, dt, body_push_time):
+    def _advance_attack_recoil(self, dt):
         step = min(dt, self._attack_recoil_remaining)
         self._attack_recoil_remaining -= step
-        if step > body_push_time:
-            distance = self._attack_recoil_direction * ATTACK_RECOIL_SPEED * (step - body_push_time)
+        if step:
+            distance = self._attack_recoil_direction * ATTACK_RECOIL_SPEED * step
             self.move_enemy_push(self.x + distance)
-        return max(step, body_push_time)
+        return step
 
     def _start_rebound(self, speed):
         self.rebounding = True
@@ -376,22 +366,6 @@ class Character(GameObject):
         self.ledge_jump_remaining = 0.0
         self.jump_phase, self.jump_elapsed = 'rise', 0.0
         self.velocity_y = self.rise_pose_speed = speed
-
-    def bounce_from_enemy(self, direction, speed, elapsed):
-        if self.state == 'dash':
-            self._cancel_dash()
-            self._machine.end_dash()
-        elif self.state == 'downstrike':
-            self._machine.end_downstrike()
-        if self.state in ('idle', 'run'):
-            self._machine.jump()
-        self.pushback_direction, self.pushback_speed = direction, speed
-        self.pushback_remaining = PUSHBACK_SECONDS
-        self._start_rebound(BODY_BOUNCE_SPEED)
-        self._advance_pushback(elapsed)
-        self._advance_vertical(elapsed)
-        if self.state == 'jump':
-            self._show_jump()
 
     def take_hit(self, direction=None, elapsed=0):
         if self.hp == 0 or self.invulnerability_remaining > 0:
@@ -404,7 +378,7 @@ class Character(GameObject):
         self.arrival_link = None
         self.buffered_action, self.buffer_remaining = None, 0.0
         self._cancel_dash()
-        self.pushback_remaining = self._attack_recoil_remaining = 0.0
+        self._attack_recoil_remaining = 0.0
         self.hurt_direction = -self.facing if direction is None else direction
         if self.hurt_direction:
             self.facing = -self.hurt_direction
@@ -504,7 +478,6 @@ class Character(GameObject):
         self.velocity_y = 0.0
         self.buffered_action, self.buffer_remaining = None, 0.0
         self._cancel_dash()
-        self.pushback_remaining = 0.0
         self._attack_recoil_remaining = self._downstrike_rise_remaining = 0.0
         self.jump_phase, self.jump_elapsed = None, 0.0
         self.moving_land_elapsed = None
@@ -583,7 +556,7 @@ class Character(GameObject):
         if action == 'dash':
             attack_recovery = self.state == 'attack' and self.player.elapsed + 1e-9 >= ATTACK_ACTIVE_END
             allowed = (free or attack_recovery or self.state == 'jump' and self.jump_phase in ('rise', 'fall')) and (
-                self.grounded or not self.air_dash_used) and self.pushback_remaining == 0
+                self.grounded or not self.air_dash_used)
         if action is None or not allowed or self.view_bounds is None:
             return None
         if landing and action != 'jump':
@@ -640,7 +613,7 @@ class Character(GameObject):
                 return
             dt, offset = dt - step, offset + step
         start_x = self.x
-        push_time = self._advance_pushback(dt)
+        push_time = 0.0
         direction = self.move_direction
         if action == 'dash':
             self._attack_recoil_remaining = self._downstrike_rise_remaining = 0.0
@@ -652,7 +625,7 @@ class Character(GameObject):
             self._play_dash_phase(entry)
             self.air_dash_used = self.dash_airborne
         else:
-            push_time = self._advance_attack_recoil(dt, push_time)
+            push_time = self._advance_attack_recoil(dt)
         if action == 'jump':
             self.jump_held = pico.SDLK_SPACE in self.pressed
             if self.state in ('jump', 'attack'):
@@ -663,8 +636,6 @@ class Character(GameObject):
         started = action == 'attack'
         aim = self.buffered_attack_aim if started else None
         down = aim[1] if aim is not None else pico.SDLK_s in self.pressed
-        if started:
-            self._emit_motion('attack')
         if started and self.state == 'jump' and not self.grounded and down:
             self._machine.downstrike()
             self.downstrike_elapsed = 0.0
@@ -837,7 +808,7 @@ class Character(GameObject):
             self._machine.jump()
         self.air_dash_used = False
         self.induction_spent = False
-        self.pushback_remaining = self._attack_recoil_remaining = 0.0
+        self._attack_recoil_remaining = 0.0
         self._start_rebound(downstrike.BOUNCE_SPEED)
         self._downstrike_rise_remaining = downstrike.BOUNCE_SECONDS
         self._show_jump()
@@ -1083,11 +1054,23 @@ class Character(GameObject):
                                                / (HURT_FLASH_END - HURT_FLASH_HOLD))
             draw_sprite(SpriteFrame(mask, frame.rect, frame.pivot), transform, position, size,
                         opacity * strength, flip_x=flip_x)
-        overlay = self.attack_overlays.get(frame)
-        if overlay is not None:
-            fx_width, fx_height = overlay.rect[2:]
-            draw_sprite(overlay, transform, position,
-                        (fx_width * DISPLAY_SCALE, fx_height * DISPLAY_SCALE), opacity, flip_x=flip_x)
+        if self.state in ('attack', 'downstrike') or self.downstrike_impact:
+            downward = self.state == 'downstrike' or self.downstrike_impact
+            effect = self.clips.get('down_fx' if downward else 'air_fx' if self.airborne_swing else 'ground_fx')
+            if effect is not None:
+                if self.downstrike_impact:
+                    overlay = effect.frames[2]
+                else:
+                    self.pose_player.play(effect, restart=True)
+                    self.pose_player.update(self.downstrike_elapsed if downward else self.player.elapsed)
+                    overlay = self.pose_player.frame
+                scale = (1.7 if downward else 1.3) * DISPLAY_SCALE
+                dx, dy = (-5, -31) if downward else (56, 46)
+                socket = (position[0] + dx * self.attack_facing * DISPLAY_SCALE,
+                          position[1] + dy * DISPLAY_SCALE)
+                fx_width, fx_height = overlay.rect[2:]
+                draw_sprite(overlay, transform, socket, (fx_width * scale, fx_height * scale),
+                            opacity, flip_x=self.attack_facing > 0)
 
     def render_items(self):
         return (RenderItem(self._draw, opacity=self.spawn_opacity),)

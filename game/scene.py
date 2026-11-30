@@ -16,7 +16,7 @@ from engine.rendering.drawing import _sdl, draw_image
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
-from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
+from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, WARDEN_FX, Character, _load_clip, load_clips
 from .effects import DashEffect, SpriteEffect, TransientEffect
 from .impact_effects import ImpactBurst, FallenEnemy
 from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE
@@ -24,7 +24,7 @@ from .encounters import room_encounters
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, MAX_CAST_CHARGES, SIZE as CHARGE_SIZE, Charge, ChargeArt
 from .mode import GameplayMode
-from .gameplay_hud import draw_gameplay_hud
+from .gameplay_hud import HudEffects, draw_gameplay_hud
 from .level_pits import LevelPits
 from .pause_menu import PauseMenu
 from .power_supply_map import PowerSupplyMap
@@ -53,7 +53,6 @@ CAST_GRID_STEP = 24
 CAST_CLEARANCE = Collider((-CHARGE_SIZE / 2, -CHARGE_SIZE / 2, CHARGE_SIZE / 2, CHARGE_SIZE / 2),
                           'player', blocks={'terrain'}, overlaps={'enemy'})
 ENVIRONMENT_RECHARGE = 2.5
-TOP_EXIT_MARGIN = 24
 ENVIRONMENT_SITES = (
     ((-328, -84), (-320, -64), (-312, -92)),
     ((-172, 64), (-160, 70), (-148, 82)),
@@ -105,6 +104,8 @@ class GameplayLevel(Level):
         self.cast_charges = MAX_CAST_CHARGES
         self._cast_lifetime = 0.0
         self._cast_cooldown = 0.0
+        self.hud_effects = HudEffects()
+        self.hud_recharge_duration = CAST_COOLDOWN
         self.link_art = None
         self.combat_clips = {}
         self.power_supply = power_supply
@@ -205,9 +206,6 @@ class GameplayLevel(Level):
                     x_limits=tuple(entry['x_limits']))))
 
     def _show_motion_fx(self, name, position, facing):
-        if name == 'attack':
-            self.impact_shake.trigger(attack=True)
-            return
         if name == 'dash':
             for obj in self.objects:
                 if isinstance(obj, DashEffect):
@@ -332,6 +330,7 @@ class GameplayLevel(Level):
             self._clear_skill_charges()
 
     def reset_combat(self):
+        self.hud_effects = HudEffects()
         clips = self.player.clips
         view_bounds = self.player.view_bounds
         for obj in self.objects:
@@ -357,6 +356,10 @@ class GameplayLevel(Level):
         self.pits.observe(self.player)
 
     def update(self, dt):
+        hud_dt = dt
+        link = self.mode.teleport_link
+        if isinstance(link, TeleportLink) and link.level is self:
+            link.begin_frame()
         if self.player is not None:
             self.player.downstrike_impact = False
         if dt == 0:
@@ -374,6 +377,8 @@ class GameplayLevel(Level):
             self._update_step(step)
             dt -= step
         self._discard_outdated_skill_charges()
+        if self.player is not None:
+            self.hud_effects.advance(hud_dt, self.player.hp, self.cast_charges)
 
     def _update_step(self, dt):
         if self.player is None or self.player.level is not self:
@@ -410,7 +415,7 @@ class GameplayLevel(Level):
         if self.power_entry_effect is not None:
             self._update_power_entry()
         self._update_environment()
-        self._first_damage_time = float('inf')
+        damage_candidates = []
         if dt:
             velocity = ((self.player.x - player_position[0]) / dt,
                         (self.player.y - player_position[1]) / dt)
@@ -418,17 +423,34 @@ class GameplayLevel(Level):
             for enemy in self.enemies:
                 if enemy.level is not self:
                     continue
-                for hit, charge_id in self._enemy_impacts(enemy, player_position, box, velocity):
-                    if (hit is not None and charge_id is not None
-                            and charge_id != enemy.last_contact_charge
+                for hit, charge_id in self._enemy_impacts(enemy, player_position, box, velocity, protected_until):
+                    if (hit is not None
+                            and (charge_id is None or charge_id != enemy.last_contact_charge)
                             and hit[0] + TIME_EPSILON >= protected_until):
-                        self._first_damage_time = min(self._first_damage_time, hit[0])
+                        damage_candidates.append((hit[0], enemy))
         downstrike_hits = []
+        sword_hits = []
+        interrupted = {}
         for enemy in self.enemies:
             if enemy.level is self:
-                self._resolve_sword(enemy, downstrike_hits)
+                hit = self._resolve_sword(enemy, downstrike_hits)
+                if hit is not None:
+                    sword_hits.append(hit)
+        for contact, enemy, attack_id, point, facing in sorted(sword_hits, key=lambda hit: hit[0]):
+            first_damage = min((time for time, source in damage_candidates
+                                if source.level is self
+                                and time <= interrupted.get(source, float('inf')) + TIME_EPSILON),
+                               default=float('inf'))
+            if contact > first_damage + TIME_EPSILON:
+                continue
+            enemy.last_hit_attack = attack_id
+            enemy.take_hit(facing)
+            self.player.recoil_from_attack(facing, attack_id)
+            self._show_sword_hit(enemy, point, (facing, 0))
+            if enemy._recoil_remaining > 0:
+                interrupted[enemy] = contact
         strike = min(downstrike_hits, key=lambda hit: hit[0], default=None)
-        self._resolve_enemy_contact(dt, player_position, protected_until, strike)
+        self._resolve_enemy_contact(dt, player_position, protected_until, strike, interrupted)
         if self.pits is not None and self.pits.resolve(self.player):
             return
         if self.power_supply:
@@ -481,17 +503,11 @@ class GameplayLevel(Level):
                     downstrike_hits.append((contact, enemy, sweep.attack_id, (point_x, point_y), sword_top))
                     return
                 facing = 1 if sweep.sword is self.player.swords[1] else -1
-                if contact > self._first_damage_time + TIME_EPSILON:
-                    continue
                 point = (max(left, sword_left) if facing > 0 else min(right, sword_right),
                          (max(bottom, sword_bottom) + min(top, sword_top)) / 2)
-                enemy.last_hit_attack = sweep.attack_id
-                enemy.take_hit(facing)
-                self.player.recoil_from_attack(facing, sweep.attack_id)
-                self._show_sword_hit(enemy, point, (facing, 0))
-                return
+                return contact, enemy, sweep.attack_id, point, facing
 
-    def _resolve_enemy_contact(self, dt, player_position, protected_until, strike=None):
+    def _resolve_enemy_contact(self, dt, player_position, protected_until, strike=None, interrupted=None):
         if dt == 0:
             return
         x0, y0 = player_position
@@ -504,33 +520,29 @@ class GameplayLevel(Level):
         for enemy in self.enemies:
             if enemy.level is not self:
                 continue
-            for hit, charge_id in self._enemy_impacts(enemy, player_position, player_box, (vx, vy)):
+            for hit, charge_id in self._enemy_impacts(enemy, player_position, player_box, (vx, vy), protected_until):
+                if (hit is not None and interrupted and enemy in interrupted
+                        and hit[0] > interrupted[enemy] + TIME_EPSILON):
+                    continue
                 if hit is not None and hit[0] < until:
                     contacts.append((hit, enemy, charge_id))
         # 같은 순간 몸통과 공격이 함께 닿으면 기존 피격 우선순위를 적용한다.
         contacts.sort(key=lambda entry: (entry[0][0], entry[2] is None))
-        downstrike = strike is not None or self.player.state == 'downstrike'
-        first = damage = None
+        damage = None
         for hit, enemy, charge_id in contacts:
-            if charge_id is None:
-                if downstrike and hit[3] == 0:
-                    first = hit, enemy
-                    break
-                if strike is None and first is None:
-                    first = hit, enemy
-            else:
+            if charge_id is not None:
                 if charge_id == enemy.last_contact_charge:
                     continue
                 enemy.last_contact_charge = charge_id
-                if hit[0] + TIME_EPSILON < protected_until:
-                    continue
-                damage = damage or (hit, enemy)
-                if downstrike:
-                    break
-        impact = damage or first
-        if impact is not None:
-            (contact, x, y, side, attack_point), enemy = impact
-            self._push_player(enemy, x, y, side, dt - contact, damage is not None, attack_point)
+            if hit[0] + TIME_EPSILON < protected_until:
+                continue
+            damage = hit, enemy
+            break
+        if damage is not None:
+            (contact, x, y, side, point), enemy = damage
+            self.player.x, self.player.y = x, y
+            if self.player.take_hit(side):
+                self._show_player_hit(point, side)
         elif strike:
             _, struck, attack_id, point, feet_y = strike
             struck.last_hit_attack = attack_id
@@ -538,26 +550,32 @@ class GameplayLevel(Level):
             self.player.rebound_from_downstrike(feet_y)
             self._show_sword_hit(struck, point, (0, -1))
 
-    def _enemy_impacts(self, enemy, player_position, player_box, velocity):
+    def _enemy_impacts(self, enemy, player_position, player_box, velocity, protected_until=0):
         for motion in enemy.motion:
             charge_id = motion[3]
-            impact = self._enemy_impact(enemy, enemy.body, motion, player_position, player_box, velocity)
+            impact = self._enemy_impact(enemy, enemy.body, motion, player_position, player_box, velocity,
+                                        not_before=protected_until)
             yield impact, None
-            if charge_id is None:
-                continue
-            if enemy.attack_body is not enemy.body:
+            if charge_id is not None and enemy.attack_body is not enemy.body:
                 impact = self._enemy_impact(enemy, enemy.attack_body, motion,
                                             player_position, player_box, velocity)
-            yield impact, charge_id
+                yield impact, charge_id
         for collider, motion in enemy.extra_attacks:
             charge_id = motion[3]
             impact = self._enemy_impact(enemy, collider, motion, player_position, player_box,
-                                        velocity, separate=True)
+                                        velocity)
             yield impact, charge_id
 
     @staticmethod
-    def _enemy_impact(enemy, collider, motion, player_position, player_box, velocity, *, separate=False):
+    def _enemy_impact(enemy, collider, motion, player_position, player_box, velocity, *, not_before=0):
         (start, end), (x, y), (dx, dy), _ = motion
+        if not_before >= end:
+            return None
+        if not_before > start:
+            fraction = (not_before - start) / (end - start)
+            x, y = x + dx * fraction, y + dy * fraction
+            dx, dy = dx * (1 - fraction), dy * (1 - fraction)
+            start = not_before
         vx, vy = velocity
         span = end - start
         relative_position = x - vx * start, y - vy * start
@@ -572,86 +590,22 @@ class GameplayLevel(Level):
         enemy_x = x + dx * fraction
         left, bottom, right, top = collider.bounds_at((enemy_x, y + dy * fraction))
         side = -1 if player_x < enemy_x else 1 if player_x > enemy_x else enemy.facing
-        if (collider is enemy.body and relative_motion[1] > 0 and abs(player_y - top) <= TIME_EPSILON
-                and player_box[0] + vx * contact < right and left < player_box[2] + vx * contact):
-            side = 0
-        point = None
-        if separate:
-            px = player_box[2 if side < 0 else 0] + vx * contact
-            py = (max(bottom, player_y) + min(top, player_box[3] + vy * contact)) / 2
-            point = min(right, max(left, px)), py
+        px = player_box[2 if side < 0 else 0] + vx * contact
+        py = (max(bottom, player_y) + min(top, player_box[3] + vy * contact)) / 2
+        point = min(right, max(left, px)), py
         return contact, player_x, player_y, side, point
-
-    def _push_player(self, enemy, contact_x, contact_y, side, elapsed, damaged, attack_point):
-        player = self.player
-        if not side:
-            self._eject_from_enemy_top(enemy, contact_x, elapsed, damaged)
-            return
-        if damaged:
-            player.x, player.y = contact_x, contact_y
-            left, bottom, right, top = player.hurt_box
-            impact_x = right if side < 0 else left
-            impact_y = (max(bottom, enemy.y) + min(top, enemy.hurt_box[3])) / 2
-            if player.take_hit(side):
-                self._show_player_hit(attack_point or (impact_x, impact_y), side)
-            if attack_point is not None:
-                return
-        else:
-            if side * (player.x - contact_x) < 0:
-                player.x = contact_x
-            player.begin_enemy_push(side, elapsed)
-
-        _, bottom, _, top = player.hurt_box
-        _, enemy_bottom, _, enemy_top = enemy.hurt_box
-        if bottom >= enemy_top or enemy_bottom >= top:
-            return
-        player_left, _, player_right, _ = player.body.bounds
-        enemy_left, _, enemy_right, _ = enemy.body.bounds
-        gap = enemy_right - player_left if side > 0 else player_right - enemy_left
-        target = enemy.x + side * gap
-        if side * (player.x - target) < 0:
-            player.move_enemy_push(target)
-            if side * (player.x - target) < 0:
-                enemy.x += enemy.horizontal_distance(player.x - side * gap - enemy.x)
-
-    def _eject_from_enemy_top(self, enemy, contact_x, elapsed, damaged):
-        player = self.player
-        player.x, player.y = contact_x, enemy.hurt_box[3]
-        preferred = 1 if contact_x > enemy.x else -1
-        if enemy.state == 'charge' or contact_x == enemy.x:
-            preferred = -enemy.facing
-        options = []
-        for side in (preferred, -preferred):
-            gap = (enemy.body.bounds[2] - player.body.bounds[0] if side > 0
-                   else player.body.bounds[2] - enemy.body.bounds[0])
-            pursuit = 0.0
-            if enemy.state == 'charge' and side == enemy.facing:
-                pursuit = enemy.CHARGE_SPEED * enemy.state_remaining
-            edge = enemy.x + side * (gap + pursuit)
-            target = player.clamped_horizontal_target(edge + side * TOP_EXIT_MARGIN)
-            options.append((side * (target - edge), target, side))
-        clearance, target, side = options[0]
-        if clearance + TIME_EPSILON < TOP_EXIT_MARGIN and options[1][0] > clearance + TIME_EPSILON:
-            _, target, side = options[1]
-        speed = max(0.0, side * (target - player.x)) / PUSHBACK_SECONDS
-        if damaged:
-            height = player.y
-            if player.take_hit(side):
-                self._show_player_hit((contact_x, height), side)
-        else:
-            player.bounce_from_enemy(side, speed, elapsed)
 
     def _show_sword_hit(self, enemy, point, direction):
         facing = direction[0] or 1
         self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, facing, 1.5,
                                 draw_order=1, angle=90 if direction[1] else 0))
         self.spawn(ImpactBurst(point, direction, strong=enemy.hp == 0))
+        self.impact_shake.trigger(hit=enemy.hp > 0)
         if enemy.hp == 0:
             frame = enemy.frame
             size = tuple(value * enemy.DRAW_SCALE for value in frame.rect[2:])
             self.spawn(FallenEnemy(frame, (enemy.x, enemy.y), size, enemy.facing, direction))
             self.impact_clock.trigger(KILL_FREEZE)
-            self.impact_shake.trigger()
 
     def _show_player_hit(self, position, facing):
         self.impact_clock.trigger(HURT_FREEZE, 2)

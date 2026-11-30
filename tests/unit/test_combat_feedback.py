@@ -4,19 +4,19 @@ from game.combat_feedback import HURT_FREEZE, KILL_FREEZE, ImpactClock, ImpactSh
 
 
 class ImpactClockTests(unittest.TestCase):
-    def test_attack_shake_is_short_and_cannot_replace_stronger_feedback(self):
+    def test_hit_shake_is_short_and_cannot_replace_stronger_feedback(self):
         shake = ImpactShake()
-        shake.trigger(attack=True)
+        shake.trigger(hit=True)
         shake.advance(.02, .02)
         self.assertTrue(any(shake.offset))
-        self.assertLess(max(map(abs, shake.offset)), 1.03)
-        shake.advance(.08, .08)
+        self.assertLess(max(map(abs, shake.offset)), 3.07)
+        shake.advance(.15, .15)
         self.assertEqual(shake.offset, (0., 0.))
         for hurt in (False, True):
             shake.trigger(hurt=hurt)
             shake.advance(.02, .02)
             before = shake.extent, shake.duration, shake.elapsed
-            shake.trigger(attack=True)
+            shake.trigger(hit=True)
             self.assertEqual((shake.extent, shake.duration, shake.elapsed), before)
 
     def test_frame_partition_preserves_simulation_time(self):

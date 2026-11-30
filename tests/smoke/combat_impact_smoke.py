@@ -33,6 +33,8 @@ class ImpactSmoke(CombatSmoke):
             push_key(pico.SDLK_j)
             yield from self.wait_until(lambda: self.level.enemy.hp < 3)
             assert self.level.impact_clock.profile is None
+            assert self.level.impact_shake.duration == .16
+            yield from self.wait_until(lambda: any(self.level.impact_shake.offset))
             self.screenshot = f'impact-{label}'
             push_key(pico.SDLK_j, pico.SDL_KEYUP)
             yield .18
@@ -69,6 +71,7 @@ class ImpactSmoke(CombatSmoke):
         push_key(pico.SDLK_j)
         yield from self.wait_until(lambda: self.level.enemy.hp < 3)
         assert self.character.velocity_y > 0
+        assert self.level.impact_shake.duration == .16
         self.screenshot = 'impact-down'
         push_key(pico.SDLK_s, pico.SDL_KEYUP)
         push_key(pico.SDLK_j, pico.SDL_KEYUP)

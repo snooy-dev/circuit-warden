@@ -38,7 +38,7 @@ class MouseCombatTests(unittest.TestCase):
         self.assertEqual(actor.attack_facing, -1)
         self.assertGreater(actor.x, x)
         shake = self.scene.level.impact_shake
-        self.assertEqual((shake.extent, shake.duration), (.025, .1))
+        self.assertEqual((shake.extent, shake.duration), (0., 0.))
         self.scene.update(ATTACK_COOLDOWN_SECONDS - .08)
         x, y = actor.center
         self.click((x + 130, y))

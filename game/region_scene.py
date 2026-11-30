@@ -242,6 +242,8 @@ class RegionLevel(GameplayLevel):
             self.enter_room(dest, layout.room_id)
 
     def reset_combat(self):
+        from .gameplay_hud import HudEffects
+        self.hud_effects = HudEffects()
         clips = self.player.clips
         self.player.destroy()
         self._spawn_player(clips)

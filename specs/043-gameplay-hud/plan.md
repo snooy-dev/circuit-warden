@@ -1,40 +1,39 @@
 # Implementation Plan: 전하 재고와 인게임 HUD
 
-**Date**: 2026-11-30 | **Spec**: [spec.md](spec.md) | **Status**: Ready
+**Date**: 2026-11-30 | **Spec**: [spec.md](spec.md) | **Status**: 회로형 HUD 구현·표적 검증 완료
 
 ## Summary
 
-기존 ChargeArt 활성/비활성 프레임을 재사용하고 코어는 정수 픽셀 원화로 그린다. 공통 CharacterScene 출력에서 HUD를 그려 RegionScene에도 적용한다. 단일 타이머에 3회 재고를 추가하고 ServiceRun이 전달한다.
+승인된 배터리·권선·배선을 정수 픽셀 원화로 그린다. 공통 `CharacterScene`의 HUD 출력과 플레이 갱신을 사용해 네 구역에 적용한다. 현재 체력·재고·남은 회복 시간을 표시용으로 읽는다.
 
 ## Technical Context
 
 - Python 3.14 + Pico2D, 추가 의존성 없음.
 - 이 워크트리에 .venv가 없어 원본 checkout의 게임 환경 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe`를 명시해 실행한다. 전역/도구 환경은 변경하지 않는다.
-- 표적 충전 상태 전이 자동 검사와 실제 SDL 두 창 크기·구역별 화면/입력 검사만 수행한다.
+- 직접 영향을 받는 상태 전이 검사와 두 창 크기의 실제 SDL 구역별 화면·입력으로 확인한다.
 
 ## Constitution Check
 
 - [x] 사용자 결정과 회복·묶음 교체 기본값을 구분했다.
-- [x] 현재 규칙과 체력 숨김의 변경을 확인했다.
+- [x] 이미 적용한 재고·회복·체력 규칙과 이번 표시 변경의 경계를 확인했다.
 - [x] docs·화면·상태 전이 검증을 포함한다.
 - [x] 다른 엔진·서버·새 의존성은 없다.
 
 ## Project Structure & Interfaces
 
-- `game/gameplay_hud.py`: 정수 픽셀 코어 원화와 화면 고정 출력.
-- `game/scene.py`, `game/region_scene.py`: 출력/충전/장면 보존 통합.
-- `game/service_passage.py`, `game/charge.py`: 재고 전달과 상한.
-- `tests/integration/`: 연속 사용·회복·정지·왕복의 직접 영향 검사.
-- `tests/smoke/gameplay_hud_smoke.py`: 실제 SDL 창·키 입력·캡처.
+- `game/gameplay_hud.py`에 회로형 원화와 화면 고정 표시, 실시간 효과를 둔다.
+- `game/scene.py`의 공통 출력·갱신·재시작에 연결한다. `RegionScene`은 공통 경로를 상속한다.
+- 기존 `ServiceRun`의 재고·회복 시간 인계로 방·장면 이동 후 표시를 맞춘다.
+- 관련 통합 검사와 `tests/smoke/gameplay_hud_smoke.py`로 상태 전이·실제 SDL 화면을 확인한다.
 
 ## Decisions & Alternatives
 
-작은 픽셀 코어는 생성 이미지에서 자르지 않고 코드 원화로 재현해 동일 픽셀 폭·빈 상태를 보장한다. 전하에는 실제 자산을 사용한다. 기존 하단 구역 안내는 유지한다.
+회로형 원화와 효과를 같은 정수 픽셀 기준으로 그린다. 밝은 권선에만 이동광을 흘리고 방전은 줄어든 권선의 어두운 몸체가 읽히도록 제한한다. 배터리의 충전 진행은 실제로 다음 한 칸이 돌아올 층 안에 제한한다. 효과 시간은 플레이 갱신을 따르며, 최초 진입·재시작의 초기 상태를 일회 이벤트로 해석하지 않는다.
 
 ## Documentation Impact (mandatory)
 
-spec의 계약 6문서를 갱신한다. 브랜치는 `feature/gameplay-hud`. `gpt-6.2-astra/high` 에이전트가 충전 규칙·검사 파일을 맡고, 주 에이전트가 HUD·문서·화면 검증을 맡는다. 에이전트가 공유 scene 파일 작업을 끝낸 뒤 HUD 연결을 순차 적용한다. 하나의 기능 증분으로 검증·문서·커밋한다.
+`feature/gameplay-hud`에서 [명세의 문서 계약](spec.md#documentation-contract-mandatory)에 해당하는 문서와 verification을 갱신한다. 주 에이전트가 런타임·검증을 맡고 문서 갱신은 파일 담당을 나눠 병행한다. 구현·검증·문서를 한 증분으로 대조한다.
 
 ## Verification & Risks
 
-소모 타이머 재시작으로 회복이 밀리거나 장면 왕복으로 재고가 복제되는 위험을 자동 검사한다. 실제 화면에서 원화 대비·메뉴/지도·오프닝 가림과 재시작을 확인한다. 전체 회귀는 범위 밖이다.
+실제 SDL 화면에서 밝은 층과 충전 표시의 차이, 권선의 방전 중 어두운 몸체, 일시정지·재시작, 메뉴·지도·오프닝의 출력 순서를 확인한다. 시간에 따른 상태 변화는 관련 표적 검사로 대조한다.
