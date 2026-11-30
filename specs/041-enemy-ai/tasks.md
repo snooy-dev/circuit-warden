@@ -25,12 +25,12 @@
 
 - [x] T009 [US3] `tests/unit/test_enemy_ai.py`에 방 이탈, 긴 갱신 분할, 피격·처치 회귀를 추가한다. `tests/unit/test_basic_enemy.py`의 합성 픽스처에 테스트 배치를 고정한다 (FR-006, FR-007, SC-003).
 - [x] T010 [US3] `game/enemy.py`의 방 이탈 정리와 단계별 갱신을 기존 피해, 다이오드 도약·귀환과 보스의 공격 흐름에 연결한다 (FR-006, FR-007).
-- [ ] T011 [US3] `tests/unit/test_basic_enemy.py`, `tests/unit/test_field_enemy_behaviors.py`, `tests/integration/test_power_supply_enemies.py`, `tests/integration/test_region_encounters.py`, `tests/integration/test_power_supply_boss.py`의 영향을 받는 개별 검사로 전투·방 왕복을 확인한다. `tests/smoke/enemy_ai_smoke.py`의 실제 SDL 장면에서 `specs/041-enemy-ai/quickstart.md`의 5종 시나리오를 관찰한다 (SC-001, SC-002, SC-003).
+- [x] T011 [US3] `tests/unit/test_basic_enemy.py`, `tests/unit/test_field_enemy_behaviors.py`, `tests/integration/test_power_supply_enemies.py`, `tests/integration/test_region_encounters.py`, `tests/integration/test_power_supply_boss.py`의 영향을 받는 개별 검사로 전투·방 왕복을 확인한다. `tests/smoke/enemy_ai_smoke.py`의 실제 SDL 장면에서 `specs/041-enemy-ai/quickstart.md`의 5종 시나리오를 관찰한다 (SC-001, SC-002, SC-003).
 
 ## Phase 5: Documentation & Completion (mandatory)
 
-- [ ] T012 `docs/systems/basic-enemy.md`, `docs/architecture.md`를 구현 결과와 대조하고 `specs/041-enemy-ai/verification.md`에 실제 명령·결과·미실행·문서 영향 및 사용자 평가를 기록한다 (SC-DOC).
-- [ ] T013 `docs/progress.md`의 활성 범위와 미확인 사항을 갱신한다. `specs/041-enemy-ai/`의 명세·계획·작업과 코드·실행 증거를 대조한 뒤 검증된 변경을 함께 커밋한다 (SC-DOC).
+- [x] T012 `docs/systems/basic-enemy.md`, `docs/architecture.md`를 구현 결과와 대조하고 `specs/041-enemy-ai/verification.md`에 실제 명령·결과·미실행·문서 영향 및 사용자 평가를 기록한다 (SC-DOC).
+- [x] T013 `docs/progress.md`의 활성 범위와 미확인 사항을 갱신한다. `specs/041-enemy-ai/`의 명세·계획·작업과 코드·실행 증거를 대조한 뒤 검증된 변경을 함께 커밋한다 (SC-DOC).
 
 ## Dependencies & Execution Order
 
