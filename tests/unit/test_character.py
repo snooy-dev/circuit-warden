@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pico2d.pico2d as pico
 
 from game.character import Character, BODY_HEIGHT, GROUND_Y, JUMP_HEIGHT, JUMP_APEX_SECONDS, JUMP_RELEASE_FACTOR
-from game.character import DASH_DISTANCE, DASH_SECONDS, SPEED
+from game.character import ATTACK_SECONDS, DASH_DISTANCE, DASH_SECONDS, SPEED
 from game.training_map import TrainingMap
 from game_framework import Collider, GameObject, ImageRef, Level, SpriteClip, SpriteFrame, WorldTransform
 
@@ -25,8 +25,8 @@ class CharacterTests(unittest.TestCase):
                                for x in (0, 128))
                 durations = (.041, .042) if name == 'idle' else (.03, .03)
                 self.clips[name] = SpriteClip(frames, durations)
-            self.clips['attack'] = SpriteClip(self.clips['idle'].frames, (.05, .05), loop=False)
-            self.clips['air_attack'] = SpriteClip(self.clips['idle'].frames, (.15, .15), loop=False)
+            for name in ('attack', 'air_attack'):
+                self.clips[name] = SpriteClip(self.clips['idle'].frames, (.05, ATTACK_SECONDS - .05), loop=False)
             for name in ('walk', 'run-start', 'sprint', 'rebound', 'teleport-front'):
                 self.clips[name] = self.clips['idle']
             for direction in ('left', 'right'):
@@ -470,7 +470,7 @@ class CharacterTests(unittest.TestCase):
         actor.update(0)
         actor.control(key(pico.SDLK_a))
         elapsed = 0
-        for dt in (0, .15, .22):
+        for dt in (0, .15, .19):
             actor.update(dt)
             reference.update(dt)
             elapsed += dt
@@ -643,22 +643,25 @@ class CharacterTests(unittest.TestCase):
                 actor.update(.1)
                 start = actor.x
                 actor.control(key(pico.SDLK_j))
-                actor.update(.02)
+                actor.update(0)
                 self.assertEqual(actor.state, 'attack')
                 self.assertEqual(actor.player.elapsed, 0)
+                self.assertIs(actor.player.frame, actor.clips['attack'].frames[0])
+                actor.update(.02)
+                self.assertAlmostEqual(actor.player.elapsed, .02)
                 self.assertAlmostEqual(actor.x, start + facing * SPEED * .02)
                 actor.control(key(forward, pico.SDL_KEYUP))
                 actor.control(key(reverse))
                 actor.update(.05)
-                self.assertAlmostEqual(actor.player.elapsed, .04)
+                self.assertAlmostEqual(actor.player.elapsed, .07)
                 self.assertEqual(actor.attack_facing, facing)
                 self.assertAlmostEqual(actor.x, start - facing * SPEED * .03)
                 with patch('game.character.draw_sprite') as draw:
                     actor._draw(WorldTransform((0, 0, 800, 600), view_height=600), 1)
                 self.assertEqual(draw.call_args.kwargs['flip_x'], facing < 0)
-                actor.update(.10)
+                actor.update(.29)
                 self.assertEqual((actor.state, actor.facing), ('run', -facing))
-                self.assertAlmostEqual(actor.x, start - facing * SPEED * .13)
+                self.assertAlmostEqual(actor.x, start - facing * SPEED * .32)
 
     def test_attack_release_opposite_keys_and_focus_return_to_idle(self):
         for finish in ('release', 'opposite', 'focus'):
@@ -675,7 +678,7 @@ class CharacterTests(unittest.TestCase):
                     actor.control(key(pico.SDLK_d))
                 else:
                     actor.control(SimpleNamespace(type=pico.SDL_WINDOWEVENT, event=pico.SDL_WINDOWEVENT_FOCUS_LOST))
-                actor.update(.15)
+                actor.update(ATTACK_SECONDS - .1)
                 self.assertEqual(actor.state, 'idle')
                 self.assertEqual(actor.x, start)
                 self.assertEqual(actor.facing, -1)

@@ -15,7 +15,9 @@ from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Labe
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
 from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, PUSHBACK_SECONDS, WARDEN_FX, Character, _load_clip, load_clips
-from .effects import DashEffect, SpriteEffect
+from .effects import DashEffect, SpriteEffect, TransientEffect
+from .impact_effects import ImpactBurst, FallenEnemy
+from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE
 from .encounters import room_encounters
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
@@ -42,7 +44,6 @@ POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.S
 CAST_COOLDOWN = .8
 ENVIRONMENT_RECHARGE = 2.5
 TOP_EXIT_MARGIN = 24
-SWORD_HIT_STOP = .045
 ENVIRONMENT_SITES = (
     ((-328, -84), (-320, -64), (-312, -92)),
     ((-172, 64), (-160, 70), (-148, 82)),
@@ -86,7 +87,8 @@ class GameplayLevel(Level):
         self.player = None
         self.enemies = []
         self.boss = None
-        self._sword_stop_remaining = 0.0
+        self.impact_clock = ImpactClock()
+        self.impact_shake = ImpactShake()
         self.charges = []
         self.charge_art = None
         self.skill_charge = None
@@ -249,7 +251,7 @@ class GameplayLevel(Level):
         clips = self.player.clips
         view_bounds = self.player.view_bounds
         for obj in self.objects:
-            if isinstance(obj, (SpriteEffect, TeleportLink)):
+            if isinstance(obj, (TransientEffect, TeleportLink)):
                 obj.destroy()
         self.mode.pending_charge = self.mode.teleport_link = None
         self._remove_skill_charge()
@@ -264,16 +266,41 @@ class GameplayLevel(Level):
             self.layout.reset()
             self._start_power_entry()
         self._reset_environment()
-        self._sword_stop_remaining = 0.0
+        self.impact_clock.clear()
+        self.impact_shake.clear()
 
     def update(self, dt):
-        if self._sword_stop_remaining:
-            stopped = min(dt, self._sword_stop_remaining)
-            self._sword_stop_remaining -= stopped
-            dt -= stopped
-            if not dt:
-                return
-        if self.player is None or self.player.level is not self or self.player.hp == 0:
+        if self.player is not None:
+            self.player.downstrike_impact = False
+        if dt == 0:
+            self._update_step(0)
+            return
+        # 긴 프레임에서도 접촉 반응을 프레임 끝까지 지연시키지 않는다.
+        while dt > 1e-10:
+            step = min(dt, .01)
+            clock = self.impact_clock
+            if clock.profile is not None:
+                remaining = sum(clock.profile[:3]) - clock.elapsed
+                if remaining < 1e-9:
+                    clock.clear()
+                    continue
+                step = min(step, remaining)
+            self._update_step(step)
+            dt -= step
+
+    def _update_step(self, dt):
+        if self.player is None or self.player.level is not self:
+            return
+        real_dt = dt
+        self.player.impact_frozen = self.impact_clock.profile == HURT_FREEZE
+        dt = self.impact_clock.advance(dt)
+        self.impact_shake.advance(real_dt, dt)
+        if real_dt > 0 and not dt:
+            return
+        if self.player.hp == 0:
+            for obj in self.objects:
+                if isinstance(obj, TransientEffect):
+                    obj.update(dt)
             return
         self._cast_cooldown = max(0.0, self._cast_cooldown - dt)
         player_position = self.player.collision_position
@@ -282,6 +309,19 @@ class GameplayLevel(Level):
         if self.power_entry_effect is not None:
             self._update_power_entry()
         self._update_environment()
+        self._first_damage_time = float('inf')
+        if dt:
+            velocity = ((self.player.x - player_position[0]) / dt,
+                        (self.player.y - player_position[1]) / dt)
+            box = self.player.body.bounds_at(player_position)
+            for enemy in self.enemies:
+                if enemy.level is not self:
+                    continue
+                for hit, charge_id in self._enemy_impacts(enemy, player_position, box, velocity):
+                    if (hit is not None and charge_id is not None
+                            and charge_id != enemy.last_contact_charge
+                            and hit[0] + TIME_EPSILON >= protected_until):
+                        self._first_damage_time = min(self._first_damage_time, hit[0])
         downstrike_hits = []
         for enemy in self.enemies:
             if enemy.level is self:
@@ -297,10 +337,6 @@ class GameplayLevel(Level):
         for obj in self.objects:
             if isinstance(obj, DashEffect):
                 obj.synchronize(dt)
-        if self.player.hp == 0:
-            for obj in self.objects:
-                if isinstance(obj, SpriteEffect):
-                    obj.destroy()
 
     def _resolve_sword(self, enemy, downstrike_hits):
         for sweep in self.player.attack_sweeps:
@@ -342,13 +378,14 @@ class GameplayLevel(Level):
                     downstrike_hits.append((contact, enemy, sweep.attack_id, (point_x, point_y), sword_top))
                     return
                 facing = 1 if sweep.sword is self.player.swords[1] else -1
+                if contact > self._first_damage_time + TIME_EPSILON:
+                    continue
                 point = (max(left, sword_left) if facing > 0 else min(right, sword_right),
                          (max(bottom, sword_bottom) + min(top, sword_top)) / 2)
                 enemy.last_hit_attack = sweep.attack_id
                 enemy.take_hit(facing)
-                self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, facing, 1,
-                                        draw_order=1))
-                self._sword_stop_remaining = SWORD_HIT_STOP
+                self.player.recoil_from_attack(facing, sweep.attack_id)
+                self._show_sword_hit(enemy, point, (facing, 0))
                 return
 
     def _resolve_enemy_contact(self, dt, player_position, protected_until, strike=None):
@@ -394,10 +431,9 @@ class GameplayLevel(Level):
         elif strike:
             _, struck, attack_id, point, feet_y = strike
             struck.last_hit_attack = attack_id
-            struck.take_hit()
+            struck.take_hit((0, -1))
             self.player.rebound_from_downstrike(feet_y)
-            self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, 1, 1, draw_order=1, angle=90))
-            self._sword_stop_remaining = SWORD_HIT_STOP
+            self._show_sword_hit(struck, point, (0, -1))
 
     def _enemy_impacts(self, enemy, player_position, player_box, velocity):
         for motion in enemy.motion:
@@ -453,7 +489,7 @@ class GameplayLevel(Level):
             left, bottom, right, top = player.hurt_box
             impact_x = right if side < 0 else left
             impact_y = (max(bottom, enemy.y) + min(top, enemy.hurt_box[3])) / 2
-            if player.take_hit(side, elapsed):
+            if player.take_hit(side):
                 self._show_player_hit(attack_point or (impact_x, impact_y), side)
             if attack_point is not None:
                 return
@@ -497,12 +533,28 @@ class GameplayLevel(Level):
         speed = max(0.0, side * (target - player.x)) / PUSHBACK_SECONDS
         if damaged:
             height = player.y
-            if player.take_hit(side, elapsed, speed):
+            if player.take_hit(side):
                 self._show_player_hit((contact_x, height), side)
         else:
             player.bounce_from_enemy(side, speed, elapsed)
 
+    def _show_sword_hit(self, enemy, point, direction):
+        facing = direction[0] or 1
+        self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, facing, 1.5,
+                                draw_order=1, angle=90 if direction[1] else 0))
+        self.spawn(ImpactBurst(point, direction, strong=enemy.hp == 0))
+        if enemy.hp == 0:
+            frame = enemy.frame
+            size = tuple(value * enemy.DRAW_SCALE for value in frame.rect[2:])
+            self.spawn(FallenEnemy(frame, (enemy.x, enemy.y), size, enemy.facing, direction))
+            self.impact_clock.trigger(KILL_FREEZE)
+            self.impact_shake.trigger()
+
     def _show_player_hit(self, position, facing):
+        self.impact_clock.trigger(HURT_FREEZE, 2)
+        self.impact_shake.trigger(hurt=True)
+        for direction in (-1, 1):
+            self.spawn(ImpactBurst(position, (direction, 0), strong=True))
         self.spawn(SpriteEffect(self.combat_clips['hurt'], position, facing, 1.3,
                                 draw_order=1))
 
@@ -592,7 +644,11 @@ class CharacterScene(LevelScene):
                     pixel = self.view_height / grid_height
                     cx, cy = self.camera_center
                     self.camera_center = cx + dx * pixel, cy + dy * pixel
+            stable_center = self.camera_center
+            dx, dy = self.level.impact_shake.offset
+            self.camera_center = stable_center[0] + dx, stable_center[1] + dy
             super().draw()
+            self.camera_center = stable_center
             if self.opening is not None:
                 self.opening.draw(self.transform)
             if self.map_open:
