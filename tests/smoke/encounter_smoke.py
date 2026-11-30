@@ -18,6 +18,8 @@ CASES += [('storage', 'coil_sentry'), ('cooling', 'diode_hopper'), ('training', 
 
 
 class EncounterSmoke(Scene):
+    CASE_FRAMES = 180
+
     def __init__(self, output, cases=CASES):
         self.output = output
         self.cases = cases
@@ -66,7 +68,7 @@ class EncounterSmoke(Scene):
         self.scene.handle_event(event)
 
     def update(self, dt):
-        if self.frame >= 180:
+        if self.frame >= self.CASE_FRAMES:
             self.rows.append({'area': self.cases[self.case_index][0], 'kind': self.cases[self.case_index][1],
                               'states': sorted(self.states), 'frames': self.frame})
             self.next_case()

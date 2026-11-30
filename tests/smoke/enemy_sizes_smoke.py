@@ -15,6 +15,8 @@ LABELS = (*KINDS, 'boss-lash', 'boss-shot', 'boss-jump-left', 'boss-jump-right')
 
 
 class EnemySizesSmoke(EncounterSmoke):
+    CASE_FRAMES = 360
+
     def __init__(self, output):
         super().__init__(output, [('power', kind) for kind in (*KINDS, *('power_assembly',) * 4)])
         self.samples = []

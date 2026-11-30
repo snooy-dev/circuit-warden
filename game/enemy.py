@@ -1,6 +1,7 @@
 """금속 먼지와 전원 구역 설비 몬스터."""
 
 import json
+from bisect import bisect_right
 from functools import partial
 from math import inf, isfinite
 from pathlib import Path
@@ -8,11 +9,12 @@ from pathlib import Path
 import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
-from game_framework import Collider, GameObject, RenderItem, SpriteFrame, SpritePlayer, draw_rect, draw_sprite
+from game_framework import Collider, GameObject, RenderItem, SpriteFrame, SpritePlayer, draw_sprite
 from game_framework.collision import CollisionResponse
 
 from .character import BODY_HEIGHT as PLAYER_BODY_HEIGHT, GROUND_Y, _load_clip
 from .combat_feedback import REFERENCE_SCALE
+from .enemy_effects import draw_enemy_effects, load_enemy_effects
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'enemies'
@@ -42,6 +44,11 @@ HIT_RECOIL_SPEED = 15 * REFERENCE_SCALE
 NEXT_STATE = {'idle': 'approach', 'windup': 'charge', 'charge': 'recover', 'recover': 'idle'}
 
 
+def _frame_at(clip, elapsed):
+    index = bisect_right(clip._ends, max(0., elapsed) + clip._epsilon)
+    return clip.frames[min(index, len(clip.frames) - 1)]
+
+
 def load_enemy_clips(images, kind='metal_dust'):
     enemy_type = ENEMY_TYPES[kind]
     path = ASSETS / ('animations.json' if kind == 'metal_dust' else 'field-enemies.json')
@@ -54,7 +61,8 @@ def load_enemy_clips(images, kind='metal_dust'):
         for name, clip in clips.items():
             if clip.loop != (name in enemy_type.LOOP_CLIPS):
                 raise ValueError(f'{name}의 반복 설정이 전투 상태와 다릅니다.')
-            if not clip.loop and abs(sum(clip.durations) - enemy_type.TIMINGS[name]) > 1e-9:
+            state = enemy_type.CLIP_STATES.get(name, name)
+            if not clip.loop and abs(sum(clip.durations) - enemy_type.TIMINGS[state]) > 1e-9:
                 raise ValueError(f'{name} 클립 시간이 전투 시간과 다릅니다.')
         body_images = {frame.image for name, clip in clips.items() if name != 'bolt' for frame in clip.frames}
         for image in body_images:
@@ -68,15 +76,19 @@ def load_enemy_clips(images, kind='metal_dust'):
         clip_images = {frame.image for clip in clips.values() for frame in clip.frames}
         for image in clip_images | {image.flash_image for image in body_images}:
             _sdl(pico.SDL_SetTextureScaleMode(image._borrow().texture, pico.SDL_ScaleModeNearest))
+    if not hasattr(images, 'enemy_combat_effects'):
+        images.enemy_combat_effects = load_enemy_effects(images)
+    clips['idle'].frames[0].image.enemy_combat_effects = images.enemy_combat_effects
     return clips
 
 
 class Enemy(GameObject):
+    CLIP_STATES = {}
     PATROLS = True
-    MAX_HP = 3
+    MAX_HP = 2
     CHARGE_SPEED = CHARGE_SPEED
     HITS_WHILE_BLOCKED = True
-    DRAW_SCALE = .8
+    DRAW_SCALE = 2
     HIT_RECOIL_SECONDS = .15
     TIMINGS = {'idle': IDLE_SECONDS, 'approach': 0, 'windup': WINDUP_SECONDS,
                'charge': CHARGE_SECONDS, 'recover': RECOVER_SECONDS}
@@ -92,6 +104,8 @@ class Enemy(GameObject):
         super().__init__()
         self.clips = clips
         self.animation = SpritePlayer(clips['idle'])
+        self.combat_effects = getattr(clips['idle'].frames[0].image, 'enemy_combat_effects', {})
+        self.kind = next((kind for kind, cls in ENEMY_TYPES.items() if type(self) is cls), 'metal_dust')
         self.x, self.y = position
         self.home_x = self.x
         self.x_limits = x_limits
@@ -146,6 +160,10 @@ class Enemy(GameObject):
     @property
     def frame(self):
         return self.animation.frame
+
+    @property
+    def state_elapsed(self):
+        return max(0., self.TIMINGS.get(self.state, 0.) - self.state_remaining)
 
     @property
     def hurt_box(self):
@@ -348,7 +366,8 @@ class Enemy(GameObject):
 
     def _draw(self, transform, opacity):
         frame = self.frame
-        size = tuple(value * self.DRAW_SCALE for value in frame.rect[2:])
+        width, height = frame.rect[2:]
+        size = width * self.DRAW_SCALE, height * self.DRAW_SCALE
         position = self.collision_position
         flip_x = self.facing < 0
         draw_sprite(frame, transform, position, size, opacity, flip_x=flip_x)
@@ -364,17 +383,26 @@ class Enemy(GameObject):
             draw = partial(self.level.layout.scenery.draw_in_room, self.room, draw)
         return RenderItem(draw, order)
 
+    BODY_DRAW_ORDER = 0
+
     def render_items(self):
-        return (self._room_item(self._draw),)
+        body = self._room_item(self._draw, self.BODY_DRAW_ORDER)
+        if not self.combat_effects:
+            return (body,)
+        def effect(layer, transform, opacity):
+            draw_enemy_effects(self, self.combat_effects, transform, opacity, layer, self.kind)
+        return (self._room_item(partial(effect, 'back'), -1), body,
+                self._room_item(partial(effect, 'front'), 1))
 
 
 class CoolingFan(Enemy):
     PATROLS = False
     MAX_HP = 2
-    DRAW_SCALE = 3
+    DRAW_SCALE = 2
     HITS_WHILE_BLOCKED = False
     HIT_RECOIL_SECONDS = .25
-    TIMINGS = Enemy.TIMINGS | {'windup': .48, 'charge': .46, 'recover': .64}
+    FLIGHT_SPEED = 400
+    TIMINGS = Enemy.TIMINGS | {'windup': .48, 'charge': .46, 'recover': .72}
     body = Collider((-39, 0, 39, 57), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
     attack_body = body
     colliders = (body,)
@@ -383,7 +411,7 @@ class CoolingFan(Enemy):
         if (abs(target.x - self.x) > 200 or abs(target.center[1] - (self.y + 28.5)) > 110
                 or not self._can_see(target)):
             return self._wait_for_target()
-        reach = CHARGE_SPEED * self.TIMINGS['charge']
+        reach = self.FLIGHT_SPEED * self.TIMINGS['charge']
         left, right = self.horizontal_distance(-reach), self.horizontal_distance(reach)
         distance = right if target.x >= self.x else left
         if abs(distance) < self.body.bounds[2] - self.body.bounds[0]:
@@ -397,10 +425,10 @@ class CoolingFan(Enemy):
 
 class LeakingCapacitor(Enemy):
     PATROLS = False
-    MAX_HP = 2
+    MAX_HP = 3
     CHARGE_SPEED = 0
-    DRAW_SCALE = 3
-    TIMINGS = Enemy.TIMINGS | {'windup': .66, 'charge': .16, 'recover': .85}
+    DRAW_SCALE = 2
+    TIMINGS = Enemy.TIMINGS | {'windup': .72, 'charge': .16, 'recover': 1.00}
     body = Collider((-36, 0, 36, 99), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
     attack_body = Collider((-132, 0, 132, 78), 'enemy-pulse')
     colliders = (body,)
@@ -413,10 +441,10 @@ class LeakingCapacitor(Enemy):
 
 class DiodeHopper(Enemy):
     PATROLS = False
-    MAX_HP = 2
-    DRAW_SCALE = 3
+    MAX_HP = 3
+    DRAW_SCALE = 2
     CHARGE_SPEED = 220
-    TIMINGS = Enemy.TIMINGS | {'windup': .52, 'charge': .64, 'recover': .72}
+    TIMINGS = Enemy.TIMINGS | {'windup': .56, 'charge': .64, 'recover': .80}
     body = Collider((-39, 0, 39, 66), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
     attack_body = body
     colliders = (body,)
@@ -425,13 +453,26 @@ class DiodeHopper(Enemy):
     def __init__(self, clips, **kwargs):
         super().__init__(clips, **kwargs)
         self.floor = self.y
+        self.takeoff = self.collision_position
         self._jump_time = 0.0
         self._velocity_y = 0.0
         self._jump_blocked = False
+        self._ceiling_blocked = False
         self._landed = True
 
     def on_spawn(self):
         self._limit_to_support()
+
+    @property
+    def frame(self):
+        if self.state == 'charge' and self._ceiling_blocked and not self._landed:
+            return self.clips['charge'].frames[0]
+        if self._landed and self.state in ('charge', 'recover'):
+            age = self.state_elapsed - self._jump_time
+            if self.state == 'recover':
+                age += self.TIMINGS['charge']
+            return _frame_at(self.clips['recover'], age)
+        return super().frame
 
     def update(self, dt):
         if self.room is not None and self.level.layout._visible_room() != self.room:
@@ -452,9 +493,12 @@ class DiodeHopper(Enemy):
             return step, self.facing * RETURN_SPEED * step, False
         if gap:
             self.facing = 1 if gap > 0 else -1
+        self.takeoff = self.collision_position
+        self.CHARGE_SPEED = min(type(self).CHARGE_SPEED, abs(gap) / self.TIMINGS['charge'])
         self._jump_time = 0.0
         self._velocity_y = 4 * self.JUMP_HEIGHT / self.TIMINGS['charge']
         self._jump_blocked = False
+        self._ceiling_blocked = False
         self._landed = False
         return 0.0, 0.0, True
 
@@ -508,6 +552,7 @@ class DiodeHopper(Enemy):
                     if bounded and self.level.blocking_contact(self, self.body, (bounded, 0)) is not None:
                         self._jump_blocked = True
                     if dy and self.level.blocking_contact(self, self.body, (0, dy)) is not None:
+                        self._ceiling_blocked = self._ceiling_blocked or dy > 0
                         self._velocity_y = min(0, self._velocity_y) if dy > 0 else 0
                         self._landed = dy < 0
                     if travel_end < elapsed + span:
@@ -520,12 +565,115 @@ class DiodeHopper(Enemy):
             remaining -= span
 
 
-class CoilSentry(Enemy):
+class VolleyEnemy(Enemy):
+    """같은 예고에서 나온 여러 탄은 하나의 공격 ID와 피격 이력을 공유한다."""
+
+    SHOT_INTERVAL = .32
+    MUZZLE_OFFSET = 0
+    BOLT_HEIGHTS = (36, 36)
+
+    def __init__(self, clips, **kwargs):
+        super().__init__(clips, **kwargs)
+        self.extra_attacks = []
+        self.bolts = []
+        self._volley_time = 0.
+        self._shots_fired = 0
+        self.bolt_animation = SpritePlayer(clips['bolt'])
+
+    @property
+    def volley_clip(self):
+        return self.clips[self.VOLLEY_STATE]
+
+    @property
+    def frame(self):
+        if self.state == self.VOLLEY_STATE and self._shots_fired:
+            age = max(0., self.state_elapsed - (self._shots_fired - 1) * self.SHOT_INTERVAL)
+            return _frame_at(self.volley_clip, age)
+        return super().frame
+
+    @property
+    def bolt(self):
+        return self.bolts[0] if self.bolts else None
+
+    def take_hit(self, direction=0):
+        super().take_hit()
+        if self.hp == 0:
+            self.bolts.clear()
+            self.extra_attacks.clear()
+
+    def _start_volley(self):
+        self._volley_time = 0.
+        self._shots_fired = 1
+        self.bolts = [self._muzzle(0)]
+        self.bolt_animation.play(self.clips['bolt'], restart=True)
+
+    def _muzzle(self, index):
+        return self.x + self.MUZZLE_OFFSET * self.facing, self.y + self.BOLT_HEIGHTS[index]
+
+    def _projectile_limits(self):
+        if self.room is None:
+            return -inf, inf
+        left, _, right, _ = self.level.layout.rooms[self.room]
+        return left, right
+
+    def _move_projectile(self, position, velocity, box, elapsed, step):
+        x, y = position
+        left, right = self._projectile_limits()
+        requested = velocity * step
+        low, bottom, high, top = box.bounds
+        if x + low < left or x + high > right:
+            return None
+        distance = min(right - high, max(left - low, x + requested)) - x
+        ox, oy = x - self.x, y - self.y
+        probe = Collider((ox + low, oy + bottom, ox + high, oy + top), 'enemy', blocks={'terrain'})
+        if self.level.collision_overlaps(self, probe, response=CollisionResponse.BLOCK):
+            return None
+        contact = self.level.blocking_contact(self, probe, (distance, 0)) if distance else None
+        moved = distance if contact is None else distance * contact
+        if moved:
+            times = elapsed, elapsed + moved / velocity
+            self.extra_attacks.append((box, (times, position, (moved, 0.), self._charge_id)))
+        if contact is None and abs(moved - requested) <= 1e-9:
+            return x + moved, y
+        return None
+
+    def _advance_bolt(self, elapsed, step):
+        if self.last_contact_charge == self._charge_id:
+            self.bolts.clear()
+            return
+        end = self._volley_time + step
+        pending = [(position, 0.) for position in self.bolts]
+        while self._shots_fired < self.shot_count:
+            fire_at = self._shots_fired * self.SHOT_INTERVAL
+            if fire_at > end + 1e-9:
+                break
+            pending.append((self._muzzle(self._shots_fired), min(step, max(0., fire_at - self._volley_time))))
+            self._shots_fired += 1
+        self._volley_time = end
+        self.bolts = []
+        for position, delay in pending:
+            result = self._move_projectile(position, self.facing * self.BOLT_SPEED, self.bolt_box,
+                                           elapsed + delay, step - delay)
+            if result is not None:
+                self.bolts.append(result)
+        self.bolt_animation.update(step)
+
+    def _draw(self, transform, opacity):
+        super()._draw(transform, opacity)
+        if not self.combat_effects and self.last_contact_charge != self._charge_id:
+            frame = self.bolt_animation.frame
+            size = tuple(value * self.DRAW_SCALE for value in frame.rect[2:])
+            for position in self.bolts:
+                draw_sprite(frame, transform, position, size, opacity, flip_x=self.facing < 0)
+
+
+class CoilSentry(VolleyEnemy):
+    VOLLEY_STATE = 'charge'
     PATROLS = False
     MAX_HP = 3
     DRAW_SCALE = 2
     CHARGE_SPEED = 0
-    TIMINGS = Enemy.TIMINGS | {'windup': .80, 'charge': 1.00, 'recover': .90}
+    TIMINGS = Enemy.TIMINGS | {'windup': .80, 'charge': 1.32, 'recover': .90}
     CLIP_NAMES = (*TIMINGS, 'bolt')
     LOOP_CLIPS = (*Enemy.LOOP_CLIPS, 'bolt')
     body = Collider((-23, 0, 23, 72), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
@@ -533,22 +681,17 @@ class CoilSentry(Enemy):
     colliders = (body,)
     bolt_box = Collider((-10, -8, 10, 8), 'enemy-bolt')
     BOLT_SPEED = 330
+    shot_count = 2
 
     def __init__(self, clips, **kwargs):
         super().__init__(clips, **kwargs)
-        self.extra_attacks = []
-        self.bolt = None
         self._bolt_charge = None
-        self.bolt_animation = SpritePlayer(clips['bolt'])
-
-    def take_hit(self, direction=0):
-        super().take_hit()
 
     def update(self, dt):
         self.extra_attacks.clear()
         super().update(dt)
         if self.state != 'charge' or self.last_contact_charge == self._charge_id:
-            self.bolt = None
+            self.bolts.clear()
 
     def _approach(self, target, dt):
         gap = target.x - self.x
@@ -565,79 +708,99 @@ class CoilSentry(Enemy):
     def _record_motion(self, elapsed, step, distance, charge_id):
         self.motion.append(((elapsed, elapsed + step), self.collision_position, (0, 0), None))
         if charge_id is None:
-            self.bolt = None
+            self.bolts.clear()
             return
         if self._bolt_charge != charge_id:
             self._bolt_charge = charge_id
-            self.bolt = self.x, self.y + 36
-            self.bolt_animation.play(self.clips['bolt'], restart=True)
-        if self.bolt is None or self.last_contact_charge == charge_id:
-            return
-        x, y = self.bolt
-        distance = self.facing * self.BOLT_SPEED * step
-        if self.room is not None:
-            left, _, right, _ = self.level.layout.rooms[self.room]
-            distance = min(right - 10, max(left + 10, x + distance)) - x
-        # 지형은 enemy 레이어를 막는다. 탄의 현재 위치만큼 로컬 판정을 옮겨 조회한다.
-        offset_x, offset_y = x - self.x, y - self.y
-        probe = Collider((offset_x - 10, offset_y - 8, offset_x + 10, offset_y + 8),
-                         'enemy', blocks={'terrain'})
-        contact = self.level.blocking_contact(self, probe, (distance, 0))
-        moved = distance if contact is None else distance * contact
-        if moved:
-            self.extra_attacks.append((self.bolt_box, ((elapsed, elapsed + abs(moved) / self.BOLT_SPEED),
-                                                      (x, y), (moved, 0), charge_id)))
-        self.bolt = (x + moved, y) if contact is None and abs(moved) >= self.BOLT_SPEED * step - 1e-9 else None
-        self.bolt_animation.update(step)
-
-    def _draw(self, transform, opacity):
-        super()._draw(transform, opacity)
-        if self.bolt is not None and self.last_contact_charge != self._charge_id:
-            frame = self.bolt_animation.frame
-            width, height = frame.rect[2:]
-            draw_sprite(frame, transform, self.bolt, (width * 2, height * 2), opacity,
-                        flip_x=self.facing < 0)
+            self._start_volley()
+        self._advance_bolt(elapsed, step)
 
 
-class PowerAssembly(Enemy):
+class PowerAssembly(VolleyEnemy):
+    VOLLEY_STATE = 'shot'
+    BODY_DRAW_ORDER = -1
     PATROLS = False
-    MAX_HP = 8
-    DRAW_SCALE = 4
+    MAX_HP = 24
+    DRAW_SCALE = 2
     CHARGE_SPEED = 0
-    TIMINGS = {'idle': .36, 'lash_windup': .58, 'lash': .18, 'shot_windup': .72, 'shot': 1.12,
-               'jump_windup': .64, 'leap': .70, 'slam': .20, 'recover': .96}
-    CLIP_NAMES = (*TIMINGS, 'bolt')
+    TIMINGS = {'idle': .36, 'intro': 1., 'lash_windup': .68, 'lash': .20, 'shot_windup': .72,
+               'shot': 2.20, 'jump_windup': .64, 'leap': .70, 'slam': .20, 'recover': .90,
+               'overload': 1.10, 'surge_windup': .85, 'surge': 1.35, 'stagger': 1.05}
+    CLIP_STATES = {'lash_recover': 'recover', 'shot_recover': 'recover',
+                   'shot_high': 'shot', 'shot_high_windup': 'shot_windup'}
+    CLIP_NAMES = (*TIMINGS, *CLIP_STATES, 'bolt')
     LOOP_CLIPS = ('idle', 'bolt')
     NEXT = {'lash_windup': 'lash', 'shot_windup': 'shot', 'jump_windup': 'leap', 'leap': 'slam',
+            'surge_windup': 'surge', 'surge': 'stagger', 'stagger': 'idle',
             'lash': 'recover', 'shot': 'recover', 'slam': 'recover', 'recover': 'idle'}
     body = Collider((-128, 0, 128, 272), 'enemy', blocks={'terrain'}, overlaps={'player', 'sword'})
     attack_body = body
     colliders = (body,)
-    lash_boxes = {-1: Collider((-328, 12, -72, 192), 'boss-lash'),
-                  1: Collider((72, 12, 328, 192), 'boss-lash')}
+    lash_boxes = {-1: Collider((-328, 12, -72, 120), 'boss-lash'),
+                  1: Collider((72, 12, 328, 120), 'boss-lash')}
     slam_box = Collider((-292, 0, 292, 108), 'boss-slam')
     bolt_box = Collider((-24, -20, 24, 20), 'boss-bolt')
+    wave_box = Collider((-16, 0, 16, 48), 'boss-wave')
+    MUZZLE_OFFSET = 140
+    SHOT_INTERVAL = .52
+    BOLT_SPEED = 430
+    BOLT_HEIGHTS = (88, 152)
 
     def __init__(self, clips, *, position, x_limits, room):
         super().__init__(clips, position=position, x_limits=x_limits, room=room)
         self.floor = self.y
-        self.extra_attacks = []
         self.landing = self.leap_start = self.x
-        self.bolt = None
-        self.bolt_animation = SpritePlayer(clips['bolt'])
+        self.phase = 1
+        self.waves = []
+        self.fx_events = []
+        self._introduced = False
+        self._first_attack = 'lash_windup'
+
+    @property
+    def shot_count(self):
+        return self.phase + 1
+
+    def _muzzle(self, index):
+        # 과부하에서는 같은 두 총구 중 높은 쪽에서 교대로 시작한다.
+        return super()._muzzle((index + self.phase - 1) % len(self.BOLT_HEIGHTS))
+
+    def _shot_clip_name(self, index):
+        _, muzzle_y = self._muzzle(index)
+        return 'shot_high' if muzzle_y == self.y + self.BOLT_HEIGHTS[1] else 'shot'
+
+    @property
+    def volley_clip(self):
+        return self.clips[self._shot_clip_name(max(0, self._shots_fired - 1))]
+
+    @property
+    def wave_speed(self):
+        return 320 if self.phase == 2 else 290
 
     def take_hit(self, direction=0):
         super().take_hit()
+        if self.hp == 0:
+            self.waves.clear()
+
+    def _projectile_limits(self):
+        left, right = super()._projectile_limits()
+        gate_left, _, gate_right, _ = self.level.layout.boss_gate
+        if gate_left <= left < gate_right:
+            left = gate_right
+        elif gate_left < right <= gate_right:
+            right = gate_left
+        return left, right
 
     def update(self, dt):
         self.motion.clear()
         self.extra_attacks.clear()
+        self.fx_events.clear()
         self.hit_remaining = max(0.0, self.hit_remaining - dt)
         target = self.level.player
         if self.level.layout._visible_room() != self.room:
             if self.state != 'idle':
                 self.y = self.floor
-                self.bolt = None
+                self.bolts.clear()
+                self.waves.clear()
                 self._set_state('idle')
             return
         elapsed = 0.0
@@ -650,36 +813,61 @@ class PowerAssembly(Enemy):
             self.state_remaining -= step
             if self.state_remaining > 1e-9:
                 continue
-            if self.state == 'idle':
+            if self.state in ('idle', 'intro', 'overload'):
                 gap = target.x - self.x
-                if abs(gap) <= 540:
-                    self._choose_attack(target, gap)
+                if abs(gap) > 540:
+                    self._set_state('idle')
+                elif not self._introduced:
+                    self._introduced = True
+                    self._set_state('intro')
+                elif self.phase == 1 and self.hp <= self.MAX_HP // 2:
+                    self._set_state('overload')
                 else:
-                    self.state_remaining = self.TIMINGS['idle']
+                    self._choose_attack(target, gap)
+            elif self.state in ('recover', 'stagger') and self.phase == 1 and self.hp <= self.MAX_HP // 2:
+                self._set_state('overload')
             else:
                 self._set_state(self.NEXT[self.state])
 
     def _set_state(self, state):
+        recovery = f'{self.state}_recover'
+        clip = recovery if state == 'recover' and recovery in self.CLIP_STATES else state
+        if state == 'shot_windup':
+            clip = self._shot_clip_name(0) + '_windup'
         self.state = state
         self.state_remaining = self.TIMINGS[state]
-        self.animation.play(self.clips[state], restart=True)
+        self.animation.play(self.clips[clip], restart=True)
+        if state in ('intro', 'overload', 'lash', 'shot', 'slam', 'surge', 'stagger'):
+            self.fx_events.append((state, self.x, self.y))
         if state == 'shot':
-            self.bolt = self.x + 140 * self.facing, self.y + 88
-            self.bolt_animation.play(self.clips['bolt'], restart=True)
-        elif state == 'recover':
-            self.bolt = None
+            self._start_volley()
+        elif state == 'surge':
+            self.waves = [(self.x + side * 132, self.floor, side) for side in (-1, 1)]
+        elif state == 'overload':
+            self.phase = 2
+        elif state in ('recover', 'stagger'):
+            self.bolts.clear()
+            self.waves.clear()
 
     def _choose_attack(self, target, gap):
         if gap:
             self.facing = 1 if gap > 0 else -1
+        slot = self._charge_id % 4
         self._charge_id += 1
-        if self._charge_id % 3 == 0:
+        if slot == 0:
+            self._first_attack = 'lash_windup' if abs(gap) <= 340 else 'shot_windup'
+            state = self._first_attack
+        elif slot == 1:
+            state = 'shot_windup' if self._first_attack == 'lash_windup' else 'jump_windup'
+        elif slot == 2:
+            state = 'jump_windup' if self._first_attack == 'lash_windup' else 'lash_windup'
+        else:
+            state = 'surge_windup'
+        if state == 'jump_windup':
             self.leap_start = self.x
             left, right = self.x_limits
             self.landing = min(right, max(left, target.x + self.facing * 40))
-            self._set_state('jump_windup')
-        else:
-            self._set_state('lash_windup' if abs(gap) <= 340 else 'shot_windup')
+        self._set_state(state)
 
     def _advance(self, elapsed, step):
         times = elapsed, elapsed + step
@@ -695,63 +883,17 @@ class PowerAssembly(Enemy):
             self.extra_attacks.append((self.lash_boxes[self.facing], (times, (x, y), delta, self._charge_id)))
         elif self.state == 'slam':
             self.extra_attacks.append((self.slam_box, (times, (x, y), delta, self._charge_id)))
-        elif self.bolt is not None:
+        elif self.state == 'shot':
             self._advance_bolt(elapsed, step)
+        elif self.state == 'surge':
+            surviving = []
+            if self.last_contact_charge != self._charge_id:
+                for wx, wy, side in self.waves:
+                    result = self._move_projectile((wx, wy), side * self.wave_speed, self.wave_box, elapsed, step)
+                    if result is not None:
+                        surviving.append((*result, side))
+            self.waves = surviving
 
-    def _advance_bolt(self, elapsed, step):
-        x, y = self.bolt
-        layout = self.level.layout
-        left, _, right, _ = layout.rooms[self.room]
-        gate_left, _, gate_right, _ = layout.boss_gate
-        if gate_left <= left < gate_right:
-            left = gate_right
-        elif gate_left < right <= gate_right:
-            right = gate_left
-        speed = self.facing * 430
-        half_width = self.bolt_box.bounds[2]
-        distance = min(right - half_width, max(left + half_width, x + speed * step)) - x
-        offset_x, offset_y = x - self.x, y - self.y
-        probe = Collider((offset_x - half_width, offset_y - 20, offset_x + half_width, offset_y + 20),
-                         'enemy', blocks={'terrain'})
-        if self.level.collision_overlaps(self, probe, response=CollisionResponse.BLOCK):
-            self.bolt = None
-            return
-        contact = self.level.blocking_contact(self, probe, (distance, 0)) if distance else None
-        if contact is not None:
-            distance *= contact
-        if distance and self._charge_id != self.last_contact_charge:
-            ids = self._charge_id
-            self.extra_attacks.append((self.bolt_box, ((elapsed, elapsed + distance / speed),
-                                                      (x, y), (distance, 0), ids)))
-        next_x = x + distance
-        self.bolt = ((next_x, y) if contact is None and left + half_width < next_x < right - half_width
-                     else None)
-        self.bolt_animation.update(step)
-
-    def _draw(self, transform, opacity):
-        super()._draw(transform, opacity)
-        if self.bolt is not None and self.last_contact_charge != self._charge_id:
-            frame = self.bolt_animation.frame
-            width, height = frame.rect[2:]
-            draw_sprite(frame, transform, self.bolt, (width * self.DRAW_SCALE, height * self.DRAW_SCALE), opacity,
-                        flip_x=self.facing < 0)
-
-    def _draw_warning(self, transform, opacity):
-        if self.state in ('jump_windup', 'leap', 'slam'):
-            left, _, right, _ = self.slam_box.bounds_at((self.landing, self.floor))
-            color = (255, 202, 114) if self.state == 'slam' else (231, 101, 64)
-        elif self.state in ('lash_windup', 'lash'):
-            left, _, right, _ = self.lash_boxes[self.facing].bounds_at(self.collision_position)
-            color = (255, 217, 130) if self.state == 'lash' else (194, 116, 58)
-        else:
-            return
-        for x in range(round(left), round(right), 18):
-            draw_rect(transform, (x, self.floor + 3, min(x + 11, right), self.floor + 7), color, opacity)
-        for x in (left, right - 4):
-            draw_rect(transform, (x, self.floor + 3, x + 4, self.floor + 15), color, opacity)
-
-    def render_items(self):
-        return (self._room_item(self._draw_warning, -1), *super().render_items())
 
 
 ENEMY_TYPES = {'metal_dust': Enemy, 'cooling_fan': CoolingFan, 'leaking_capacitor': LeakingCapacitor,

@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pico2d.pico2d as pico
 
 from game.character import GROUND_Y
-from game.enemy import (HIT_REACTION_SECONDS, HIT_RECOIL_SPEED, CoilSentry, CoolingFan, Enemy, PowerAssembly)
+from game.enemy import (HIT_REACTION_SECONDS, HIT_RECOIL_SPEED, CoilSentry, CoolingFan, DiodeHopper, Enemy, PowerAssembly)
 from game_framework import Collider, GameObject, ImageRef, Level, SpriteClip, SpriteFrame
 
 
@@ -53,7 +53,7 @@ class EnemyFeedbackTests(unittest.TestCase):
                 self.assertEqual(overlay.kwargs, body.kwargs)
 
     def test_regular_recoil_continues_in_the_original_direction_after_repeat_hit(self):
-        enemy = self.spawn_recovering(position=(0, GROUND_Y))
+        enemy = self.spawn_recovering(DiodeHopper, position=(0, GROUND_Y))
         enemy.take_hit(1)
         self.level.update(.05)
         enemy.take_hit(-1)

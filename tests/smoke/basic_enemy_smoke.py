@@ -41,7 +41,7 @@ class BasicEnemySmoke(CharacterScene):
 
     def exercise(self):
         actor, enemy = self.character, self.level.enemy
-        assert actor.hp == 5 and enemy.hp == 3
+        assert actor.hp == 5 and enemy.hp == enemy.MAX_HP
         actor.x = enemy.x_limits[0] - 30
         self.capture('enemy-initial')
         yield from self.wait_until(lambda: enemy.state == 'approach')
@@ -96,7 +96,7 @@ class BasicEnemySmoke(CharacterScene):
         push_restart()
         yield .05
         assert self.character is not actor and self.level.enemy is not enemy
-        assert self.character.hp == 5 and self.level.enemy.hp == 3
+        assert self.character.hp == 5 and self.level.enemy.hp == self.level.enemy.MAX_HP
         assert not self.character.pressed
         push_key(pico.SDLK_RETURN, pico.SDL_KEYUP)
         self.capture('enemy-restarted')
@@ -169,7 +169,7 @@ class BasicEnemySmoke(CharacterScene):
         push_key(pico.SDLK_LSHIFT, pico.SDL_KEYUP)
 
         yield from self.wait_until(lambda: actor.grounded and actor.state != 'hurt')
-        for hp in (2, 1, 0):
+        for hp in reversed(range(enemy.MAX_HP)):
             actor.x, actor.facing = enemy.x - 70, 1
             push_key(pico.SDLK_j)
             push_key(pico.SDLK_j, pico.SDL_KEYUP)
@@ -181,13 +181,13 @@ class BasicEnemySmoke(CharacterScene):
         yield .05
         push_key(pico.SDLK_RETURN, pico.SDL_KEYUP)
         actor, enemy = self.character, self.level.enemy
-        assert enemy.hp == 3 and actor.hp == 5
+        assert enemy.hp == enemy.MAX_HP and actor.hp == 5
         enemy.state, enemy.state_remaining = 'recover', 10.0
         actor.x, actor.facing = enemy.x + 70, -1
         push_key(pico.SDLK_j)
         push_key(pico.SDLK_j, pico.SDL_KEYUP)
         yield .4
-        assert enemy.hp == 2
+        assert enemy.hp == enemy.MAX_HP - 1
         self.capture('enemy-left-hit')
         push_key(pico.SDLK_F6)
         yield .1

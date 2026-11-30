@@ -18,8 +18,8 @@ from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_con
 
 from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, WARDEN_FX, Character, _load_clip, load_clips
 from .effects import DashEffect, SpriteEffect, TransientEffect
-from .impact_effects import ImpactBurst, FallenEnemy
-from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE
+from .impact_effects import ImpactBurst, FallenEnemy, AssemblyCollapse
+from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE, BOSS_DEATH_FREEZE
 from .encounters import room_encounters
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, MAX_CAST_CHARGES, SIZE as CHARGE_SIZE, Charge, ChargeArt
@@ -440,6 +440,11 @@ class GameplayLevel(Level):
             self.pits.observe(self.player)
         protected_until = max(self.player.invulnerability_remaining, self.player.teleport_guard_remaining)
         super().update(dt)
+        if self.boss is not None:
+            for state, _, _ in self.boss.fx_events:
+                if state in ('intro', 'overload', 'slam', 'surge'):
+                    self.impact_shake.trigger(boss_event=state)
+            self.boss.fx_events.clear()
         if self.pits is not None and self.pits.resolve(self.player):
             # 복귀 변위를 검격·적 접촉 sweep의 이동 경로로 취급하지 않는다.
             return
@@ -635,6 +640,11 @@ class GameplayLevel(Level):
         self.spawn(ImpactBurst(point, direction, strong=enemy.hp == 0))
         self.impact_shake.trigger(hit=enemy.hp > 0)
         if enemy.hp == 0:
+            if isinstance(enemy, PowerAssembly):
+                self.spawn(AssemblyCollapse(enemy, enemy.combat_effects))
+                self.impact_shake.trigger(boss_event='death')
+                self.impact_clock.trigger(BOSS_DEATH_FREEZE)
+                return
             frame = enemy.frame
             size = tuple(value * enemy.DRAW_SCALE for value in frame.rect[2:])
             self.spawn(FallenEnemy(frame, (enemy.x, enemy.y), size, enemy.facing, direction))

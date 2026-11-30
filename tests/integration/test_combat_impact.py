@@ -30,7 +30,7 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
 
     def test_survivor_has_feedback_without_global_freeze(self):
         self.strike()
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
         self.assertIsNone(self.level.impact_clock.profile)
         self.assertEqual(self.level.impact_shake.duration, .16)
         self.assertTrue(any(isinstance(obj, ImpactBurst) for obj in self.level.objects))
@@ -42,7 +42,7 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
         elapsed = self.level.impact_shake.elapsed
         self.level.update(.02)
         self.assertGreater(self.level.impact_shake.elapsed, elapsed)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
 
     def test_whiff_never_shakes_camera(self):
         self.enemy.x = 400
@@ -51,7 +51,7 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
             self.level.update(.01)
             self.assertEqual(self.level.impact_shake.offset, (0., 0.))
             self.assertEqual(self.level.impact_shake.duration, 0.)
-        self.assertEqual(self.enemy.hp, 3)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP)
 
     def test_kill_is_immediate_but_visuals_remain_and_reset_clears_them(self):
         self.enemy.hp = 1
@@ -111,7 +111,7 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
                 self.enemy.state, self.enemy.state_remaining = 'charge', .24
                 for dt in steps:
                     self.level.update(dt)
-                self.assertEqual((self.actor.hp, self.enemy.hp), (5, 2))
+                self.assertEqual((self.actor.hp, self.enemy.hp), (5, self.enemy.MAX_HP - 1))
                 self.assertGreater(self.enemy._recoil_remaining, 0)
 
     def test_killed_charger_cannot_cancel_a_later_target_in_the_same_swing(self):
@@ -134,7 +134,7 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
                         self.level.enemies.reverse()
                     for dt in steps:
                         self.level.update(dt)
-                    self.assertEqual((self.actor.hp, self.enemy.hp, other.hp), (5, 0, 2))
+                    self.assertEqual((self.actor.hp, self.enemy.hp, other.hp), (5, 0, other.MAX_HP - 1))
 
     def test_hurt_recoil_starts_only_after_freeze_recovery(self):
         self.actor.take_hit(-1)
@@ -171,7 +171,7 @@ class AttackReachTests(unittest.TestCase):
     def test_visible_swing_reaches_enemy_and_stops_outside_edge(self):
         for airborne in (False, True):
             for side in (-1, 1):
-                for distance, expected_hp in ((120, 2), (166, 2), (170, 3)):
+                for distance, expected_hp in ((120, 1), (166, 1), (170, 2)):
                     with self.subTest(airborne=airborne, side=side, distance=distance):
                         scene = CharacterScene()
                         scene.enter(self.app)
@@ -190,7 +190,7 @@ class AttackReachTests(unittest.TestCase):
                             scene.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
                             scene.level.update(.03)
                             self.assertEqual(enemy.hp, expected_hp)
-                            if expected_hp == 2:
+                            if expected_hp < enemy.MAX_HP:
                                 self.assertGreater(side * (enemy.x - side * distance), 0)
                                 self.assertEqual(scene.level.impact_shake.duration, .16)
                             scene.level.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_j))
@@ -210,6 +210,6 @@ class AttackReachTests(unittest.TestCase):
             enemy.state, enemy.state_remaining = 'recover', 10
             scene.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
             scene.level.update(.03)
-            self.assertEqual(enemy.hp, 2)
+            self.assertEqual(enemy.hp, enemy.MAX_HP - 1)
         finally:
             scene.exit()

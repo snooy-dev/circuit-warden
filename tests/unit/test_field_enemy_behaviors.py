@@ -58,8 +58,8 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
         enemy.update(.32)
         self.assertEqual(enemy.state, 'recover')
         self.assertAlmostEqual(enemy.y, 0)
-        self.assertAlmostEqual(enemy.x, 140.8)
-        self.assertEqual(enemy.hp, 2)
+        self.assertAlmostEqual(enemy.x, 120)
+        self.assertEqual(enemy.hp, enemy.MAX_HP)
 
     def test_hopper_sweeps_thin_wall_and_ceiling_without_crossing(self):
         for bounds in ((60, 0, 61, 180), (-100, 85, 200, 86)):
@@ -98,10 +98,11 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
         remaining, height = enemy.state_remaining, enemy.y
         enemy.take_hit(-1)
         enemy.update(.065)
-        self.assertEqual(enemy.hp, 1)
+        self.assertEqual(enemy.hp, enemy.MAX_HP - 1)
         self.assertAlmostEqual(enemy.state_remaining, remaining)
         self.assertAlmostEqual(enemy.y, height)
         self.assertTrue(all(m[3] is None for m in enemy.motion))
+        enemy.take_hit()
         enemy.take_hit()
         self.assertIsNone(enemy.level)
 
@@ -125,7 +126,7 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
         self.assertAlmostEqual(enemy.x, enemy.home_x)
         self.assertAlmostEqual(enemy.y, enemy.floor)
 
-    def test_sentry_warns_then_emits_one_horizontal_bolt(self):
+    def test_sentry_locks_horizontal_volley_and_stops_after_hit(self):
         level, enemy = self.make_enemy(CoilSentry)
         enemy.update(.19)
         self.assertEqual(enemy.state, 'windup')
@@ -165,7 +166,7 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
         level, enemy = self.make_enemy(CoilSentry)
         level.layout.rooms['room'] = (-100, -50, 180, 200)
         self.start_attack(enemy)
-        enemy.update(.8)
+        enemy.update(.90)
         self.assertIsNone(enemy.bolt)
         self.assertAlmostEqual(enemy.extra_attacks[0][1][2][0], 170)
 

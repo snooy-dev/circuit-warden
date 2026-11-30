@@ -89,7 +89,7 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         self.scene.handle_event(event)
         for _ in range(30):
             self.scene.update(1 / 60)
-        self.assertEqual((first.hp, second.hp), (2, 2))
+        self.assertEqual((first.hp, second.hp), (first.MAX_HP - 1, second.MAX_HP - 1))
         self.assertEqual(actor.hp, actor.MAX_HP)
 
     def test_inactive_enemy_bodies_only_stop_falls_by_inflicting_damage(self):
@@ -149,9 +149,9 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         self.assertTrue(all(dx < 0 for _, _, (dx, _), charge in fan.motion if charge is not None))
         actor.x = fan.x + 75
         start_x = fan.x
-        fan.update(1.77)
+        fan.update(fan.TIMINGS['recover'] + .18 + .48 + .46 + .01)
         self.assertEqual((fan.state, fan.y, fan.facing), ('recover', start[1], 1))
-        self.assertAlmostEqual(fan.x, min(fan.x_limits[1], start_x + 350 * fan.TIMINGS['charge']))
+        self.assertAlmostEqual(fan.x, min(fan.x_limits[1], start_x + fan.FLIGHT_SPEED * fan.TIMINGS['charge']))
         fan.x = fan.x_limits[1]
         fan.state, fan.state_remaining = 'charge', .20
         fan.update(.10)
@@ -207,7 +207,7 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
         start = cap.collision_position
         self.assertFalse(overlaps(actor.hurt_box, cap.hurt_box))
         self.assertTrue(actor.can_place_center(actor.center))
-        level.update(.81)
+        level.update(cap.TIMINGS['idle'] + cap.TIMINGS['windup'] - .03)
         self.assertEqual((cap.state, actor.hp), ('windup', actor.MAX_HP))
         level.update(.05)
         self.assertEqual((cap.state, actor.hp, cap.collision_position),

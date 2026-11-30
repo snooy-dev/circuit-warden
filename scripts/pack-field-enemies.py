@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'art/enemies/field-expansion'
 ASSETS = ROOT / 'assets/enemies'
 CONFIG = {
-    'diode-hopper': ((44, 32), (22, 29), [.52, .64, .72]),
-    'coil-sentry': ((36, 44), (18, 41), [.80, 1., .90]),
+    'diode-hopper': ((44, 32), (22, 29), [.56, .64, .80]),
+    'coil-sentry': ((36, 44), (18, 41), [.80, 1.32, .90]),
 }
 
 
@@ -58,7 +58,10 @@ def pack():
                 'charge': clip([2], [charge]), 'recover': clip([3, 0], [recover//2, recover-recover//2])}
         if name == 'coil-sentry':
             data['bolt'] = animations['power_assembly']['bolt']
-        animations[name.replace('-', '_')] = data
+            data['charge'] = clip([2, 3, 0], [70, 100, charge-170])
+        # 후속 영상 모션을 별도 시트로 채택했다면 원화 네 키의 재포장으로 되돌리지 않는다.
+        if animations[name.replace('-', '_')]['idle']['file'] == output.name:
+            animations[name.replace('-', '_')] = data
         provenance['assets'][name] = {'source': f'../../art/enemies/field-expansion/source/{name}.png',
             'sha256': hashlib.sha256(output.read_bytes()).hexdigest(), 'visible_bounds': boxes,
             'cell': cell, 'pivot': pivot, 'world_scale': 2}
