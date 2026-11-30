@@ -98,7 +98,7 @@ class LevelPitTests(unittest.TestCase):
         self.assertIsNone(link.level)
         self.assertGreater(actor.invulnerability_remaining, 0)
 
-    def test_lethal_fall_stays_dead_then_restart_and_room_change_forget_approach(self):
+    def test_lethal_fall_then_level_reset_and_room_change_forget_approach(self):
         level = self.scene.level
         pit = level.pits.rooms['S04'][0]
         actor = self.place('S04', pit, 'right')
@@ -108,7 +108,7 @@ class LevelPitTests(unittest.TestCase):
         self.assertEqual((actor.hp, actor.state), (0, 'hurt'))
         self.scene.update(.5)
         self.assertEqual(actor.hp, 0)
-        self.scene.restart_from_pause()
+        level.reset_combat()
         self.assertEqual(level.player.hp, level.player.MAX_HP)
         self.assertIsNone(level.pits.falling)
         self.assertFalse(level.pits.sides)

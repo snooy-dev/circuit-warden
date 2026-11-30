@@ -6,7 +6,8 @@
 
 - **전 종 전투·2×2 동작 개선 완료:** 일반5종의 난도·예고·고유 효과와 보스4공격·과부하·붕괴를 적용했다. 전 종 외곽선을 제거하고 원화·로컬 영상 자세를 공통 피벗과2배 표시로 연결했다. 보스 고탄 손 위치·케이블 회수와 다이오드 착지 연결도 수정했다. 표적 자동54개, 실제 SDL 전 종 좌우·보스 전 패턴·화면 격자와 최신 main 통합 후 보스 처치·출구를 확인했다. [실제 화면](figures/enemy-combat-quality/after.jpg) · [동작 미리보기](figures/enemy-combat-quality/grid2-motion.gif) · [참고 분석·전 종 평가](research/enemy-combat-quality.md) · [검증·한계](../specs/045-enemy-combat-quality/verification.md). 먼지 제작 경고3건·일부 발끝1논리 픽셀 차이와 사용자 직접 재미·난도 미확인은 구분해 남겼다.
 
-- **하단 상시 안내 제거:** 중앙 하단의 구역명·TAB MAP 안내를 제거했다. 실제 SDL 화면에서 숨김과 Tab 지도 열기·닫기를 확인했다. 상호작용·사망·진행 알림은 유지한다. [화면](figures/gameplay-hud/no-area-hint.png). 로컬 적용이며 후속 PR은 미게시.
+- **워든 사망 연출·리스폰:** 체력 0에서 방전·소멸·암전 후 전원 초입(FAN INTAKE)으로 돌아가 사용자 선택대로 진행을 초기화한다. 사망 중 메뉴 Restart도 같은 시작점으로 복귀한다. 표적 자동 검사 8개와 네 구역·두 창 크기 및 사망 중 메뉴 재시작의 실제 SDL 9사례를 통과했다. 사용자 직접 난이도·연출 평가는 미확인이다. [연출 화면](figures/player-death/discharge.png) · [명세](../specs/046-player-death-respawn/spec.md) · [검증](../specs/046-player-death-respawn/verification.md).
+- **하단 상시 안내 제거:** 중앙 하단의 구역명·TAB MAP 안내를 제거했다. 실제 SDL 화면에서 숨김과 Tab 지도 열기·닫기를 확인했다. 상호작용·사망·진행 알림은 유지한다. [화면](figures/gameplay-hud/no-area-hint.png). PR #40으로 main에 반영했다.
 
 - **공중 전하 생성 개선:** R당 배터리1칸·전하3개, 연속3회 총9개 생성으로 변경했다. 상단·전방을 우선하고 기존 전하와 예약을 유지하며 각 전하가 독립적으로 만료한다. 표적 자동11개·두 창 크기 네 구역의 지상/공중 SDL16사례를 통과했다. 사용자 직접 조작감은 미확인이다. [검증](../specs/045-aerial-charge-generation/verification.md). [명세](../specs/045-aerial-charge-generation/spec.md) · [영역 이펙트 제안·미적용](../specs/045-aerial-charge-generation/effect-proposal.md).
 - **우클릭 대상 예고:** 실제 자동 선택 전하 하나에 흰 네 귀퉁이를 표시한다. 선택 함수 공유·표적2검사와 실제 SDL 소비 전후를 확인했다. [화면](figures/gameplay-hud/auto-target/before.png) · [검증](../specs/043-gameplay-hud/verification.md#우클릭-대상-표시). 로컬 적용이며 후속 PR은 아직 게시하지 않았다.

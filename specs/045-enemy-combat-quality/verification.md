@@ -78,3 +78,10 @@ FR-001/002는 전 종 전후 평가·참고 분석, FR-003~006은 종류별 준�
 - `.\.venv\Scripts\python.exe -m tests.smoke.enemy_combat_quality_smoke --width 1024 --case battle --output art/combat-quality/grid2/after-main`: 최신 전하·HUD와 함께 전4공격·과부하·처치·출구2440프레임, 체력5/5 통과. 실제 사격·처치 화면을 직접 확인했다.
 - 마지막 먼지 외곽색과 고탄 클립을 포함한 최종6종43몸체클립의 PNG 경계·피벗·이진 알파·흰 마스크 알파·SHA를 다시 대조했다. 검사 요약은 로컬 `art/combat-quality/grid2/final-runtime-qa.json`에 보존한다.
 - FR-008의 2×2 표시·외곽선 제거·생성 자세 통합은 art-direction·architecture·basic-enemy와 대응한다. 전 종 평가·진행 상태·동작 미리보기를 현행 자산으로 갱신했다. 변경된 문서의 로컬 링크와 `git diff --check`를 확인했다. 루트 README는 수정하지 않았고 기존 로컬 제작 자료는 삭제하지 않았다.
+
+
+### PR 게시 전 사망·리스폰 통합
+
+- 사용자 PR 생성·병합 승인 후 최신 main `173dceb`을 merge했다. 사망·리스폰 기능을 보존하고 progress 충돌은 두 항목을 모두 유지했다.
+- `.\.venv\Scripts\python.exe -m unittest tests.integration.test_player_death tests.integration.test_power_supply_boss tests.unit.test_enemy_combat_quality`: 24개 통과.
+- `.\.venv\Scripts\python.exe -m tests.smoke.enemy_combat_quality_smoke --width 1024 --case battle --output art/combat-quality/grid2/pr-final`: 전 패턴·과부하·처치·출구2441프레임, 체력5/5 통과. `git diff --check` 통과. 기존 무변경 자산·화면 검사는 재사용했다.
