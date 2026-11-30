@@ -76,7 +76,7 @@ class LevelPitTests(unittest.TestCase):
         actor.invulnerability_remaining = 10
         actor._machine.dash()
         actor.dash_phase, actor.dash_remaining = 'dash', .1
-        actor.pushback_remaining = actor._attack_recoil_remaining = .1
+        actor._attack_recoil_remaining = .1
         actor.buffered_action, actor.buffer_remaining = 'attack', .2
         actor.pressed.add(pico.SDLK_d)
         actor.attack_sweeps.append(object())
@@ -89,7 +89,7 @@ class LevelPitTests(unittest.TestCase):
         sword.assert_not_called()
         contact.assert_not_called()
         self.assertEqual((actor.hp, actor.state, actor.velocity_y), (4, 'idle', 0))
-        self.assertFalse(actor.pressed or actor.attack_sweeps or actor.pushback_remaining)
+        self.assertFalse(actor.pressed or actor.attack_sweeps or actor._attack_recoil_remaining)
         self.assertFalse(actor._attack_recoil_remaining or actor.dash_remaining)
         self.assertIsNone(actor.buffered_action)
         self.assertIsNone(actor.arrival_link)

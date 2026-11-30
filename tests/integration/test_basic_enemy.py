@@ -209,7 +209,7 @@ class BasicEnemySceneTests(unittest.TestCase):
                     self.assertEqual(actor.hp, 0 if lethal else 5)
                     if lethal:
                         self.assertFalse(charge.spent)
-                        self.assertLessEqual(actor.hurt_box[2], enemy.hurt_box[0])
+                        self.assertEqual(actor.center, before)
                         stopped = actor.center
                         self.assertIsNone(mode.teleport_link)
                         self.assertFalse(any(isinstance(obj, TeleportLink) for obj in scene.level.objects))

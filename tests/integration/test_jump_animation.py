@@ -214,15 +214,15 @@ class JumpAnimationTests(unittest.TestCase):
         self.assertEqual(actor.jump_phase, 'rise')
         self.assertIsNone(actor.buffered_action)
 
-    def test_ledge_jump_is_unavailable_after_dash_push_or_teleport(self):
-        for action in ('dash', 'push', 'teleport'):
+    def test_ledge_jump_is_unavailable_after_dash_damage_or_teleport(self):
+        for action in ('dash', 'damage', 'teleport'):
             with self.subTest(action=action):
                 scene, actor = self.platform_edge()
                 if action == 'dash':
                     self.key(scene, pico.SDLK_LSHIFT)
                     scene.update(.468)
-                elif action == 'push':
-                    actor.begin_enemy_push(1, .01)
+                elif action == 'damage':
+                    actor.take_hit(1)
                 else:
                     actor.view_bounds = actor.world_bounds
                     self.assertTrue(actor.teleport((actor.x + 10, actor.center[1])))

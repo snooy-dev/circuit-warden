@@ -20,9 +20,6 @@ from .teleport_link import DURATION as LINK_SECONDS
 
 GROUND_Y = -180
 SPEED = 240
-PUSHBACK_SPEED = 440
-PUSHBACK_SECONDS = .12
-BODY_BOUNCE_SPEED = 245
 DISPLAY_SCALE = 1
 # 이동·점프·충돌에서 사용하는 월드 키.
 BODY_HEIGHT = 83 * DISPLAY_SCALE
@@ -213,10 +210,6 @@ class Character(GameObject):
         self.impact_frozen = False
         self.teleport_guard_remaining = 0.0
         self.arrival_link = None
-        self.pushback_direction = 0
-        self.pushback_remaining = 0.0
-        self.pushback_speed = PUSHBACK_SPEED
-        self.body_bounce_used = False
         self.hurt_direction = 0
         self._attack_recoil_id = 0
         self._attack_recoil_direction = 0
@@ -325,34 +318,8 @@ class Character(GameObject):
     def move_enemy_push(self, destination):
         self.x = self.clamped_horizontal_target(destination)
 
-    def begin_enemy_push(self, direction, elapsed):
-        if self.hp == 0 or self.state == 'hurt':
-            return
-        self.ledge_jump_remaining = 0.0
-        if self.state == 'dash':
-            self._cancel_dash()
-            self._machine.end_dash()
-            if self.jump_phase is None:
-                self.player.play(self.clips['idle'])
-            else:
-                self._machine.jump()
-                self._show_jump()
-        if self.pushback_remaining == 0 or self.pushback_direction != direction:
-            self.pushback_direction = direction
-            self.pushback_remaining = PUSHBACK_SECONDS
-            self.pushback_speed = PUSHBACK_SPEED
-            self._advance_pushback(elapsed)
-
     def _cancel_dash(self):
         self.dash_phase, self.dash_remaining = None, 0.0
-
-    def _advance_pushback(self, dt):
-        step = min(dt, self.pushback_remaining)
-        if step:
-            speed = self.pushback_speed * (2 * self.pushback_remaining - step) / PUSHBACK_SECONDS
-            self.move_enemy_push(self.x + self.pushback_direction * speed * step)
-            self.pushback_remaining -= step
-        return step
 
     def recoil_from_attack(self, direction, attack_id):
         if attack_id <= self._attack_recoil_id:
@@ -362,13 +329,13 @@ class Character(GameObject):
             self._attack_recoil_direction = -direction
             self._attack_recoil_remaining = ATTACK_RECOIL_SECONDS
 
-    def _advance_attack_recoil(self, dt, body_push_time):
+    def _advance_attack_recoil(self, dt):
         step = min(dt, self._attack_recoil_remaining)
         self._attack_recoil_remaining -= step
-        if step > body_push_time:
-            distance = self._attack_recoil_direction * ATTACK_RECOIL_SPEED * (step - body_push_time)
+        if step:
+            distance = self._attack_recoil_direction * ATTACK_RECOIL_SPEED * step
             self.move_enemy_push(self.x + distance)
-        return max(step, body_push_time)
+        return step
 
     def _start_rebound(self, speed):
         self.rebounding = True
@@ -377,23 +344,6 @@ class Character(GameObject):
         self.ledge_jump_remaining = 0.0
         self.jump_phase, self.jump_elapsed = 'rise', 0.0
         self.velocity_y = self.rise_pose_speed = speed
-
-    def bounce_from_enemy(self, direction, speed, elapsed):
-        self.body_bounce_used = True
-        if self.state == 'dash':
-            self._cancel_dash()
-            self._machine.end_dash()
-        elif self.state == 'downstrike':
-            self._machine.end_downstrike()
-        if self.state in ('idle', 'run'):
-            self._machine.jump()
-        self.pushback_direction, self.pushback_speed = direction, speed
-        self.pushback_remaining = PUSHBACK_SECONDS
-        self._start_rebound(BODY_BOUNCE_SPEED)
-        self._advance_pushback(elapsed)
-        self._advance_vertical(elapsed)
-        if self.state == 'jump':
-            self._show_jump()
 
     def take_hit(self, direction=None, elapsed=0):
         if self.hp == 0 or self.invulnerability_remaining > 0:
@@ -406,7 +356,7 @@ class Character(GameObject):
         self.arrival_link = None
         self.buffered_action, self.buffer_remaining = None, 0.0
         self._cancel_dash()
-        self.pushback_remaining = self._attack_recoil_remaining = 0.0
+        self._attack_recoil_remaining = 0.0
         self.hurt_direction = -self.facing if direction is None else direction
         if self.hurt_direction:
             self.facing = -self.hurt_direction
@@ -506,7 +456,6 @@ class Character(GameObject):
         self.velocity_y = 0.0
         self.buffered_action, self.buffer_remaining = None, 0.0
         self._cancel_dash()
-        self.pushback_remaining = 0.0
         self._attack_recoil_remaining = self._downstrike_rise_remaining = 0.0
         self.jump_phase, self.jump_elapsed = None, 0.0
         self.moving_land_elapsed = None
@@ -585,7 +534,7 @@ class Character(GameObject):
         if action == 'dash':
             attack_recovery = self.state == 'attack' and self.player.elapsed + 1e-9 >= ATTACK_ACTIVE_END
             allowed = (free or attack_recovery or self.state == 'jump' and self.jump_phase in ('rise', 'fall')) and (
-                self.grounded or not self.air_dash_used) and self.pushback_remaining == 0
+                self.grounded or not self.air_dash_used)
         if action is None or not allowed or self.view_bounds is None:
             return None
         if landing and action != 'jump':
@@ -600,8 +549,6 @@ class Character(GameObject):
         self.attack_sweeps.clear()
         if self.impact_frozen:
             return
-        if self.grounded:
-            self.body_bounce_used = False
         self.invulnerability_remaining = max(0.0, self.invulnerability_remaining - dt)
         self.teleport_guard_remaining = max(0.0, self.teleport_guard_remaining - dt)
         self._begin_fall()
@@ -644,7 +591,7 @@ class Character(GameObject):
                 return
             dt, offset = dt - step, offset + step
         start_x = self.x
-        push_time = self._advance_pushback(dt)
+        push_time = 0.0
         direction = self.move_direction
         if action == 'dash':
             self._attack_recoil_remaining = self._downstrike_rise_remaining = 0.0
@@ -656,7 +603,7 @@ class Character(GameObject):
             self._play_dash_phase(entry)
             self.air_dash_used = self.dash_airborne
         else:
-            push_time = self._advance_attack_recoil(dt, push_time)
+            push_time = self._advance_attack_recoil(dt)
         if action == 'jump':
             self.jump_held = pico.SDLK_SPACE in self.pressed
             if self.state in ('jump', 'attack'):
@@ -841,7 +788,7 @@ class Character(GameObject):
             self._machine.jump()
         self.air_dash_used = False
         self.induction_spent = False
-        self.pushback_remaining = self._attack_recoil_remaining = 0.0
+        self._attack_recoil_remaining = 0.0
         self._start_rebound(downstrike.BOUNCE_SPEED)
         self._downstrike_rise_remaining = downstrike.BOUNCE_SECONDS
         self._show_jump()

@@ -2,11 +2,13 @@
 
 import json
 import unittest
+from itertools import product
 from unittest.mock import Mock, patch
 
 import pico2d.pico2d as pico
 
-from game.enemy import CoolingFan, Enemy, LeakingCapacitor, PowerAssembly
+from game.character import HURT_RISE_SPEED
+from game.enemy import CoilSentry, CoolingFan, DiodeHopper, Enemy, LeakingCapacitor, PowerAssembly
 from game.scene import CharacterScene, DEFAULT_SIZE
 from game.power_supply_map import MAP_FILE
 from game_framework.collision import overlaps
@@ -89,6 +91,35 @@ class PowerSupplyEnemyTests(PowerSupplyFixture):
             self.scene.update(1 / 60)
         self.assertEqual((first.hp, second.hp), (2, 2))
         self.assertEqual(actor.hp, actor.MAX_HP)
+
+    def test_inactive_enemy_bodies_only_stop_falls_by_inflicting_damage(self):
+        level = self.level
+        kinds = Enemy, CoolingFan, LeakingCapacitor, DiodeHopper, CoilSentry, PowerAssembly
+        for kind in kinds:
+            for state, protected in product(('idle', 'recover'), (False, True)):
+                with self.subTest(kind=kind.__name__, state=state, protected=protected):
+                    level.reset_combat()
+                    level.finish_power_entry()
+                    enemy = next(enemy for enemy in level.enemies if type(enemy) is kind)
+                    enemy.state, enemy.state_remaining = state, 1
+                    actor = level.player
+                    top = enemy.hurt_box[3]
+                    actor.x, actor.y = enemy.x, top + 4
+                    actor.invulnerability_remaining = .1 if protected else 0
+                    actor._machine.jump()
+                    actor.jump_phase, actor.velocity_y = 'fall', -170
+
+                    level.update(.05)
+
+                    if protected:
+                        self.assertEqual((actor.hp, actor.state), (actor.MAX_HP, 'jump'))
+                        self.assertEqual(actor.x, enemy.x)
+                        self.assertLess(actor.y, top)
+                        self.assertLess(actor.velocity_y, 0)
+                    else:
+                        self.assertEqual((actor.hp, actor.state), (actor.MAX_HP - 1, 'hurt'))
+                        self.assertEqual(actor.velocity_y, HURT_RISE_SPEED)
+                    self.assertIsNone(enemy.last_contact_charge)
 
     def test_dust_charge_and_recoil_cannot_leave_its_lane(self):
         enemy = next(enemy for enemy in self.level.enemies if type(enemy) is Enemy)

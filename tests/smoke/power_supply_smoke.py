@@ -288,7 +288,7 @@ class PowerSupplySmoke(CharacterScene):
                 push_key(pico.SDLK_SPACE)
                 jump_started = self.elapsed
             elif (boss.state == 'recover' and boss.state_remaining > .10 and attack_min < abs(gap) < attack_max
-                  and actor.state in ('idle', 'run') and not actor.pushback_remaining):
+                  and actor.state in ('idle', 'run')):
                 if actor.facing != toward:
                     push_key(pico.SDLK_d if toward > 0 else pico.SDLK_a)
                     yield 0

@@ -7,8 +7,8 @@ from unittest.mock import patch
 import pico2d.pico2d as pico
 
 from game.character import (ATTACK_ACTIVE_END, ATTACK_ACTIVE_START, ATTACK_REACH, ATTACK_RECOIL_SECONDS,
-                            ATTACK_RECOIL_SPEED, DASH_SECONDS, GROUND_Y, HURT_INVULNERABILITY,
-                            HURT_PUSH_SPEED, HURT_RISE_SPEED, HURT_SECONDS)
+                            ATTACK_RECOIL_SPEED, DASH_SECONDS, GRAVITY, GROUND_Y, HURT_INVULNERABILITY,
+                            HURT_PUSH_SPEED, HURT_RISE_SPEED, HURT_SECONDS, SPEED)
 from game import enemy as enemy_rules
 from game.encounters import room_encounters
 from game.combat_feedback import HURT_FREEZE
@@ -73,96 +73,66 @@ class BasicEnemyTests(CombatFixture):
         super().setUp()
         self.enemy.state, self.enemy.state_remaining = 'recover', 10
 
-    def test_body_contact_rebounds_from_either_side_without_damage_or_crossing(self):
-        for side, key in ((-1, pico.SDLK_d), (1, pico.SDLK_a)):
-            with self.subTest(side=side):
-                self.level.reset_combat()
-                actor, enemy = self.level.player, self.level.enemy
-                enemy.x, enemy.state, enemy.state_remaining = -side * 70, 'recover', 10
-                actor.pressed.add(key)
-                self.level.update(1)
-                self.assertGreater(side * (actor.x - enemy.x), 66)
-                self.assertEqual(actor.hp, 5)
+    def test_body_touch_from_either_side_damages_in_each_combat_state(self):
+        for state in ('idle', 'approach', 'windup', 'charge', 'recover'):
+            for side in (-1, 1):
+                with self.subTest(state=state, side=side):
+                    self.level.reset_combat()
+                    actor, enemy = self.level.player, self.level.enemy
+                    enemy.x = actor.x - side * 40
+                    enemy.state, enemy.state_remaining = state, .2
+                    self.level.update(.01)
+                    self.assertEqual((actor.hp, actor.state, actor.hurt_direction), (4, 'hurt', side))
 
-    def test_rebound_persists_with_forward_input_then_gives_control_back(self):
-        self.enemy.x = self.actor.body.bounds[2] - self.enemy.body.bounds[0] + 4
-        self.actor.pressed.add(pico.SDLK_d)
-        self.level.update(.03)
-        self.assertGreater(self.actor.pushback_remaining, 0)
-        start_x = self.actor.x
-        self.level.update(.06)
-        self.assertLess(self.actor.x, start_x)
-        self.level.update(.06)
-        self.assertEqual(self.actor.pushback_remaining, 0)
-        start_x = self.actor.x
-        self.level.update(.03)
-        self.assertGreater(self.actor.x, start_x)
-
-    def test_falling_onto_enemy_ejects_and_lands_without_another_bounce(self):
-        top = self.enemy.hurt_box[3]
-        self.actor.x, self.actor.y = self.enemy.x, top + 4
-        self.actor.velocity_y = -170
-        self.actor._machine.jump()
-        self.actor.jump_phase = 'fall'
+    def test_jump_with_forward_held_hurts_then_lands_on_terrain(self):
+        self.enemy.x = self.enemy.home_x = 220
+        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
         self.level.update(.05)
-        self.assertNotEqual(self.actor.x, self.enemy.x)
-        self.assertGreater(self.actor.y, top)
-        self.assertGreater(self.actor.velocity_y, 0)
-        self.assertEqual((self.actor.state, self.actor.jump_phase, self.actor.hp), ('jump', 'rise', 5))
-        for _ in range(65):
+        self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
+        hit = False
+        for _ in range(250):
             self.level.update(.01)
+            if self.actor.state == 'hurt' and not hit:
+                self.assertAlmostEqual(self.actor.y, self.enemy.hurt_box[3])
+                hit = True
+            if hit and self.actor.grounded:
+                break
+        self.assertTrue(hit)
         self.assertTrue(self.actor.grounded)
-        self.assertFalse(overlaps(self.actor.hurt_box, self.enemy.hurt_box))
+        self.assertEqual((self.actor.y, self.actor.hp), (GROUND_Y, 4))
 
-    def test_falling_next_to_a_wall_ejects_to_the_open_side(self):
-        wall = GameObject()
-        wall.colliders = (Collider((0, GROUND_Y, 20, 0), 'terrain', blocks={'player'}),)
-        self.level.spawn(wall)
-        self.actor.x, self.actor.y = self.enemy.x - 4, self.enemy.hurt_box[3] + 4
-        self.actor.velocity_y = -170
-        self.actor._machine.jump()
-        self.actor.jump_phase = 'fall'
-        for _ in range(70):
-            self.level.update(.01)
-        self.assertTrue(self.actor.grounded)
-        self.assertGreater(self.actor.hurt_box[0], self.enemy.hurt_box[2])
-        self.assertEqual(self.actor.hp, 5)
-
-    def test_steering_back_into_enemy_cannot_repeat_air_bounce(self):
-        for facing in (-1, 1):
-            with self.subTest(facing=facing):
+    def test_protected_top_contact_preserves_fall_and_horizontal_input(self):
+        for protection in ('invulnerability_remaining', 'teleport_guard_remaining'):
+            with self.subTest(protection=protection):
                 self.level.reset_combat()
                 actor, enemy = self.level.player, self.level.enemy
-                actor.view_bounds = (-500, -300, 500, 300)
-                enemy.x, enemy.facing = 70, facing
-                enemy.state, enemy.state_remaining = 'recover', 100
+                enemy.state, enemy.state_remaining = 'recover', 10
                 actor.x, actor.y = enemy.x, enemy.hurt_box[3] + 4
+                start_x, start_y = actor.collision_position
                 actor._machine.jump()
                 actor.jump_phase, actor.velocity_y = 'fall', -170
-                bounces = 0
-                for _ in range(200):
-                    actor.pressed = {pico.SDLK_d if actor.x < enemy.x else pico.SDLK_a}
-                    previous_speed = actor.velocity_y
-                    self.level.update(.01)
-                    bounces += previous_speed <= 0 < actor.velocity_y
-                    if actor.grounded:
-                        break
-                self.assertTrue(actor.grounded)
-                self.assertEqual(bounces, 1)
+                actor.pressed.add(pico.SDLK_d)
+                setattr(actor, protection, .3)
+                self.level.update(.1)
+                self.assertTrue(overlaps(actor.hurt_box, enemy.hurt_box))
+                self.assertAlmostEqual(actor.x, start_x + SPEED * .1)
+                self.assertAlmostEqual(actor.y, start_y - 170 * .1 - .5 * GRAVITY * .1 ** 2)
+                self.assertAlmostEqual(actor.velocity_y, -170 - GRAVITY * .1)
                 self.assertEqual(actor.hp, 5)
-                actor.pressed.clear()
-                self.level.update(.01)
-                self.assertFalse(actor.body_bounce_used)
 
-    def test_top_recontact_preserves_hurt_recoil(self):
-        actor, enemy = self.actor, self.enemy
-        actor.x, actor.y = enemy.x, enemy.hurt_box[3] - 1
-        actor.take_hit(1)
-        before = actor.y, actor.velocity_y, actor.hurt_remaining
-        self.level._eject_from_enemy_top(enemy, actor.x, .005, False)
-        self.assertEqual((actor.y, actor.velocity_y, actor.hurt_remaining), before)
-        self.assertEqual(actor.state, 'hurt')
-        self.assertEqual(actor.hp, 4)
+    def test_continuous_body_overlap_damages_again_when_protection_expires(self):
+        wall = GameObject()
+        wall.colliders = (Collider((-25, GROUND_Y, -24, 0), 'terrain', blocks={'player'}),)
+        self.level.spawn(wall)
+        self.enemy.x = 10
+        self.level.update(.01)
+        self.assertEqual(self.actor.hp, 4)
+        self.level.update(sum(HURT_FREEZE[:3]) - self.level.impact_clock.elapsed)
+        self.level.update(self.actor.invulnerability_remaining - .02)
+        self.assertTrue(overlaps(self.actor.hurt_box, self.enemy.hurt_box))
+        self.assertEqual(self.actor.hp, 4)
+        self.level.update(.04)
+        self.assertEqual((self.actor.hp, self.actor.state), (3, 'hurt'))
 
     def test_enemy_body_blocks_teleport_but_can_be_passed_above(self):
         self.assertFalse(self.actor.teleport((self.enemy.x, self.actor.center[1])))
@@ -171,7 +141,7 @@ class BasicEnemyTests(CombatFixture):
         with patch.object(self.actor, '_advance_vertical', side_effect=lambda dt: dt):
             self.level.update(.5)
         self.assertGreater(self.actor.x, self.enemy.x)
-        self.assertEqual(self.actor.pushback_remaining, 0)
+        self.assertEqual(self.actor.hp, 5)
 
     def test_active_window_once_per_swing_and_removal(self):
         self.enemy.x_limits = (self.enemy.x, self.enemy.x)
@@ -371,7 +341,6 @@ class EnemyChargeTests(CombatFixture):
         self.assertEqual(self.actor.hp, 4)
         self.assertEqual(self.actor.invulnerability_remaining, HURT_INVULNERABILITY)
         self.finish_hurt_freeze()
-        self.actor.invulnerability_remaining = 0
         self.level.update(enemy_rules.CHARGE_SECONDS)
         self.assertEqual((self.enemy.state, self.actor.hp), ('recover', 4))
 
@@ -424,7 +393,7 @@ class EnemyChargeTests(CombatFixture):
                 self.assertEqual(self.actor.state, 'hurt')
                 self.assertAlmostEqual(side * (self.actor.x - x), HURT_PUSH_SPEED * .14)
                 self.assertAlmostEqual(self.actor.y - GROUND_Y, HURT_RISE_SPEED * .14)
-                self.assertGreater(side * (self.actor.x - self.enemy.x), 90)
+                self.assertFalse(overlaps(self.actor.hurt_box, self.enemy.hurt_box))
 
     def test_air_damage_replaces_fall_with_recoil_before_resuming_air_control(self):
         self.start_charge()
@@ -474,7 +443,7 @@ class EnemyChargeTests(CombatFixture):
         self.assertTrue(self.actor.grounded)
         self.assertAlmostEqual(self.actor.x, fall_x)
 
-    def test_falling_onto_a_charging_enemy_ejects_once_with_damage(self):
+    def test_falling_onto_a_charging_enemy_takes_one_hit_then_lands(self):
         self.start_charge()
         self.actor.x, self.actor.y = self.enemy.x, self.enemy.hurt_box[3] + 4
         self.actor.velocity_y = -170
@@ -504,17 +473,18 @@ class EnemyChargeTests(CombatFixture):
         effects = [obj.player.clip for obj in self.level.objects if isinstance(obj, SpriteEffect)]
         self.assertEqual(effects, [self.level.combat_clips['hurt']])
 
-    def test_protected_player_at_wall_clips_the_charging_enemy(self):
+    def test_charging_enemy_passes_through_protected_player_at_wall(self):
         wall = GameObject()
         wall.colliders = (Collider((-25, GROUND_Y, -24, 0), 'terrain', blocks={'player'}),)
         self.level.spawn(wall)
         self.start_charge()
         self.actor.invulnerability_remaining = .75
-        for _ in range(3):
-            self.level.update(.09)
-            self.assertAlmostEqual(self.actor.x, 0)
-            self.assertAlmostEqual(self.enemy.hurt_box[0], self.actor.hurt_box[2])
-            self.assertEqual(self.actor.hp, 5)
+        start_x = self.enemy.x
+        self.level.update(.27)
+        self.assertAlmostEqual(self.actor.x, 0)
+        self.assertAlmostEqual(self.enemy.x, start_x - enemy_rules.CHARGE_SPEED * .27)
+        self.assertLess(self.enemy.x, self.actor.x)
+        self.assertEqual(self.actor.hp, 5)
 
     def test_damage_at_wall_lifts_without_crossing_the_wall(self):
         wall = GameObject()
@@ -530,7 +500,7 @@ class EnemyChargeTests(CombatFixture):
         self.level.update(.10)
         self.assertAlmostEqual(self.actor.hurt_box[0], -24)
         self.assertAlmostEqual(self.actor.y - GROUND_Y, HURT_RISE_SPEED * .10)
-        self.assertAlmostEqual(self.enemy.hurt_box[0], self.actor.hurt_box[2])
+        self.assertTrue(overlaps(self.actor.hurt_box, self.enemy.hurt_box))
 
     def test_long_update_reaches_charge_but_height_can_avoid_it(self):
         for airborne, expected_hp in ((True, 5), (False, 4)):
@@ -643,23 +613,16 @@ class EnemyChargeTests(CombatFixture):
         self.level.update(.1)
         self.assertEqual(self.actor.hp, 5)
 
-    def test_teleport_guard_only_prevents_damage_before_contact_deadline(self):
-        for gap, expected_hp in ((34, 5), (36, 4)):
-            with self.subTest(gap=gap):
-                self.level.reset_combat()
-                actor, enemy = self.level.player, self.level.enemy
-                actor.teleport_guard_remaining = .1
-                enemy.x = actor.body.bounds[2] - enemy.body.bounds[0] + gap
-                enemy.facing = -1
-                enemy.x_limits = (-inf, inf)
-                enemy.state, enemy.state_remaining = 'charge', enemy_rules.CHARGE_SECONDS
-                self.level.update(.11)
-                self.assertEqual(actor.hp, expected_hp)
-                self.assertEqual(actor.teleport_guard_remaining, 0)
-                if expected_hp == 4:
-                    self.assertEqual(actor.hurt_remaining, HURT_SECONDS)
-                else:
-                    self.assertGreater(actor.pushback_remaining, 0)
+    def test_charge_body_can_damage_after_teleport_guard_expires_during_contact(self):
+        self.actor.teleport_guard_remaining = .1
+        self.enemy.x = self.actor.body.bounds[2] - self.enemy.body.bounds[0] + 34
+        self.enemy.facing = -1
+        self.enemy.state, self.enemy.state_remaining = 'charge', enemy_rules.CHARGE_SECONDS
+        self.level.update(.099)
+        self.assertTrue(overlaps(self.actor.hurt_box, self.enemy.hurt_box))
+        self.assertEqual((self.actor.x, self.actor.hp), (0, 5))
+        self.level.update(.02)
+        self.assertEqual((self.actor.state, self.actor.hp), ('hurt', 4))
 
     def test_charge_can_hit_warden_before_the_warden_moves_away(self):
         self.enemy.state, self.enemy.state_remaining = 'charge', enemy_rules.CHARGE_SECONDS
