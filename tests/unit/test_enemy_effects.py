@@ -70,7 +70,7 @@ class EnemyEffectTests(unittest.TestCase):
         frame = SimpleNamespace(rect=(0, 0, 44, 32), pivot=(.5, 29 / 32))
         diode = SimpleNamespace(state='windup', state_elapsed=.5, TIMINGS={'windup': .52},
                                 facing=-1, DRAW_SCALE=3, frame=frame)
-        x, y, sx, sy, angle = enemy_pose(diode, 'diode_hopper')
+        x, y, sx, sy, angle = enemy_pose(diode, 'cooling_fan')
         self.assertGreater(sx, 1.)
         self.assertLess(sy, 1.)
         self.assertLess(abs(x), 8)

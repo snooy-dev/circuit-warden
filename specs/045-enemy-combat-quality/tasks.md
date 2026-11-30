@@ -11,22 +11,22 @@
 
 ## Phase 2: User Story 1 - 지역 전투
 
-- [ ] T004 [US1] game/enemy.py와 assets/enemies의 일반5종 난도·공격 표현을 개선한다.
-- [ ] T005 [US1] scripts/bake-effects와 적 FX 자산에 종류별 예고·발동·소멸을 제작한다.
-- [ ] T006 [US1] 일반5종의 실제 SDL 전후·양방향·지역 배경과 표적 검사를 수행한다.
-- [ ] T007 [US1] docs/systems/basic-enemy.md·art-direction·verification을 갱신하고 검증된 증분을 커밋한다.
+- [x] T004 [US1] game/enemy.py와 assets/enemies의 일반5종 난도·공격 표현을 개선한다.
+- [x] T005 [US1] scripts/bake-effects와 적 FX 자산에 종류별 예고·발동·소멸을 제작한다.
+- [x] T006 [US1] 일반5종의 실제 SDL 전후·양방향·지역 배경과 표적 검사를 수행한다.
+- [x] T007 [US1] docs/systems/basic-enemy.md·art-direction·verification을 갱신하고 검증된 증분을 커밋한다.
 
 ## Phase 3: User Story 2 - 보스 전개
 
-- [ ] T008 [US2] game/enemy.py에 보스 선택·4공격·과부하·회복과 취소를 구현한다.
-- [ ] T009 [US2] game/enemy_effects.py·scene.py와 자산에 보스 고유 예고·충격·과부하·처치 효과를 연결한다.
-- [ ] T010 [US2] 표적 상태·시간 경계·취소 검사를 작성하고 실제 SDL 전 패턴 회피·반격·처치·출구를 확인한다.
-- [ ] T011 [US2] docs/systems/basic-enemy.md·art-direction·architecture·verification을 결과에 맞추고 증분 커밋한다.
+- [x] T008 [US2] game/enemy.py에 보스 선택·4공격·과부하·회복과 취소를 구현한다.
+- [x] T009 [US2] game/enemy_effects.py·scene.py와 자산에 보스 고유 예고·충격·과부하·처치 효과를 연결한다.
+- [x] T010 [US2] 표적 상태·시간 경계·취소 검사를 작성하고 실제 SDL 전 패턴 회피·반격·처치·출구를 확인한다.
+- [x] T011 [US2] docs/systems/basic-enemy.md·art-direction·architecture·verification을 결과에 맞추고 증분 커밋한다.
 
 ## Phase 4: Documentation & Completion
 
-- [ ] T012 game-design·progress와 전 종 평가를 실제 결과에 맞춘다.
-- [ ] T013 spec/plan/tasks/docs/코드/증거를 대조하고 남은 필수 실패를 해결한다.
+- [x] T012 game-design·progress와 전 종 평가를 실제 결과에 맞춘다.
+- [x] T013 spec/plan/tasks/docs/코드/증거를 대조하고 남은 필수 실패를 해결한다.
 
 ## Dependencies & Execution Order
 

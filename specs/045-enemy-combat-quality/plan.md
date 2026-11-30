@@ -1,6 +1,6 @@
 # Implementation Plan: 적 전투 품질 개선
 
-**Date**: 2026-11-30 | **Spec**: [spec.md](spec.md) | **Status**: Ready
+**Date**: 2026-11-30 | **Spec**: [spec.md](spec.md) | **Status**: Implemented
 
 ## Summary
 

@@ -44,6 +44,11 @@ HIT_RECOIL_SPEED = 15 * REFERENCE_SCALE
 NEXT_STATE = {'idle': 'approach', 'windup': 'charge', 'charge': 'recover', 'recover': 'idle'}
 
 
+def _frame_at(clip, elapsed):
+    index = bisect_right(clip._ends, max(0., elapsed) + clip._epsilon)
+    return clip.frames[min(index, len(clip.frames) - 1)]
+
+
 def load_enemy_clips(images, kind='metal_dust'):
     enemy_type = ENEMY_TYPES[kind]
     path = ASSETS / ('animations.json' if kind == 'metal_dust' else 'field-enemies.json')
@@ -56,7 +61,8 @@ def load_enemy_clips(images, kind='metal_dust'):
         for name, clip in clips.items():
             if clip.loop != (name in enemy_type.LOOP_CLIPS):
                 raise ValueError(f'{name}의 반복 설정이 전투 상태와 다릅니다.')
-            if not clip.loop and abs(sum(clip.durations) - enemy_type.TIMINGS[name]) > 1e-9:
+            state = enemy_type.CLIP_STATES.get(name, name)
+            if not clip.loop and abs(sum(clip.durations) - enemy_type.TIMINGS[state]) > 1e-9:
                 raise ValueError(f'{name} 클립 시간이 전투 시간과 다릅니다.')
         body_images = {frame.image for name, clip in clips.items() if name != 'bolt' for frame in clip.frames}
         for image in body_images:
@@ -77,6 +83,7 @@ def load_enemy_clips(images, kind='metal_dust'):
 
 
 class Enemy(GameObject):
+    CLIP_STATES = {}
     PATROLS = True
     MAX_HP = 2
     CHARGE_SPEED = CHARGE_SPEED
@@ -451,10 +458,22 @@ class DiodeHopper(Enemy):
         self._jump_time = 0.0
         self._velocity_y = 0.0
         self._jump_blocked = False
+        self._ceiling_blocked = False
         self._landed = True
 
     def on_spawn(self):
         self._limit_to_support()
+
+    @property
+    def frame(self):
+        if self.state == 'charge' and self._ceiling_blocked and not self._landed:
+            return self.clips['charge'].frames[0]
+        if self._landed and self.state in ('charge', 'recover'):
+            age = self.state_elapsed - self._jump_time
+            if self.state == 'recover':
+                age += self.TIMINGS['charge']
+            return _frame_at(self.clips['recover'], age)
+        return super().frame
 
     def update(self, dt):
         if self.room is not None and self.level.layout._visible_room() != self.room:
@@ -480,6 +499,7 @@ class DiodeHopper(Enemy):
         self._jump_time = 0.0
         self._velocity_y = 4 * self.JUMP_HEIGHT / self.TIMINGS['charge']
         self._jump_blocked = False
+        self._ceiling_blocked = False
         self._landed = False
         return 0.0, 0.0, True
 
@@ -533,6 +553,7 @@ class DiodeHopper(Enemy):
                     if bounded and self.level.blocking_contact(self, self.body, (bounded, 0)) is not None:
                         self._jump_blocked = True
                     if dy and self.level.blocking_contact(self, self.body, (0, dy)) is not None:
+                        self._ceiling_blocked = self._ceiling_blocked or dy > 0
                         self._velocity_y = min(0, self._velocity_y) if dy > 0 else 0
                         self._landed = dy < 0
                     if travel_end < elapsed + span:
@@ -565,8 +586,7 @@ class VolleyEnemy(Enemy):
         if self.state == self.VOLLEY_STATE and self._shots_fired:
             clip = self.clips[self.VOLLEY_STATE]
             age = max(0., self.state_elapsed - (self._shots_fired - 1) * self.SHOT_INTERVAL)
-            index = bisect_right(clip._ends, age + clip._epsilon)
-            return clip.frames[min(index, len(clip.frames) - 1)]
+            return _frame_at(clip, age)
         return super().frame
 
     @property
@@ -704,7 +724,8 @@ class PowerAssembly(VolleyEnemy):
     TIMINGS = {'idle': .36, 'intro': 1., 'lash_windup': .68, 'lash': .20, 'shot_windup': .72,
                'shot': 2.20, 'jump_windup': .64, 'leap': .70, 'slam': .20, 'recover': .90,
                'overload': 1.10, 'surge_windup': .85, 'surge': 1.35, 'stagger': 1.05}
-    CLIP_NAMES = (*TIMINGS, 'bolt')
+    CLIP_STATES = {'lash_recover': 'recover', 'shot_recover': 'recover'}
+    CLIP_NAMES = (*TIMINGS, *CLIP_STATES, 'bolt')
     LOOP_CLIPS = ('idle', 'bolt')
     NEXT = {'lash_windup': 'lash', 'shot_windup': 'shot', 'jump_windup': 'leap', 'leap': 'slam',
             'surge_windup': 'surge', 'surge': 'stagger', 'stagger': 'idle',
@@ -798,9 +819,11 @@ class PowerAssembly(VolleyEnemy):
                 self._set_state(self.NEXT[self.state])
 
     def _set_state(self, state):
+        recovery = f'{self.state}_recover'
+        clip = recovery if state == 'recover' and recovery in self.CLIP_STATES else state
         self.state = state
         self.state_remaining = self.TIMINGS[state]
-        self.animation.play(self.clips[state], restart=True)
+        self.animation.play(self.clips[clip], restart=True)
         if state in ('intro', 'overload', 'lash', 'shot', 'slam', 'surge', 'stagger'):
             self.fx_events.append((state, self.x, self.y))
         if state == 'shot':

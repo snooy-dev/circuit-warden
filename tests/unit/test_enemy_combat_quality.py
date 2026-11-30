@@ -24,6 +24,15 @@ class EnemyCombatQualityTests(unittest.TestCase):
         level.player.x = -240
         return level, boss
 
+    def test_recovery_clip_matches_the_attack_that_just_ended(self):
+        _, boss = self.boss_arena()
+        for state, expected in (('lash', 'lash_recover'), ('shot', 'shot_recover'), ('slam', 'recover')):
+            with self.subTest(state=state):
+                boss._set_state(state)
+                boss.update(boss.TIMINGS[state])
+                self.assertEqual((boss.state, boss.state_remaining), ('recover', boss.TIMINGS['recover']))
+                self.assertIs(boss.animation.clip, boss.clips[expected])
+
     def test_retreat_cannot_skip_pending_overload_warning(self):
         level, boss = self.boss_arena()
         boss.update(boss.TIMINGS['idle'] + boss.TIMINGS['intro'])

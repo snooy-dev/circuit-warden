@@ -76,3 +76,18 @@ Team Cherry는 초보의 반복 접촉 피해를 줄이기 위한 측면 반동�
 공식 OST는 보스별 음악 구성의 존재를 보여주지만, 이번 구현은 현재 무음 게임에서 시각·동작·카메라에 집중한다. 원작의 음악이나 음원을 복사하지 않는다. [Christopher Larkin OST](https://christopherlarkin.bandcamp.com/album/hollow-knight-original-soundtrack/) · [Gods & Nightmares](https://christopherlarkin.bandcamp.com/album/hollow-knight-gods-nightmares)
 
 난도 시험값과 현재 적용 규칙은 [기본 적 전투](../systems/basic-enemy.md)가 소유한다. 사람 대상 맹검·학습 속도·지속 플레이의 재미는 이번 자동 검사로 확정하지 않는다.
+
+## 적용 후 전 종 평가
+
+[실제 SDL 전 종 화면](../figures/enemy-combat-quality/after.jpg) · [보스 회수 동작](../figures/enemy-combat-quality/boss-recovery.jpg) · [보스 모션](../figures/enemy-combat-quality/boss-motion.gif) · [다이오드 모션](../figures/enemy-combat-quality/diode-motion.gif)
+
+| 적 | 유지·수정 결정 | 실제 화면·전투 결과 |
+|---|---|---|
+| 금속 먼지 | 원래 구리·섬유 몸체 유지, HP2·돌진 후류 강화 | 훈련 구역에서 낮은 돌진과 회복을 구별하고 좌우 회피·반격 확인. |
+| 냉각 팬 | 하우징·날개 유지, 축 가속·바람과 회복 조정 | 전원 구역에서 발진 방향과 후류가 보이고 좌우 점프/접근 경로 확인. |
+| 누전 콘덴서 | 부품 원통 유지, HP3·양단 방전과1초 방열 | 예고와 지면을 점유하는 활성 방전을 구분하고 양쪽 반격 확인. |
+| 다이오드 | 원화 정체성 유지,16자세로 압축·공중 각도·착지 연결 | 준비·도약·복귀의 실루엣을 구분한다. 실제 착지 시계로 조기 착지에도 공중 자세를 끝낸다. |
+| 코일 | 권선 본체 유지, HP3·두 펄스·실발사별 반동 | 저장 구역에서 두 총구 섬광과 탄을 확인하고 취소 후 가짜 반동이 없음. |
+| 전원 조립체 | 큰 콘덴서/권선/케이블 실루엣 유지,4공격·HP24·과부하·붕괴, 전용 케이블 회수 | 두 창 크기에서 전 패턴 양방향 회피·회복 반격·처치·출구 통과. 좁은 화면의 워든 가림을 수정하고 케이블 동작 연결을 실제 프레임으로 확인. |
+
+수정 후 판단은 효과의 크기만이 아니라 위험 식별·판정 종료·반격과 실제 화면을 함께 근거로 삼는다. 자세 제작은 기존 부품 정체성의 동작을 보강했으며 참고 작품의 디자인이나 패턴을 그대로 옮기지 않았다. 상세 검사와 자동 입력의 한계는 [검증](../../specs/045-enemy-combat-quality/verification.md)을 따른다.

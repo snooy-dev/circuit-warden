@@ -1,6 +1,6 @@
 # Verification: 적 전투 품질 개선
 
-**상태**: 전투 구현·회피 검증 완료, 후속 모션 제작과 최신 main 통합 진행 중. 최종 완료 아님.
+**상태**: 구현·표적 검사·실제 화면 확인 완료. 사용자 직접 미술 선호·재미·지속 난도 평가는 별도 미확인.
 
 ## 평가·연구
 
@@ -26,11 +26,11 @@
 - `-m tests.smoke.enemy_sizes_smoke --output art/combat-quality/fx-sdl`: 기존240프레임에서는 늘어난 사격의 회복이 시간 밖이었다. 360프레임 보완 실행에서 사격 준비·발사·회복까지 확인했다. 타이밍 실패와 화면 결함을 혼동하지 않는다.
 - `-m tests.smoke.enemy_combat_quality_smoke --width 1024 --case surge --output art/combat-quality/after-play/1024-warden-layer`: 좌우152프레임·체력5/5·반격 통과. 보스 본체를 워든 뒤에 그려 팔에 가리던 얼굴·몸통·발이 보이고 앞쪽 전하·파동은 유지됨을 직접 확인했다. 사체의 후면 먼지→본체→앞 방전 순서는 자동 확인했고, 수정 후 사체 겹침은 별도 재촬영하지 않았다.
 
-## 문서 대응·남은 확인
+## 문서 대응·검증 범위
 
 FR-001/002는 전 종 전후 평가·참고 분석, FR-003~006은 종류별 준비·효과·난도와 보스4공격·과부하·붕괴, FR-007은 취소·출구·기존 규칙 보존으로 대응한다. 현재 규칙은 basic-enemy, 미술 기준은 art-direction, 구조는 architecture, 의도는 game-design에 반영했다.
 
-사용자가 추가 요청한 자연스러운 모션의 생성·실제 재생 확인, 최신 origin/main의 HUD 통합과 관련 화면 확인, 최종 문서·코드 대조가 남았다. 사용자 직접 미술 선호·조작감·지속 난도 평가는 별도 미확인이다.
+후속 모션의 런타임 연결과 최신 origin/main의 HUD 통합을 아래와 같이 확인했다. 사용자 직접 미술 선호·조작감·지속 난도 평가는 별도 미확인이다.
 
 ### 연사 모션 후속 검사
 
@@ -43,3 +43,14 @@ FR-001/002는 전 종 전후 평가·참고 분석, FR-003~006은 종류별 준�
 - 2026-11-30 `git fetch origin main`으로 `a00713d`의 회로형 HUD·전하 재고 개선을 확인하고 `git merge --no-commit origin/main`으로 통합했다. progress의 두 진행 항목을 모두 보존했다. 전투 코드의 자동 병합 후 보스 이벤트·처치·HUD 시계가 함께 유지됨을 확인했다.
 - `-m unittest tests.integration.test_power_supply_boss tests.unit.test_enemy_combat_quality`: 18개 통과.
 - `-m tests.smoke.enemy_combat_quality_smoke --width 1024 --case battle --output art/combat-quality/after-main`: 최신 HUD와 보스4공격·과부하·처치·출구2440프레임, 체력5/5 통과.
+
+### 모션의 런타임 연결
+
+- 새 시트도 기존 표시 크기·공통 피벗·공격 시간을 유지한다. `CLIP_STATES`는 보스 케이블/사격 전용 회복 그림을 기존 recover 규칙에 대응시킨다. 다이오드는 조기 착지부터 회복 프레임을 읽고 charge→recover 경계에서 재시작하지 않는다. 생성 자체의 반복 기록은 이 문서에 추가하지 않는다.
+- 실제 1024 SDL 케이블 좌우 각97프레임: 워든5/5, 회복 반격으로 보스24→23. 총38개 동작 표본과 무반격 회수9표본을 직접 확인해 발·몸체가 고정되고 팔이 아래 호선을 따라 복귀함을 확인했다. 케이블의 활성 두 자세는 원본과 같아 효과 소켓을 유지한다.
+- 보스 케이블/사격/착지 종료가 각각 지정한 회복 클립으로 이어지는 표적1개(내부3사례)를 통과했다.
+
+- 다이오드 실제 1024 SDL 좌우 각108프레임: 워든5/5·적3→2 반격 통과. 별도 좌우·낮은 천장 각129 업데이트와43화면으로 전체 모션을 확인했다. 상승 중 천장 충돌은 압축 자세로 바꾸며 지형과 외형이 겹치던 컷을 해결했다. 수정 전후129개 좌표·상태·시계·체력·착지 기록은 동일하다. 실제58프레임에 접지하며,82→83프레임 charge→recover에서 회복 자세가 되감기지 않는다. [실제 SDL 재생](../../docs/figures/enemy-combat-quality/diode-sdl.gif).
+- 최종 선택 자동 검사: `-m unittest tests.unit.test_enemy_combat_quality tests.unit.test_enemy_effects tests.unit.test_combat_feedback tests.integration.test_power_supply_boss` 29개, `-m unittest tests.unit.test_diode_motion tests.unit.test_field_enemy_behaviors` 13개 통과. 각 실행 후 관련 동작에 변화가 없는 결과는 재사용했다.
+- 새 모션 두 PNG는 이진 알파·셀 여백·피격 마스크 알파의 완전 일치를 검사했다. [전 종 실제 화면](../../docs/figures/enemy-combat-quality/after.jpg)과 [보스 회수](../../docs/figures/enemy-combat-quality/boss-recovery.jpg)를 직접 확인했다.
+- `git diff --check`와 추가 문서 링크를 확인했다. 과거 문서의 추적 제외 art/ 링크는 다른 작업 사본의 로컬 자료이며 이번 변경 링크 검사에서 구분했다. README는 수정하지 않았다.

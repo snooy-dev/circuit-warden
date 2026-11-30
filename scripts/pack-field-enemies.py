@@ -59,7 +59,9 @@ def pack():
         if name == 'coil-sentry':
             data['bolt'] = animations['power_assembly']['bolt']
             data['charge'] = clip([2, 3, 0], [70, 100, charge-170])
-        animations[name.replace('-', '_')] = data
+        # 후속 영상 모션을 별도 시트로 채택했다면 원화 네 키의 재포장으로 되돌리지 않는다.
+        if animations[name.replace('-', '_')]['idle']['file'] == output.name:
+            animations[name.replace('-', '_')] = data
         provenance['assets'][name] = {'source': f'../../art/enemies/field-expansion/source/{name}.png',
             'sha256': hashlib.sha256(output.read_bytes()).hexdigest(), 'visible_bounds': boxes,
             'cell': cell, 'pivot': pivot, 'world_scale': 2}

@@ -1,0 +1,77 @@
+{
+  "artSource": "existing approved atlas with local image-to-video recovery",
+  "sourceAtlas": {
+    "file": "assets/enemies/power-assembly.png",
+    "sha256": "ad1e484e08f056b5e5442b274a93c98755f128111c3ba91e5beecb933f3a123a",
+    "masterFrame": 0
+  },
+  "motion": {
+    "route": "local:comfyui-ltx25",
+    "model": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+    "sha256": "f4f588ffae7ee1e6494583cffeee98b3c21f1413e88f6b621eb752346a914471",
+    "estimateUsd": 0,
+    "lastFrameUsed": true,
+    "durationUsed": 2.375,
+    "fps": 24,
+    "frames": 57,
+    "width": 1280,
+    "height": 768
+  },
+  "seed": 8067,
+  "registration": {
+    "sourceSize": [
+      192,
+      84
+    ],
+    "sourceAnchor": [
+      96,
+      79
+    ],
+    "videoRoot": [
+      540,
+      665
+    ],
+    "referenceScale": 8,
+    "decodedFps": 12,
+    "decodedFrames": 29,
+    "registrationWarnings": 0
+  },
+  "poses": {
+    "windup": "Registered in-betweens of the original shoulder poses F0/F2/F3, plus one anticipatory release.",
+    "lash": "Original F4/F5 unchanged, preserving the two electrical contact anchors.",
+    "lash_recover": "Original F5 then returned right-cable region from LTX samples 21–27. Residual horizontal expansion falls from 1.30 to 1.00 while registered to the original shoulder. Final pose is original F0."
+  },
+  "result": {
+    "sheet": "power-assembly-lash.png",
+    "sha256": "195fc5477446daed7dd337b411077e9e234e50d4a7e5ce25a8d38671cfb13bf7",
+    "timeline": "field-enemies.json#power_assembly",
+    "binaryAlpha": true,
+    "maxFootBottom": 79,
+    "totalDurationMs": [
+      680,
+      200,
+      900
+    ]
+  },
+  "qa": {
+    "rawBorderTouchFrames": 0,
+    "opaqueKeyPixels": 0,
+    "enclosedKeyPockets": 0,
+    "warnings": [
+      {
+        "file": "processed/frames-clean/matte-report.json",
+        "id": "flips_per_frame_pair",
+        "value": 13.3929,
+        "threshold": 5.7
+      },
+      {
+        "file": "finished/finish.json",
+        "id": "pixel-reduction",
+        "value": 1.0,
+        "threshold": 4.0
+      }
+    ],
+    "explanation": "Registration already performs the 8:1 reduction. The subsequent palette finish runs at 1:1. Only a registered cable region from seven selected times is retained. Comparison with the master and dark/light QA were performed on all 19 delivered frames.",
+    "alphaDelta": "Old F5 to shared recover F9 changes alpha at 2688 pixels. Dedicated recovery changes 0 at entry and at most 516 between retained frames."
+  }
+}

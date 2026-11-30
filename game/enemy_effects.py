@@ -18,7 +18,7 @@ _POSES = {
     'metal_dust': {'windup': (.035, -.055, -3), 'charge': (-.025, .04, 3.4), 'recover': (.02, -.04, 0)},
     'cooling_fan': {'windup': (.015, -.025, -2), 'charge': (-.015, .025, 4), 'recover': (.015, 0, -2)},
     'leaking_capacitor': {'windup': (.025, -.035, 0), 'charge': (-.025, .045, 0)},
-    'diode_hopper': {'windup': (.045, -.060, -3), 'charge': (-.045, .080, 3.4), 'recover': (.050, -.07, 0)},
+    'diode_hopper': {},
     'coil_sentry': {'windup': (.025, -.03, -2), 'charge': (.025, -.025, -2.5)},
     'power_assembly': {'lash_windup': (.014, -.025, -2), 'lash': (.012, -.018, 2),
                        'jump_windup': (.025, -.04, 0), 'leap': (-.018, .03, 1.2), 'slam': (.024, -.047, 0),

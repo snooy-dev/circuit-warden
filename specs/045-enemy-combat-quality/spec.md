@@ -1,9 +1,9 @@
 # Feature Specification: 적 전투 품질 개선
 
 **Created**: 2026-11-30
-**Status**: Ready
+**Status**: Implemented
 **Input**: 전 종 디자인·지역 적합·패턴을 직접 화면 평가하고 참고 작품 분석으로 패턴·효과·난도를 개선한다. 보스의 복수 패턴과 강한 연출을 우선한다.
-**Design approval**: 개별 수치의 최종 사용자 승인은 없음. 아래는 검증할 구현 제안이다.
+**Design approval**: 사용자 요청 범위에서 구현·검증했다. 개별 수치의 사용자 직접 밸런스 평가는 남아 있다.
 **Implementation authorization**: 사용자의 전 종 평가·필요한 재제작·난도 재설정 요청.
 
 ## Intent & Scope
