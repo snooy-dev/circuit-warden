@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pico2d.pico2d as pico
 
+from game.character import ATTACK_SECONDS
 from tests.unit import test_character
 
 
@@ -74,7 +75,7 @@ class InputBufferTests(unittest.TestCase):
         self.press(pico.SDLK_SPACE)
         actor.control(SimpleNamespace(type=pico.SDL_WINDOWEVENT,
                                       event=pico.SDL_WINDOWEVENT_FOCUS_LOST))
-        actor.update(.15)
+        actor.update(ATTACK_SECONDS)
         self.assertEqual(actor.state, 'idle')
         self.assertIsNone(actor.buffered_action)
 

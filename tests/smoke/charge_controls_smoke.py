@@ -61,26 +61,17 @@ class ControlsSmoke(CharacterScene):
         actor = self.character
         self.tap(pico.SDLK_d)
         yield .05
-        aim = (actor.center[0] + 120, actor.center[1] + 80)
-        for _ in range(25):
-            point = self.cursor_to_world()
-            if point is not None and max(abs(a-b) for a,b in zip(point, aim)) < 1:
-                break
-            pico.SDL_WarpMouseInWindow(pico.window, *window_point(self, aim))
-            yield .025
-        else:
-            raise AssertionError('커서 도달 실패')
         self.tap(pico.SDLK_r)
         yield .04
-        assert self.character is actor and self.level.skill_charge is not None
+        assert self.character is actor and 2 <= len(self.level.skill_charges) <= 6
         self.capture('r-charge-created')
         self.tap(pico.SDLK_ESCAPE)
         yield .05
         assert self.pause_menu.visible
-        frozen = actor.center, self.level._cast_cooldown, self.level.skill_charge.elapsed
+        frozen = actor.center, self.level._cast_cooldown, self.level._cast_lifetime
         self.capture('pause-menu')
         yield .25
-        assert frozen == (actor.center, self.level._cast_cooldown, self.level.skill_charge.elapsed)
+        assert frozen == (actor.center, self.level._cast_cooldown, self.level._cast_lifetime)
         self.tap(pico.SDLK_DOWN)
         self.tap(pico.SDLK_DOWN)
         self.tap(pico.SDLK_RETURN)
@@ -100,7 +91,7 @@ class ControlsSmoke(CharacterScene):
         assert self.level._cast_cooldown < frozen[1]
         push_restart()
         yield .10
-        assert self.character is not actor and self.level.skill_charge is None
+        assert self.character is not actor and not self.level.skill_charges
         assert not self.pause_menu.visible
         self.tap(pico.SDLK_ESCAPE)
         yield .05

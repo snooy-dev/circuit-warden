@@ -75,15 +75,15 @@ class FieldEnemyBehaviorTests(unittest.TestCase):
                     self.assertFalse(overlaps(enemy.body.bounds_at(position), bounds))
                     self.assertFalse(overlaps(enemy.body.bounds_at(end), bounds))
                 if bounds[0] == 60:
-                    self.assertLessEqual(enemy.x + 26, 60)
+                    self.assertLessEqual(enemy.hurt_box[2], 60)
 
     def test_hopper_stays_on_connected_original_platform_and_returns_home(self):
         level, enemy = self.make_enemy(DiodeHopper, floor=(-80, -20, 90, 0))
         self.add_terrain(level, (120, -20, 300, 0))
         self.start_attack(enemy)
         enemy.update(.64)
-        self.assertEqual(enemy.x_limits, (-54, 64))
-        self.assertLessEqual(enemy.x, 64)
+        self.assertEqual(enemy.x_limits, (-41, 51))
+        self.assertLessEqual(enemy.x, 51)
         self.assertAlmostEqual(enemy.y, 0)
         level.player.x = 1000
         enemy.update(3)

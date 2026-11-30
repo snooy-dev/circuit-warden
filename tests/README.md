@@ -67,3 +67,7 @@ SDL 이벤트 주입·픽셀 검사는 사람의 플레이 품질 평가와 다�
 제작 합성과 사전 생성 PNG 검사: `.\.local-tools\python\Scripts\python.exe -X utf8 -B scripts/bake-effects/check.py --output-dir $testOutput`. 기존 합성1,944샘플 기준·원본154프레임·구운2,376프레임을 확인하고648전환 샘플의 색 차이와 비교 이미지를 출력한다. 전류 생성기는 승인 원본을 직접 호출하고 첫 섬광 끝점·기존48px RGBA SHA를 자체 검사한다. 생성/검사 방법은 [도구 구성](../docs/tooling.md#효과-png-재생성)을 따른다.
 
 전하 발판 활성·R 생성·Esc 메뉴 변경은 `tests.smoke.charge_controls_smoke --output-dir <출력 폴더>`로 실제 SDL 입력을 확인한다. 메뉴의 정지·설정·사망 재시작은 `tests.integration.test_pause_menu`를 사용한다. 과거 게임 검사에서 R 재시작을 사용하던 경로는 메뉴 재시작으로 변경했으며, 게임 smoke의 종료는 SDL_QUIT를 사용한다.
+
+커서 기준 좌우·공중 아래 베기와 R 다중 전하의 실제 SDL 입력·화면은 `tests.smoke.mouse_combat_smoke --output-dir <출력 폴더>`를 사용한다. 방향 선입력과 이동 분리·전하 선택 우선은 `tests.integration.test_mouse_combat`, 전하 수명·쿨타임은 `tests.integration.test_charge_scene`의 해당 사례를 선택한다.
+
+전 종 크기는 `tests.smoke.enemy_sizes_smoke --output <출력 폴더>`로 일반5종과 보스 근접·탄환·양끝 도약의 실제 SDL 화면을 기록한다. 고정 워든과 적 상태 갱신을 사용하므로 사용자 입력·피해 판정 검사를 대신하지 않는다. 저장 배치의 접지·통로 여유는 `scripts/build-field-encounters.py --validate-existing`, 보스 탄환 지형 스윕과 양끝 도약은 `tests.integration.test_power_supply_boss`의 해당 사례를 선택한다.

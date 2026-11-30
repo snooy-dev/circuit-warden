@@ -73,7 +73,8 @@ class DownstrikeTests(unittest.TestCase):
         self.assertTrue(actor.air_dash_used)
 
     def test_strike_restores_one_use_of_the_winding_core(self):
-        actor, _ = self.open_scene(-5)
+        actor, enemy = self.open_scene(-5)
+        actor.y = enemy.hurt_box[3] + 97
         actor.induction_jump = actor.induction_spent = True
         self.press_downstrike()
         self.scene.update(.12)

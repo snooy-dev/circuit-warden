@@ -56,7 +56,7 @@ PLANS = {
     'C03': [('coil_sentry', .25, .72), ('leaking_capacitor', .49, .58), ('cooling_fan', .73, .44)],
     'C04': [('diode_hopper', .42, .23), ('cooling_fan', .73, .33)],
     'C05': [('diode_hopper', .36, .12), ('leaking_capacitor', .74, .33)],
-    'C06': [('cooling_fan', .31, .44), ('leaking_capacitor', .49, .38), ('diode_hopper', .72, .11)],
+    'C06': [('cooling_fan', .31, .44), ('leaking_capacitor', .49, .38), ('diode_hopper', .72, .11, 143)],
     'C07': [('diode_hopper', .51, .23)],
     'C08': [('leaking_capacitor', .48, .47), ('cooling_fan', .73, .53)],
     'training': [('diode_hopper', .14, .36), ('diode_hopper', .64, .43)],
@@ -319,15 +319,20 @@ def build():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='기존 JSON과 재생성 결과·기하 검사를 비교한다.')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='기존 JSON과 재생성 결과·기하 검사를 비교한다.')
+    mode.add_argument('--validate-existing', action='store_true', help='저장된 배치를 현재 런타임 지형에서 검사한다.')
     args = parser.parse_args()
-    result = build()
-    encoded = json.dumps(result, ensure_ascii=False, indent=2) + '\n'
-    if args.check:
-        if json.loads(OUTPUT.read_text(encoding='utf-8')) != json.loads(encoded):
-            raise SystemExit('배치 JSON이 현재 지형과 생성 기준에 맞지 않습니다.')
+    if args.validate_existing:
+        result = json.loads(OUTPUT.read_text(encoding='utf-8'))
+        rooms, _ = geometry(physical=False)
+        validate(physical_geometry(rooms, result), result)
     else:
-        OUTPUT.write_text(encoded, encoding='utf-8')
+        result = build()
+        if args.check and json.loads(OUTPUT.read_text(encoding='utf-8')) != json.loads(json.dumps(result)):
+            raise SystemExit('배치 JSON이 현재 지형과 생성 기준에 맞지 않습니다.')
+        if not args.check:
+            OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     for group, keys in [('power', [key for key in result if key not in {'training', *REGIONS['storage'], *REGIONS['cooling']}]),
                         ('storage', REGIONS['storage']), ('cooling', REGIONS['cooling']), ('training', ['training'])]:
         counts = Counter(e['kind'] for key in keys for e in result[key])
