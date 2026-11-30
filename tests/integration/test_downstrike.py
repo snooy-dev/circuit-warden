@@ -33,8 +33,10 @@ class DownstrikeTests(unittest.TestCase):
     def press_downstrike(self, mouse=False):
         self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_s))
         if mouse:
+            x, y = self.scene.transform.point(
+                self.scene.character.x, self.scene.character.y - 100)
             self.scene.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
-                                                    button=pico.SDL_BUTTON_LEFT, x=0, y=0))
+                                                    button=pico.SDL_BUTTON_LEFT, x=x, y=y))
         else:
             self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
 
@@ -85,7 +87,7 @@ class DownstrikeTests(unittest.TestCase):
         self.assertTrue(actor.induction_spent)
         self.assertGreater(actor.velocity_y, BOUNCE_SPEED)
 
-    def test_body_bounce_before_blade_activation_keeps_air_moves_spent(self):
+    def test_body_hit_before_blade_activation_keeps_air_moves_spent(self):
         for steps in ((.016, .024), (.040,)):
             with self.subTest(steps=steps):
                 actor, enemy = self.open_scene(0)
@@ -98,30 +100,22 @@ class DownstrikeTests(unittest.TestCase):
                 self.press_downstrike()
                 for step in steps:
                     self.scene.update(step)
-                self.assertEqual((actor.state, actor.jump_phase), ('jump', 'rise'))
-                with patch('game.character.draw_sprite') as draw:
-                    actor._draw(self.scene.transform, 1)
-                    self.assertIn(draw.call_args.args[0], actor.clips['rebound'].frames)
+                self.assertEqual((actor.state, actor.hp), ('hurt', actor.MAX_HP - 1))
+                self.assertIs(actor.player.clip, actor.clips['hurt'])
                 self.assertEqual((enemy.hp, other.hp), (enemy.MAX_HP, other.MAX_HP))
                 self.assertTrue(actor.induction_spent and actor.air_dash_used)
 
-    def test_side_then_top_contact_preserves_a_later_attack_id(self):
-        actor, enemy = self.open_scene(-100)
+    def test_protected_body_contact_allows_the_later_downstrike(self):
+        actor, enemy = self.open_scene(0)
+        actor.y = enemy.hurt_box[3] + 1
+        actor.teleport_guard_remaining = .08
         self.press_downstrike()
-        self.scene.update(0)
-        x, y = actor.x, actor.y - enemy.body.bounds[3]
-        enemy.motion = [
-            ((0, .005), (x - 67, y + 1), (2, 0), None),
-            ((.005, .010), (x - 65, y + 1), (0, -2), None),
-            ((.010, .020), (x - 65, y - 1), (0, 2), None),
-        ]
-        # 이 궤적에서는 15ms에 상단 반동이 먼저 시작되고 20ms의 공격은 닿지 않는다.
-        enemy.extra_attacks = [(enemy.body, ((.020, .030), (x, y + 5), (0, 0), 9))]
-        strike = (.03, enemy, actor.attack_id, actor.center, actor.y)
-        self.scene.level._resolve_enemy_contact(.04, actor.collision_position, 0, strike)
-        self.assertEqual((actor.state, actor.jump_phase), ('jump', 'rise'))
-        self.assertEqual((actor.hp, enemy.hp), (actor.MAX_HP, enemy.MAX_HP))
-        self.assertIsNone(enemy.last_contact_charge)
+        self.scene.update(.02)
+        self.assertLess(actor.y, enemy.hurt_box[3])
+        self.assertEqual(actor.state, 'downstrike')
+        self.scene.update(.02)
+        self.assertTrue(actor.downstrike_impact)
+        self.assertEqual((actor.hp, enemy.hp), (actor.MAX_HP, enemy.MAX_HP - 1))
 
     def test_platform_blocks_blade_and_landing_does_not_bounce(self):
         actor, enemy = self.open_scene(-18)

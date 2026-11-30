@@ -45,3 +45,15 @@ PY -B -m tests.smoke.combat_impact_smoke --output-dir art/verification/hitboxes-
 실제 SDL 진단3장 생성과 기존 combat smoke 통과. 이전 실패 위치에서 HP3→2, 새 경계 안쪽 HP3→2, 바깥 HP3→3. 이전 실패 위치와 바깥 캡처를 직접 열어 노랑 검 판정·빨강 적 피격 판정·검광을 대조했다. 진단 화면·좌표 JSON·스크립트는 `art/verification/hitboxes-expanded/`에 로컬 보존하며 이전 재현 화면은 `art/verification/hitboxes/`에 보존했다. 기존 smoke의 좌우·처치·피격·아래 베기도 통과했다.
 
 basic-enemy와 progress, 명세·계획·tasks를 동기화했다. `git diff --check` 통과. 전체 회귀는 요청하지 않아 미실행이며 사용자 직접 난이도·조작감 평가는 미확인이다. 타이밍·피해량·아래 베기는 변경하지 않았다.
+
+
+## PR 준비와 최신 main 통합
+
+사용자는 PR 생성·게시·병합을 승인했고 다른 PR과의 충돌을 주의하도록 지시했다. 열린 PR #33은 audit.py만 추가하여 파일 교집합이 없다. 최신 main의 PR #34(4cf85d6)는 전투 몸통 접촉·시간순 판정을 수정해 관련 코드가 겹쳤으므로 origin/main을 먼저 merge했다. 코드·검사는 자동 병합됐고 progress와 basic-enemy의 충돌은 양쪽 진행 항목, 새 적중 흔들림/확대 범위와 새 몸통 피해/무적 통과 규칙을 함께 보존해 해결했다.
+
+```powershell
+PY -B -m unittest tests.integration.test_combat_impact tests.unit.test_combat_feedback.ImpactClockTests.test_hit_shake_is_short_and_cannot_replace_stronger_feedback tests.integration.test_mouse_combat.MouseCombatTests.test_click_opposes_movement_and_buffer_keeps_clicked_direction -v
+PY -B -m tests.smoke.combat_contact_smoke --output-dir art/verification/hitboxes-expanded/merged-contact
+```
+
+통합 표적13개와 실제 SDL smoke 통과. 양쪽 변경이 만나는 검/돌진 시간순 처리·다중 적·처치·반동·보호 통과·공격 범위·헛스윙/적중 흔들림을 확인했다. 충돌 표식 없음과 git diff --check 통과. 변경되지 않은 전체 기능 검사는 반복하지 않았다.

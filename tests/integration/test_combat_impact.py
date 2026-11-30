@@ -7,6 +7,7 @@ import pico2d.pico2d as pico
 from game.combat_feedback import HURT_FREEZE, KILL_FREEZE
 from game.effects import TransientEffect
 from game.impact_effects import FallenEnemy, ImpactBurst
+from game.enemy import Enemy
 from tests.unit import test_basic_enemy
 from tests.integration import test_character_scene
 from game.scene import CharacterScene
@@ -87,7 +88,8 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
             self.level.reset_combat()
             self.actor, self.enemy = self.level.player, self.level.enemy
             self.actor.view_bounds = (-500, -300, 500, 300)
-            self.enemy.x, self.enemy.hp = 71, 1
+            self.enemy.x = self.actor.body.bounds[2] - self.enemy.body.bounds[0] + 5
+            self.enemy.hp = 1
             self.enemy.x_limits = (-500, 500)
             self.enemy.state, self.enemy.state_remaining = 'charge', .24
             self.enemy.facing = -1
@@ -95,6 +97,44 @@ class CombatImpactTests(test_basic_enemy.CombatFixture):
             for dt in steps:
                 self.level.update(dt)
             self.assertEqual((self.actor.hp, self.enemy.hp), (4, 1))
+
+    def test_earlier_sword_recoil_interrupts_later_charge_in_same_step(self):
+        for steps in ((.01,), (.001,) * 10):
+            with self.subTest(steps=steps):
+                self.level.reset_combat()
+                self.actor, self.enemy = self.level.player, self.level.enemy
+                self.actor.view_bounds = (-500, -300, 500, 300)
+                self.enemy.x, self.enemy.state, self.enemy.state_remaining = 220, 'recover', 10
+                self.click()
+                self.level.update(.06)
+                self.enemy.x, self.enemy.facing = 60, -1
+                self.enemy.state, self.enemy.state_remaining = 'charge', .24
+                for dt in steps:
+                    self.level.update(dt)
+                self.assertEqual((self.actor.hp, self.enemy.hp), (5, 2))
+                self.assertGreater(self.enemy._recoil_remaining, 0)
+
+    def test_killed_charger_cannot_cancel_a_later_target_in_the_same_swing(self):
+        for steps in ((.01,), (.001,) * 10):
+            for reverse in (False, True):
+                with self.subTest(steps=steps, reverse=reverse):
+                    self.level.reset_combat()
+                    self.actor, self.enemy = self.level.player, self.level.enemy
+                    self.actor.view_bounds = (-500, -300, 500, 300)
+                    self.enemy.x, self.enemy.state, self.enemy.state_remaining = 220, 'recover', 10
+                    self.click()
+                    self.level.update(.09)
+                    self.enemy.x, self.enemy.hp = 58.7, 1
+                    other = self.level.spawn(Enemy(self.enemy.clips, position=(120.1, self.enemy.y),
+                                                  x_limits=(-500, 500)))
+                    self.level.enemies.append(other)
+                    for enemy in (self.enemy, other):
+                        enemy.facing, enemy.state, enemy.state_remaining = -1, 'charge', .24
+                    if reverse:
+                        self.level.enemies.reverse()
+                    for dt in steps:
+                        self.level.update(dt)
+                    self.assertEqual((self.actor.hp, self.enemy.hp, other.hp), (5, 0, 2))
 
     def test_hurt_recoil_starts_only_after_freeze_recovery(self):
         self.actor.take_hit(-1)
