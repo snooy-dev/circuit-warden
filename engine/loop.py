@@ -7,6 +7,7 @@ import pico2d.pico2d as pico
 from .display import Display, WIDTH, HEIGHT
 from .events import poll_events
 from .scene import Scene
+from .windows_accessibility import WindowsShiftInput
 
 FRAME_SECONDS = 1 / 60
 MAX_DT = 0.1
@@ -50,6 +51,7 @@ class Engine(Display):
         # Pico2D는 부분 생성 실패와 이전 실행의 핸들을 자체 정리하지 않는다.
         pico.window = pico.renderer = None
         pico.audio_on = False
+        shift_input = WindowsShiftInput()
         try:
             fullscreen, window_size = self._display_request or (None, None)
             pico.open_canvas(*(window_size or self._windowed_size))
@@ -65,6 +67,7 @@ class Engine(Display):
             self._refresh_display()
             self._scene = initial_scene
             self._scene.enter(self)
+            shift_input.open(pico.window)
             previous = None
             while self._running:
                 started = perf_counter()
@@ -78,6 +81,9 @@ class Engine(Display):
                     pico.SDL_RENDER_TARGETS_RESET, pico.SDL_RENDER_DEVICE_RESET))
                 self.reset_generation += len(self.render_resets)
                 for event in events:
+                    if event.type == pico.SDL_WINDOWEVENT and event.event in (
+                            pico.SDL_WINDOWEVENT_FOCUS_LOST, pico.SDL_WINDOWEVENT_MINIMIZED):
+                        shift_input.pressed.clear()
                     if event.type == pico.SDL_QUIT:
                         self.stop()
                     elif event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_ESCAPE:
@@ -114,6 +120,7 @@ class Engine(Display):
                 if self._running:
                     sleep(max(0.0, FRAME_SECONDS - (perf_counter() - started)))
         finally:
+            shift_input.close()
             self._running = False
             self.output_valid = False
             try:

@@ -5,6 +5,7 @@
 ## 현재 단계
 
 - **레벨 기믹 배치.** sump의 두 실장대 사이에 폭 320의 방전 홈을 두고 폭 44의 중앙 발판을 딛고 건너도록 수정했다. 가운데서 멈췄다가 반대편 턱으로 뛸 수 있고, 중앙 착지에 실패하면 방전 바닥으로 떨어진다. S06의 헐거운 기판은 고정 판금 발판으로 교체했다. 납땜 핀은 S04 교전 홈·S07 도약형 적 후퇴선·S08 하니스 아래에 있고 판스프링은 S02 상부 길을 연다. 39실 연결·화면 조사와 후속 변경 경로의 실제 입력은 별도로 기록했다. 사용자 직접 재미 평가는 남아 있다. [현재 배치와 화면](figures/psu-discharge-placement/index.html) · [검증 기록](../specs/046-gimmick-level-design/verification.md)
+- **보스전 테스트 바로가기·Shift 입력:** F8로 네 플레이 구역·오프닝·사망·정지 메뉴에서 새 보스전으로 이동하고 테스트 재시작도 보스 앞에서 시작한다. Windows 설정 쓰기 없이 전경 Shift만 키보드 훅에서 SDL로 전달한다. 보스전 표적 검사·실제 SDL 화면과 실제 Win32 Shift 전달을 확인했다. 이 PC의 고정 키 바로가기는 원래 꺼져 있어, 켜진 환경의 팝업 차단 자체는 미확인이다. [검증·제한](../specs/046-boss-test-hotkey/verification.md).
 - **워든 사망 연출·리스폰:** 체력 0에서 방전·소멸·암전 후 전원 초입(FAN INTAKE)으로 돌아가 사용자 선택대로 진행을 초기화한다. 사망 중 메뉴 Restart도 같은 시작점으로 복귀한다. 표적 자동 검사 8개와 네 구역·두 창 크기 및 사망 중 메뉴 재시작의 실제 SDL 9사례를 통과했다. 사용자 직접 난이도·연출 평가는 미확인이다. [연출 화면](figures/player-death/discharge.png) · [명세](../specs/046-player-death-respawn/spec.md) · [검증](../specs/046-player-death-respawn/verification.md).
 - **하단 상시 안내 제거:** 중앙 하단의 구역명·TAB MAP 안내를 제거했다. 실제 SDL 화면에서 숨김과 Tab 지도 열기·닫기를 확인했다. 상호작용·사망·진행 알림은 유지한다. [화면](figures/gameplay-hud/no-area-hint.png). PR #40으로 main에 반영했다.
 

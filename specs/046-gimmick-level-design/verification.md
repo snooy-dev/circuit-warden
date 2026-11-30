@@ -137,3 +137,5 @@ S06 폭 1280의 첫 시도는 OS 포커스 이탈 때 점프 입력이 끊겨 �
 ## PR 준비 최신 main 통합
 
 173dceb의 사망·리스폰 및 하단 안내 제거를 통합했다. progress 충돌은 양쪽 내용을 보존했다. `.\.venv\Scripts\python.exe -X utf8 -B -m unittest -q tests.integration.test_player_death tests.integration.test_level_pits tests.integration.test_power_supply_flow`에서 직접 영향30개가15.804초에 통과했다. 이전 실제 배치 화면에는 제거 전 하단 안내가 포함되며 지형/기믹 결과는 유효하다.
+
+PR 생성 직후 main에 반영된 a9f9bf1의 보스전 바로가기·Shift 전달도 통합했다. 진행 문서의 양쪽 항목을 보존했다. `.\.venv\Scripts\python.exe -X utf8 -B -m unittest -q tests.integration.test_boss_test_hotkey tests.unit.test_windows_accessibility` 직접 영향5개가3.967초에 통과했다.
