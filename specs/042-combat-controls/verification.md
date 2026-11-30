@@ -112,3 +112,14 @@ SDL 더미 드라이버·소프트웨어 렌더에서 종료0으로 통과했다
 basic-enemy의 전 종 크기표·공격 수치, art-direction의 표시 기준, encounter-density의 역할별 결정과18개 배치 영향, architecture·tests 안내·spec/plan/tasks·progress를 동기화했다. 최초 증분의 미변경 입력·전하·먼지/코일 검사는 유효 결과를 재사용한다. 전체 회귀·사용자 직접 난이도 평가는 실행하지 않았다. README와 로컬 원작 파일은 변경하지 않았다.
 
 정적 확인: 변경 Python7개 AST, 변경 JSON3개 파싱, 추가·변경 줄의 로컬 문서 링크26개와 `git diff --check` 통과. 아트 기준의 기존 로컬 제작 링크는 이 워크트리에 원본이 없어 경로 표기로 전환하고 추적되는 출처·해시 링크는 유지했다. 필수 작업과 선택한 표적 검사를 완료했으며 FR-006~007의 코드·docs·검증을 함께 보존한다.
+
+## PR 병합 전 최신 main 통합
+
+PR #30 병합 직전에 main에 비네팅 변경 `82810a5`가 추가되어 병합이 거절됐다. 최신 main을 merge하고 progress의 전투·비네팅 상태 항목을 모두 보존했다. `game/scene.py`의 자동 병합은 비네팅 로딩·월드 뒤/UI 앞 합성과 기존 전투 입력·전하 경로를 함께 유지한다.
+
+아래 두 실제 SDL 검사를 통과했다. 마우스 좌우·공중 아래 베기·전하 생성/소비, 다섯 장면의 중앙 보존·주변 감광·UI 순서·이미지 해제를 확인했다. 충돌 해결 후 공백·잔여 충돌 표지도 검사했다. 다른 전투 규칙은 변경되지 않아 앞선 결과를 재사용하고 전체 회귀는 실행하지 않았다.
+
+```powershell
+PY -B -m tests.smoke.mouse_combat_smoke --output-dir art/review/merge-vignette/mouse
+PY -B -m tests.smoke.vignette_smoke --output-dir art/review/merge-vignette/vignette
+```

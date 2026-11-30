@@ -416,6 +416,8 @@ Character.visual_center는 연결의 경과 시간을 읽어 첫 프레임을 �
 
 ## 배포 에셋 경로 관리
 
+`CharacterScene.enter`는 `assets/effects/vignette.png`를 ImageStore에 로드한다. RegionScene도 같은 진입·그리기 경로를 상속한다. 월드·오프닝 뒤, 지도 전에 출력 크기 사각형으로 선형 보간하여 360행 월드 타깃에 합성하고 HUD·메뉴는 이후 출력한다. 카메라 변환을 사용하지 않으므로 흔들림과 분리되며 장면 종료 때 저장소가 해제한다. 제작용 `scripts/bake-effects/vignette.py`는 512×512 검정 RGBA 마스크를 만들며 게임에는 새 의존성이나 프레임별 픽셀 생성이 없다.
+
 환경 에셋은 `assets/levels/environment/`의 components·structure·backgrounds로 역할을 구분한다. 수정 차수는 파일명 대신 출처 메타데이터에 보존한다. 미사용 여부는 동적 로딩·제작 입력도 조사하며 승인 원본과 검증 자료는 배포 자산 정리에서 보존한다.
 
 ## 일시정지와 공유 화면 설정
