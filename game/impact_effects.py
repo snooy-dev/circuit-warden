@@ -1,12 +1,14 @@
 """접점의 충격선과 파편, 처치된 적의 일회성 반동."""
 
 from dataclasses import dataclass
+from functools import partial
 from math import atan2, ceil, cos, expm1, radians, sin
 
 from game_framework import RenderItem, draw_rect, draw_sprite
 
 from .character import BODY_HEIGHT
 from .effects import TransientEffect
+from .enemy_effects import draw_enemy_death
 
 
 ARC_SECONDS = .075
@@ -138,3 +140,44 @@ class FallenEnemy(TransientEffect):
 
     def render_items(self):
         return (RenderItem(self._draw),) if self.elapsed < CORPSE_SECONDS else ()
+
+
+class AssemblyCollapse(TransientEffect):
+    """무거운 설비는 제자리에서 주저앉고 코어와 단자가 차례로 소등된다."""
+    def __init__(self, enemy, effects):
+        super().__init__()
+        self.frame = enemy.frame
+        self.position = (enemy.x, enemy.y)
+        self.start_y, self.floor = enemy.y, enemy.floor
+        self.size = tuple(value * enemy.DRAW_SCALE for value in self.frame.rect[2:])
+        self.facing = enemy.facing
+        self.effects = effects
+        self.body_draw_order = enemy.BODY_DRAW_ORDER
+        self.elapsed = 0.0
+        self.duration = 1.6
+        self.room = enemy.room
+
+    def update(self, dt):
+        self.elapsed = min(self.elapsed + dt, self.duration)
+        x, _ = self.position
+        fall = min(1.0, self.elapsed / .45) ** 2
+        self.position = (x, self.start_y + (self.floor - self.start_y) * fall)
+        if self.elapsed >= self.duration:
+            self.destroy()
+
+    def _draw(self, transform, opacity):
+        if self.effects:
+            draw_enemy_death(self, self.effects, transform, opacity, 'back')
+        x, y = self.position
+        collapse = min(1.0, self.elapsed / .65)
+        fade = min(1.0, (self.duration - self.elapsed) / .7)
+        draw_sprite(self.frame, transform, (x, y - 16 * collapse), self.size, opacity * fade,
+                    flip_x=self.facing < 0, angle=-self.facing * 7 * collapse)
+
+    def render_items(self):
+        in_room = partial(self.level.layout.scenery.draw_in_room, self.room)
+        body = RenderItem(partial(in_room, self._draw), draw_order=self.body_draw_order)
+        if not self.effects:
+            return (body,)
+        front = partial(draw_enemy_death, self, self.effects, layer='front')
+        return body, RenderItem(partial(in_room, front))

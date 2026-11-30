@@ -13,10 +13,90 @@ import pico2d.pico2d as pico
 from engine import Engine
 from game.character import SPEED
 from game.effects import SpriteEffect
-from game.enemy import CoolingFan, LeakingCapacitor
+from game.enemy import CoolingFan, Enemy, LeakingCapacitor
 from game.power_supply_map import MAP_FILE
 from game.scene import DEFAULT_SIZE, CharacterScene
 from tests.smoke.character_smoke import push_restart, CharacterSmoke, push_key
+
+
+class CombatKeys:
+    def __init__(self):
+        self.held = set()
+
+    def hold(self, key, down):
+        if down and key not in self.held:
+            push_key(key)
+            self.held.add(key)
+        elif not down and key in self.held:
+            push_key(key, pico.SDL_KEYUP)
+            self.held.remove(key)
+
+    def walk(self, direction):
+        self.hold(pico.SDLK_a, direction < 0)
+        self.hold(pico.SDLK_d, direction > 0)
+
+    def tap(self, key):
+        push_key(key)
+        push_key(key, pico.SDL_KEYUP)
+
+    def release(self):
+        for key in tuple(self.held):
+            self.hold(key, False)
+
+
+class BossControls(CombatKeys):
+    """예고를 본 뒤 기본 점프·이동으로 피하고 회복 때만 검을 쓴다."""
+
+    def __init__(self):
+        super().__init__()
+        self.last_state = None
+        self.history = []
+        self.jumps = set()
+        self.escape_side = 1
+
+    def step(self, actor, boss):
+        state = boss.state
+        if state != self.last_state:
+            self.history.append((state, actor.hp, boss.hp, round(actor.x - boss.x)))
+            self.last_state = state
+        gap = abs(actor.x - boss.x)
+        side = 1 if actor.x >= boss.x else -1
+        target = 163 if state in ('shot_windup', 'shot', 'idle') else 195
+        direction = side if gap < target - 3 else -side if gap > target + 3 else 0
+        jump = None
+        if state in ('lash_windup', 'lash', 'surge_windup', 'surge'):
+            if state.endswith('windup') and boss.state_remaining < .30:
+                jump = 'sweep'
+            if gap < 270:
+                direction = 0
+        elif state in ('shot_windup', 'shot'):
+            elapsed = -boss.state_remaining if state == 'shot_windup' else boss.state_elapsed
+            low_shot = 0 if boss.phase == 1 else boss.SHOT_INTERVAL
+            travel = (gap - boss.MUZZLE_OFFSET) / boss.BOLT_SPEED
+            if elapsed >= low_shot + travel - .45:
+                jump = 'low bolt'
+        elif state in ('jump_windup', 'leap', 'slam'):
+            if state == 'jump_windup':
+                self.escape_side = side
+            distance = (actor.x - boss.landing) * self.escape_side
+            direction = self.escape_side if distance < 330 else 0
+            if state == 'jump_windup' and boss.state_remaining < .55 and distance < 220:
+                if (boss._charge_id, 'dash') not in self.jumps:
+                    self.walk(direction)
+                    self.tap(pico.SDLK_LSHIFT)
+                    self.jumps.add((boss._charge_id, 'dash'))
+        if state in ('recover', 'stagger') and 156 < gap < 247:
+            direction = 0
+        self.walk(direction)
+        if jump and (boss._charge_id, jump) not in self.jumps and actor.grounded:
+            self.hold(pico.SDLK_SPACE, True)
+            self.jumps.add((boss._charge_id, jump))
+        elif actor.jump_phase == 'fall' or actor.state == 'hurt':
+            self.hold(pico.SDLK_SPACE, False)
+        if state in ('recover', 'stagger') and 157 < gap < 250:
+            if actor.attack_cooldown_remaining <= .015:
+                self.walk(-side)
+                self.tap(pico.SDLK_j)
 
 
 class PowerSupplySmoke(CharacterScene):
@@ -235,70 +315,21 @@ class PowerSupplySmoke(CharacterScene):
 
     def fight_boss(self):
         boss, actor = self.level.boss, self.character
-        player_half = actor.body.bounds[2]
-        body_half = boss.body.bounds[2]
-        attack_min = body_half + player_half + 6
-        attack_max = body_half + actor.swords[1].bounds[2] - 8
-        melee_gap = (attack_min + attack_max) / 2
-        lash_clearance = boss.lash_boxes[1].bounds[2] + player_half + 12
-        slam_clearance = boss.slam_box.bounds[2] + player_half + 12
-        direction = 0
-        jump_started = None
+        controls = BossControls()
         seen = set()
-        deadline = self.elapsed + 50
+        deadline = self.elapsed + 105
         while boss.hp:
             assert self.elapsed < deadline and actor.hp > 0, (
-                '보스 처치', self.feet, actor.hp, boss.hp, boss.x, boss.state)
+                '보스 처치', self.feet, actor.hp, boss.hp, boss.x, boss.state, controls.history[-12:])
             if boss.state not in seen:
                 seen.add(boss.state)
                 self.screenshot = 'boss-' + boss.state
-            if boss.y > boss.floor + 170 and 'apex' not in seen:
-                seen.add('apex')
-                self.screenshot = 'boss-apex'
-            if boss.bolt is not None and abs(boss.x - boss.bolt[0]) > 155 and 'bolt-flight' not in seen:
-                seen.add('bolt-flight')
-                self.screenshot = 'boss-bolt-flight'
-            gap = boss.x - actor.x
-            toward = 1 if gap > 0 else -1
-            target_gap = melee_gap if 'shot' in seen else lash_clearance + 40
-            move = toward if abs(gap) > target_gap + 8 else -toward if abs(gap) < target_gap - 8 else 0
-            dash_away = False
-            if boss.state in ('jump_windup', 'leap', 'slam'):
-                from_landing = actor.x - boss.landing
-                move = (1 if from_landing > 0 else -1) if abs(from_landing) < slam_clearance else 0
-            elif boss.state in ('lash_windup', 'lash') and toward != boss.facing:
-                move = -toward if abs(gap) < lash_clearance else 0
-                dash_away = bool(move and boss.state == 'lash_windup'
-                                 and abs(gap) + SPEED * boss.state_remaining < lash_clearance)
-            if direction != move:
-                if direction:
-                    push_key(pico.SDLK_d if direction > 0 else pico.SDLK_a, pico.SDL_KEYUP)
-                if move:
-                    push_key(pico.SDLK_d if move > 0 else pico.SDLK_a)
-                direction = move
-            bolt_close = (boss.bolt is not None
-                          and 0 <= (actor.x - boss.bolt[0]) * boss.facing
-                          < boss.bolt_box.bounds[2] + player_half + 100)
-            if jump_started is not None and actor.grounded and self.elapsed - jump_started > .2:
-                push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
-                jump_started = None
-            elif dash_away and actor.grounded and actor.state in ('idle', 'run'):
-                yield from self.tap(pico.SDLK_LSHIFT)
-            elif jump_started is None and actor.grounded and bolt_close:
-                push_key(pico.SDLK_SPACE)
-                jump_started = self.elapsed
-            elif (boss.state == 'recover' and boss.state_remaining > .10 and attack_min < abs(gap) < attack_max
-                  and actor.state in ('idle', 'run')):
-                if actor.facing != toward:
-                    push_key(pico.SDLK_d if toward > 0 else pico.SDLK_a)
-                    yield 0
-                    push_key(pico.SDLK_d if toward > 0 else pico.SDLK_a, pico.SDL_KEYUP)
-                    direction = 0
-                yield from self.tap(pico.SDLK_j)
+            controls.step(actor, boss)
             yield 0
-        for key in (pico.SDLK_a, pico.SDLK_d, pico.SDLK_SPACE):
-            push_key(key, pico.SDL_KEYUP)
-        assert {'lash', 'shot', 'leap', 'slam'} <= seen, seen
+        controls.release()
+        required = {'intro', 'lash', 'shot', 'leap', 'slam', 'surge', 'stagger', 'overload'}
+        assert required <= seen and actor.hp > 0, (seen, actor.hp)
+        print('PASS boss', actor.hp, 'HP remaining;', len(controls.history), 'state changes', flush=True)
         yield from self.shot('boss-defeated')
 
     def check_boss_only(self):
@@ -319,12 +350,12 @@ class PowerSupplySmoke(CharacterScene):
     def check_monsters(self):
         actor = self.character
         self.level.finish_power_entry()
-        dust = self.level.enemies[0]
+        dust = next(enemy for enemy in self.level.enemies if type(enemy) is Enemy)
         actor.x, actor.y, actor.facing = dust.x - 104, dust.y, 1
         yield 0
         yield from self.shot('metal-dust')
         yield from self.tap(pico.SDLK_j)
-        yield from self.wait_until(lambda: dust.hp == 2, expected='금속 먼지 검격')
+        yield from self.wait_until(lambda: dust.hp == dust.MAX_HP - 1, expected='금속 먼지 검격')
         yield from self.shot('metal-dust-hit')
 
         fan = next(enemy for enemy in self.level.enemies if isinstance(enemy, CoolingFan)
@@ -346,9 +377,10 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.shot('capacitor-windup')
         yield from self.wait_until(lambda: actor.hp == actor.MAX_HP - 1, expected='콘덴서 방전 피해')
         assert any(isinstance(obj, SpriteEffect) and obj.scale == 1.3 for obj in self.level.objects)
-        yield from self.tap(pico.SDLK_j)
         yield from self.shot('capacitor-discharge')
         assert cap.state == 'charge'
+        yield from self.wait_until(lambda: 0 < actor.hurt_remaining < .12, expected='피격 후반 입력 창')
+        yield from self.tap(pico.SDLK_j)
         yield from self.wait_until(lambda: actor.state == 'attack', expected='피격 후 예약한 공중 검격')
         push_restart()
         yield .05

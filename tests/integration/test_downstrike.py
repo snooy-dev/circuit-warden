@@ -49,7 +49,7 @@ class DownstrikeTests(unittest.TestCase):
         actor.facing = -1
         self.press_downstrike()
         self.scene.update(.02)
-        self.assertEqual((actor.state, high.hp, low.hp), ('downstrike', 3, 3))
+        self.assertEqual((actor.state, high.hp, low.hp), ('downstrike', high.MAX_HP, low.MAX_HP))
         self.scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_d))
         self.scene.update(.03)
         self.assertEqual((actor.state, actor.jump_phase, actor.velocity_y), ('jump', 'rise', BOUNCE_SPEED))
@@ -66,7 +66,7 @@ class DownstrikeTests(unittest.TestCase):
             self.assertTrue(body.kwargs['flip_x'])
             self.assertFalse(trail.kwargs['flip_x'])
         self.assertFalse(actor.air_dash_used)
-        self.assertEqual((actor.hp, high.hp, low.hp), (actor.MAX_HP, 2, 3))
+        self.assertEqual((actor.hp, high.hp, low.hp), (actor.MAX_HP, high.MAX_HP - 1, low.MAX_HP))
         spark, = (obj for obj in self.scene.level.objects if isinstance(obj, SpriteEffect))
         self.assertIs(spark.player.clip, self.scene.level.combat_clips['hit_spark'])
         self.assertEqual((spark.angle, spark.facing), (90, 1))
@@ -129,7 +129,7 @@ class DownstrikeTests(unittest.TestCase):
         self.assertEqual(actor.state, 'downstrike')
         self.scene.update(.14)
         self.assertTrue(actor.grounded)
-        self.assertEqual((actor.y, actor.velocity_y, enemy.hp), (-60, 0, 3))
+        self.assertEqual((actor.y, actor.velocity_y, enemy.hp), (-60, 0, enemy.MAX_HP))
         effects = [obj.player.clip for obj in self.scene.level.objects if isinstance(obj, SpriteEffect)]
         self.assertEqual(effects, [self.scene.level.combat_clips['land']])
 
@@ -140,7 +140,7 @@ class DownstrikeTests(unittest.TestCase):
         actor.induction_jump = actor.induction_spent = True
         self.press_downstrike()
         self.scene.update(.16)
-        self.assertEqual((actor.state, enemy.hp), ('downstrike', 3))
+        self.assertEqual((actor.state, enemy.hp), ('downstrike', enemy.MAX_HP))
         self.assertLess(actor.velocity_y, 0)
         self.assertTrue(actor.air_dash_used)
         self.assertTrue(actor.induction_spent)

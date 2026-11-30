@@ -61,7 +61,7 @@ class BasicEnemySceneTests(unittest.TestCase):
             self.assertEqual(scene.level.objects, ())
             previous = image
 
-    def test_real_attack_sheet_hits_three_times_in_both_directions(self):
+    def test_real_attack_sheet_defeats_dust_in_both_directions(self):
         for facing in (-1, 1):
             scene = CharacterScene()
             scene.enter(self.app)
@@ -70,7 +70,7 @@ class BasicEnemySceneTests(unittest.TestCase):
                 enemy.state = 'recover'
                 enemy.state_remaining = 10.0
                 scene.update(0)
-                for hp in (2, 1, 0):
+                for hp in reversed(range(enemy.MAX_HP)):
                     actor.x = enemy.x - facing * 70
                     actor.facing = facing
                     scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
@@ -88,7 +88,7 @@ class BasicEnemySceneTests(unittest.TestCase):
 
     def test_air_attack_misses_at_apex_but_hits_once_on_descent(self):
         for facing in (-1, 1):
-            for flight, expected in ((.35, 3), (.66, 2)):
+            for flight, expected in ((.35, 2), (.66, 1)):
                 with self.subTest(facing=facing, flight=flight):
                     scene = CharacterScene()
                     scene.enter(self.app)
@@ -104,7 +104,7 @@ class BasicEnemySceneTests(unittest.TestCase):
                         scene.update(0)
                         self.assertIs(actor.player.clip, actor.clips['air_attack'])
                         scene.update(.013)
-                        self.assertEqual(enemy.hp, 3)
+                        self.assertEqual(enemy.hp, enemy.MAX_HP)
                         scene.update(.077)
                         self.assertFalse(actor.grounded)
                         self.assertEqual(enemy.hp, expected)
@@ -140,7 +140,7 @@ class BasicEnemySceneTests(unittest.TestCase):
                     self.assertTrue(all(obj.level is None for obj in (actor, enemy)))
                     self.assertTrue(all(charge.level is None for charge in charges))
                     self.assertTrue(all(charge.level is scene.level for charge in scene.level.charges))
-                    self.assertEqual((scene.character.hp, scene.level.enemy.hp), (5, 3))
+                    self.assertEqual((scene.character.hp, scene.level.enemy.hp), (5, scene.level.enemy.MAX_HP))
                     self.assertEqual(scene.character.invulnerability_remaining, 0)
                     self.assertIs(scene.character.clips, actor.clips)
                     self.assertIs(scene.character.player.frame, actor.clips['idle'].frames[0])
@@ -167,7 +167,7 @@ class BasicEnemySceneTests(unittest.TestCase):
             scene.update(0)
             scene.update(.02)
             self.assertIsNotNone(actor.active_attack)
-            self.assertEqual(enemy.hp, 2)
+            self.assertEqual(enemy.hp, enemy.MAX_HP - 1)
             actor.hp, actor.invulnerability_remaining = 4, .4
             attack_id = actor.attack_id
             charge = scene.level.charges[0]
@@ -181,7 +181,7 @@ class BasicEnemySceneTests(unittest.TestCase):
             self.assertEqual((actor.hp, actor.invulnerability_remaining, actor.attack_id),
                              (4, .4, attack_id))
             scene.update(.05)
-            self.assertEqual(enemy.hp, 2)
+            self.assertEqual(enemy.hp, enemy.MAX_HP - 1)
         finally:
             scene.exit()
 
@@ -276,7 +276,7 @@ class BasicEnemySceneTests(unittest.TestCase):
         scene.handle_event(attack)
         self.assertIsNone(actor.buffered_action)
         scene.update(.02)
-        self.assertEqual((actor.state, enemy.hp), ('attack', 2))
+        self.assertEqual((actor.state, enemy.hp), ('attack', enemy.MAX_HP - 1))
         self.assertFalse(actor.grounded)
         hit_spark, = (obj for obj in scene.level.objects if isinstance(obj, SpriteEffect))
         self.assertIs(hit_spark.player.clip, scene.level.combat_clips['hit_spark'])
@@ -290,6 +290,6 @@ class BasicEnemySceneTests(unittest.TestCase):
         self.assertEqual(actor.state, 'jump')
         self.assertTrue(entry.spent and escape.spent)
         scene.update(.1)
-        self.assertEqual(enemy.hp, 2)
+        self.assertEqual(enemy.hp, enemy.MAX_HP - 1)
         scene.update(.15)
         self.assertIsNone(hit_spark.level)

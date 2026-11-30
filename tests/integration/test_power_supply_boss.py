@@ -86,7 +86,7 @@ class PowerSupplyBossTests(PowerSupplyFixture):
                 level.finish_power_entry()
                 boss, actor = level.boss, level.player
                 actor.x, actor.y = boss.x + face * 230, boss.floor
-                level.update(.90)
+                level.update(boss.TIMINGS['intro'] + 1.00)
                 self.assertEqual((boss.state, boss.facing, actor.hp), ('lash_windup', face, 5))
                 if cross:
                     actor.x = boss.x - face * 230
@@ -98,7 +98,7 @@ class PowerSupplyBossTests(PowerSupplyFixture):
         level = self.level
         boss, actor = level.boss, level.player
         actor.x, actor.y = boss.x - 430, boss.floor
-        level.update(1.04)
+        level.update(boss.TIMINGS['intro'] + 1.04)
         self.assertEqual((boss.state, actor.hp), ('shot_windup', 5))
         level.update(.80)
         self.assertEqual((boss.state, actor.hp, boss.last_contact_charge), ('shot', 4, 1))
@@ -111,7 +111,7 @@ class PowerSupplyBossTests(PowerSupplyFixture):
         boss, actor = level.boss, level.player
         actor.x, actor.y = boss.x - 300, boss.floor
         boss._charge_id = 2
-        level.update(.4)
+        level.update(boss.TIMINGS['intro'] + .4)
         self.assertEqual(boss.state, 'jump_windup')
         landing = boss.landing
         actor.x = landing - 200
@@ -128,19 +128,19 @@ class PowerSupplyBossTests(PowerSupplyFixture):
     def test_retreat_clears_projectile_and_keeps_damage(self):
         boss, actor = self.level.boss, self.level.player
         actor.x, actor.y = boss.x - 430, boss.floor
-        self.level.update(1.19)
+        self.level.update(boss.TIMINGS['intro'] + 1.19)
         self.assertIsNotNone(boss.bolt)
         boss.take_hit(1)
         actor.x, actor.y = self.level.layout.player_start
         self.level.update(.016)
-        self.assertEqual((boss.hp, boss.state, boss.bolt), (7, 'idle', None))
+        self.assertEqual((boss.hp, boss.state, boss.bolt), (boss.MAX_HP - 1, 'idle', None))
         self.assertIn(self.level.layout.boss_gate, self.level.layout.closed_shutters)
 
     def test_ground_sword_does_not_hit_boss_above_its_sweep(self):
         boss, actor = self.level.boss, self.level.player
         actor.x, actor.y = boss.x - 185, boss.floor
         boss._charge_id = 2
-        self.level.update(1.27)
+        self.level.update(boss.TIMINGS['intro'] + 1.27)
         self.assertEqual(boss.state, 'leap')
         actor.x, actor.facing = boss.x - 105, 1
         actor.view_bounds = self.level.layout.rooms[boss.room]

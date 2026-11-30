@@ -1,0 +1,422 @@
+{
+  "dust-windup": {
+    "file": "dust-windup.png",
+    "frameSize": [
+      96,
+      60
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      49,
+      49
+    ],
+    "scale": 2
+  },
+  "dust-charge": {
+    "file": "dust-charge.png",
+    "frameSize": [
+      104,
+      56
+    ],
+    "columns": 8,
+    "count": 10,
+    "pivot": [
+      74,
+      46
+    ],
+    "scale": 2
+  },
+  "fan-core": {
+    "file": "fan-core.png",
+    "frameSize": [
+      48,
+      50
+    ],
+    "columns": 8,
+    "count": 14,
+    "pivot": [
+      24,
+      33
+    ],
+    "scale": 2
+  },
+  "fan-wake": {
+    "file": "fan-wake.png",
+    "frameSize": [
+      112,
+      60
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      78,
+      40
+    ],
+    "scale": 2
+  },
+  "capacitor-guide": {
+    "file": "capacitor-guide.png",
+    "frameSize": [
+      106,
+      34
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      53,
+      24
+    ],
+    "scale": 3
+  },
+  "capacitor-windup": {
+    "file": "capacitor-windup.png",
+    "frameSize": [
+      56,
+      40
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      28,
+      28
+    ],
+    "scale": 3
+  },
+  "capacitor-pulse": {
+    "file": "capacitor-pulse.png",
+    "frameSize": [
+      106,
+      54
+    ],
+    "columns": 8,
+    "count": 8,
+    "pivot": [
+      53,
+      41
+    ],
+    "scale": 3
+  },
+  "diode-windup": {
+    "file": "diode-windup.png",
+    "frameSize": [
+      68,
+      47
+    ],
+    "columns": 8,
+    "count": 10,
+    "pivot": [
+      34,
+      37
+    ],
+    "scale": 2
+  },
+  "diode-takeoff": {
+    "file": "diode-takeoff.png",
+    "frameSize": [
+      92,
+      54
+    ],
+    "columns": 8,
+    "count": 10,
+    "pivot": [
+      57,
+      41
+    ],
+    "scale": 2
+  },
+  "diode-land": {
+    "file": "diode-land.png",
+    "frameSize": [
+      96,
+      54
+    ],
+    "columns": 8,
+    "count": 10,
+    "pivot": [
+      48,
+      41
+    ],
+    "scale": 2
+  },
+  "coil-windup": {
+    "file": "coil-windup.png",
+    "frameSize": [
+      44,
+      34
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      22,
+      17
+    ],
+    "scale": 2
+  },
+  "coil-flash": {
+    "file": "coil-flash.png",
+    "frameSize": [
+      52,
+      40
+    ],
+    "columns": 8,
+    "count": 8,
+    "pivot": [
+      20,
+      20
+    ],
+    "scale": 2
+  },
+  "coil-tracer": {
+    "file": "coil-tracer.png",
+    "frameSize": [
+      58,
+      24
+    ],
+    "columns": 8,
+    "count": 8,
+    "pivot": [
+      39,
+      12
+    ],
+    "scale": 2
+  },
+  "boss-cable-guide": {
+    "file": "boss-cable-guide.png",
+    "frameSize": [
+      103,
+      38
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      12,
+      27
+    ],
+    "scale": 4
+  },
+  "boss-cable-windup": {
+    "file": "boss-cable-windup.png",
+    "frameSize": [
+      66,
+      62
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      16,
+      52
+    ],
+    "scale": 4
+  },
+  "boss-cable": {
+    "file": "boss-cable.png",
+    "frameSize": [
+      115,
+      72
+    ],
+    "columns": 8,
+    "count": 10,
+    "pivot": [
+      19,
+      59
+    ],
+    "scale": 4
+  },
+  "boss-shot-windup": {
+    "file": "boss-shot-windup.png",
+    "frameSize": [
+      52,
+      40
+    ],
+    "columns": 8,
+    "count": 12,
+    "pivot": [
+      26,
+      20
+    ],
+    "scale": 4
+  },
+  "boss-shot-flash": {
+    "file": "boss-shot-flash.png",
+    "frameSize": [
+      62,
+      42
+    ],
+    "columns": 8,
+    "count": 9,
+    "pivot": [
+      23,
+      24
+    ],
+    "scale": 4
+  },
+  "boss-shot-tracer": {
+    "file": "boss-shot-tracer.png",
+    "frameSize": [
+      72,
+      28
+    ],
+    "columns": 8,
+    "count": 8,
+    "pivot": [
+      51,
+      14
+    ],
+    "scale": 4
+  },
+  "boss-landing-target": {
+    "file": "boss-landing-target.png",
+    "frameSize": [
+      164,
+      42
+    ],
+    "columns": 8,
+    "count": 10,
+    "pivot": [
+      82,
+      30
+    ],
+    "scale": 4
+  },
+  "boss-landing": {
+    "file": "boss-landing.png",
+    "frameSize": [
+      166,
+      64
+    ],
+    "columns": 8,
+    "count": 10,
+    "pivot": [
+      83,
+      50
+    ],
+    "scale": 4
+  },
+  "boss-wave": {
+    "file": "boss-wave.png",
+    "frameSize": [
+      40,
+      32
+    ],
+    "columns": 8,
+    "count": 8,
+    "pivot": [
+      24,
+      23
+    ],
+    "scale": 4
+  },
+  "boss-intro": {
+    "file": "boss-intro.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  },
+  "boss-overload": {
+    "file": "boss-overload.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  },
+  "boss-surge-guide": {
+    "file": "boss-surge-guide.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  },
+  "boss-surge-windup": {
+    "file": "boss-surge-windup.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  },
+  "boss-surge": {
+    "file": "boss-surge.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  },
+  "boss-stagger": {
+    "file": "boss-stagger.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  },
+  "boss-death": {
+    "file": "boss-death.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  },
+  "boss-death-dust": {
+    "file": "boss-death-dust.png",
+    "frameSize": [
+      148,
+      105
+    ],
+    "columns": 8,
+    "count": 16,
+    "pivot": [
+      74,
+      90
+    ],
+    "scale": 4
+  }
+}

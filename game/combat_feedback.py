@@ -4,6 +4,7 @@ from random import Random
 
 KILL_FREEZE = (.04, .03, .04, 0.)
 HURT_FREEZE = (.001, .25, .05, 0.)
+BOSS_DEATH_FREEZE = (.025, .09, .10, .05)
 # 기준 작품 Idle의 가시 높이 2.03125를 워든 83에 대응한다.
 REFERENCE_SCALE = 83 / 2.03125
 
@@ -17,8 +18,13 @@ class ImpactShake:
         self.elapsed = self.duration = self.extent = self.sample = 0.
         self.offset = (0., 0.)
 
-    def trigger(self, hurt=False, *, hit=False):
-        extent, duration = (.15, 1.) if hurt else (.075, .16) if hit else (.105, .5)
+    def trigger(self, hurt=False, *, hit=False, boss_event=None):
+        if boss_event is not None:
+            extent, duration = {'intro': (.07, .30), 'overload': (.10, .45),
+                                'slam': (.13, .28), 'surge': (.09, .22),
+                                'death': (.16, .60)}[boss_event]
+        else:
+            extent, duration = (.15, 1.) if hurt else (.075, .16) if hit else (.105, .5)
         if extent >= self.extent or self.elapsed >= self.duration:
             self.extent, self.duration = extent, duration
             self.elapsed = self.sample = 0.

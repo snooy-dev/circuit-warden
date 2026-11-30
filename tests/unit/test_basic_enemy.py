@@ -145,7 +145,7 @@ class BasicEnemyTests(CombatFixture):
 
     def test_active_window_once_per_swing_and_removal(self):
         self.enemy.x_limits = (self.enemy.x, self.enemy.x)
-        for hp in (2, 1, 0):
+        for hp in reversed(range(self.enemy.MAX_HP)):
             self.actor.x = 0
             self.click()
             self.level.update(ATTACK_ACTIVE_START - .001)
@@ -161,7 +161,7 @@ class BasicEnemyTests(CombatFixture):
     def test_sword_hit_advances_simulation_and_accepts_input_during_recoil(self):
         self.click()
         self.level.update(ATTACK_ACTIVE_START)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
         spark, = (obj for obj in self.level.objects if isinstance(obj, SpriteEffect))
         elapsed, recovery = self.actor.player.elapsed, self.enemy.state_remaining
         position = self.enemy.x
@@ -187,20 +187,20 @@ class BasicEnemyTests(CombatFixture):
         self.assertAlmostEqual(self.actor.x, -ATTACK_RECOIL_SPEED * ATTACK_RECOIL_SECONDS)
         self.assertAlmostEqual(self.enemy.x, position + enemy_rules.HIT_RECOIL_SPEED * .15)
         self.assertAlmostEqual(self.enemy.state_remaining, recovery - .03)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
 
     def test_miss_does_not_pause_and_restart_clears_left_hit_feedback(self):
         self.actor.facing = -1
         self.click()
         self.level.update(ATTACK_ACTIVE_START)
-        self.assertEqual((self.enemy.hp, self.enemy.x), (3, 70))
+        self.assertEqual((self.enemy.hp, self.enemy.x), (self.enemy.MAX_HP, 70))
         elapsed = self.actor.player.elapsed
         self.level.update(.02)
         self.assertAlmostEqual(self.actor.player.elapsed - elapsed, .02)
 
         self.enemy.x = -70
         self.level.update(.02)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
         self.level.update(.05)
         self.assertLess(self.enemy.x, -70)
         self.level.reset_combat()
@@ -236,18 +236,18 @@ class BasicEnemyTests(CombatFixture):
         self.level.update(ATTACK_ACTIVE_START - .001)
         self.assertLess(self.actor.x, 6)
         self.assertIsNone(self.actor.active_attack)
-        self.assertEqual(self.enemy.hp, 3)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP)
         self.level.update(.021)
         self.assertAlmostEqual(self.actor.x, 6)
         self.assertIsNotNone(self.actor.active_attack)
         self.assertEqual(self.actor.hurt_box[2], 30)
-        self.assertEqual(self.enemy.hp, 3)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP)
 
     def test_sword_hits_target_reached_only_during_active_horizontal_motion(self):
         for height in (0, 95):
             for facing, key, gap, expected_hp in (
-                (1, pico.SDLK_d, 12, 2), (1, pico.SDLK_d, 36, 3),
-                (-1, pico.SDLK_a, 12, 2), (-1, pico.SDLK_a, 36, 3),
+                (1, pico.SDLK_d, 12, 1), (1, pico.SDLK_d, 36, 2),
+                (-1, pico.SDLK_a, 12, 1), (-1, pico.SDLK_a, 36, 2),
             ):
                 with self.subTest(height=height, facing=facing, gap=gap):
                     self.level.reset_combat()
@@ -259,23 +259,23 @@ class BasicEnemyTests(CombatFixture):
                     self.click()
                     self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=key))
                     self.level.update(.03)
-                    self.assertEqual(enemy.hp, 3)
+                    self.assertEqual(enemy.hp, enemy.MAX_HP)
                     self.level.update(.04)
                     self.assertEqual(enemy.hp, expected_hp)
-                    if expected_hp == 3:
+                    if expected_hp == enemy.MAX_HP:
                         self.level.update(.13)
                         self.assertGreater(facing * actor.x, gap)
-                        self.assertEqual(enemy.hp, 3)
+                        self.assertEqual(enemy.hp, enemy.MAX_HP)
 
     def test_direction_and_strict_contact_edges(self):
-        for facing, x, y, expected in ((-1, -70, GROUND_Y, 2),
-                                        (-1, 70, GROUND_Y, 3),
-                                        (1, ATTACK_REACH + enemy_rules.HURT_HALF_WIDTH, GROUND_Y, 3),
-                                        (1, 70, GROUND_Y + 70, 3)):
+        for facing, x, y, expected in ((-1, -70, GROUND_Y, 1),
+                                        (-1, 70, GROUND_Y, 2),
+                                        (1, ATTACK_REACH + enemy_rules.HURT_HALF_WIDTH, GROUND_Y, 2),
+                                        (1, 70, GROUND_Y + 70, 2)):
             with self.subTest(facing=facing, x=x, y=y):
                 self.actor.x = 0
                 self.actor.facing = facing
-                self.enemy.x, self.enemy.y, self.enemy.hp = x, y, 3
+                self.enemy.x, self.enemy.y, self.enemy.hp = x, y, self.enemy.MAX_HP
                 self.click()
                 self.level.update(.15)
                 self.assertEqual(self.enemy.hp, expected)
@@ -284,15 +284,15 @@ class BasicEnemyTests(CombatFixture):
     def test_split_long_update_keeps_active_attack_snapshot(self):
         self.click()
         self.level.update(ATTACK_ACTIVE_START - .01)
-        self.assertEqual(self.enemy.hp, 3)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP)
         self.level.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
                                                button=pico.SDL_BUTTON_LEFT))
         self.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_a))
         self.level.update(.5)
         self.assertEqual(self.actor.facing, -1)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
         self.level.update(.05)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
 
     def test_inactive_attack_and_trail_cannot_hit(self):
         self.enemy.x = 220
@@ -302,7 +302,7 @@ class BasicEnemyTests(CombatFixture):
         self.enemy.x = 70
         self.level.update(.01)
         self.level.update(.3)
-        self.assertEqual(self.enemy.hp, 3)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP)
 
 
 
@@ -557,7 +557,7 @@ class EnemyChargeTests(CombatFixture):
 
         self.level.reset_combat()
         player, enemy = self.level.player, self.level.enemy
-        self.assertEqual((player.hp, player.x, enemy.hp, enemy.x), (5, 0, 3, 220))
+        self.assertEqual((player.hp, player.x, enemy.hp, enemy.x), (5, 0, enemy.MAX_HP, 220))
         self.assertIsNone(self.actor.level)
         self.assertIsNone(self.enemy.level)
         self.assertIsNone(encounter.level)
@@ -572,7 +572,7 @@ class EnemyChargeTests(CombatFixture):
         self.start_mid_swing()
         self.enemy.x, self.enemy.facing = 110, 1
         self.level.update(.1)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
 
     def test_buffer_split_preserves_contact_in_first_substep(self):
         self.start_mid_swing()
@@ -583,7 +583,7 @@ class EnemyChargeTests(CombatFixture):
         self.level.update(.01)
         self.assertIsNone(self.actor.buffered_action)
         self.assertGreater(self.enemy.x, reach)
-        self.assertEqual(self.enemy.hp, 2)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP - 1)
 
     def test_enemy_entering_at_sword_window_end_is_not_hit(self):
         self.start_mid_swing()
@@ -591,13 +591,13 @@ class EnemyChargeTests(CombatFixture):
         self.enemy.x = ATTACK_REACH + enemy_rules.HURT_HALF_WIDTH + enemy_rules.CHARGE_SPEED * end_of_window
         self.enemy.facing = -1
         self.level.update(.15)
-        self.assertEqual(self.enemy.hp, 3)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP)
 
     def test_enemy_entering_after_sword_active_window_is_not_hit(self):
         self.start_mid_swing()
         self.enemy.x, self.enemy.facing = 160, -1
         self.level.update(.15)
-        self.assertEqual(self.enemy.hp, 3)
+        self.assertEqual(self.enemy.hp, self.enemy.MAX_HP)
 
     def start_mid_swing(self):
         self.enemy.x = 220
