@@ -162,3 +162,11 @@ git diff --check
 아트 기준과 level-environments는 구조·재질 연결과 내부 접합 그림자를, progress와 spec·plan·tasks는 구현·검증 및 기믹 미채택 상태를 반영한다. 주요 기믹6종의 별도 검토 자료는 유지하며 런타임 적용을 보류한다. README·원화 자산·게임 규칙은 이번 미술 증분에서 변경하지 않았다.
 
 변경 문서와 비교 페이지의 로컬 링크34개, 비교 PNG12개와 결과JSON의 존재·공백을 확인했다. FR-007·SC-004와 T018~T020의 구현·화면 관찰·검사·문서 대응을 대조했다.
+
+## PR 병합 전 최신 main 동기화
+
+카메라 샤프트 보정과 고정 권선 이동 제거를 통합했다. 충돌은 progress의 병행 진행 항목을 모두 보존해 해결했다. 새 카메라 검사 중 core·needle의 접지 좌표가 경로 변경 전 값이어서 2개 메서드의 4개 하위 사례가 실패했다. 실제 지형 상면에 맞춰 core -154/-386, needle180으로 검사 좌표만 갱신하고 두 메서드를 재실행해 통과했다. 함께 실행한 낙하·카메라·전원부 흐름·카메라 단위 총31개 중 나머지29개는 최초 실행에서 통과했다. 게임 카메라 코드는 main 그대로 유지했다.
+
+실행: `.venv/Scripts/python.exe -m unittest tests.integration.test_level_pits tests.integration.test_camera_zones tests.integration.test_power_supply_flow tests.unit.test_room_camera`; 재검사: `tests.integration.test_camera_zones.CameraZoneTests.test_jump_across_a_footprint_height_keeps_the_horizontal_camera`와 `test_internal_shaft_platforms_follow_the_actor_through_zone_seams`.
+
+권선 이동 제거에 따른 생성기 배치 차이를 재생성하여 breaker 금속먼지1개의 위치·순찰 범위만 조정했다. 일반71·보스1을 유지하며 `scripts/build-field-encounters.py --check`와 `--validate-existing`를 통과했다. 기존 비교 화면은 카메라 후속 통합 전의 미술 증분 근거이며 최신 카메라 동작은 이번 표적 검사로 구분한다.

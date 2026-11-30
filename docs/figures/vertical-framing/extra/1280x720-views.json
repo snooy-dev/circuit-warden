@@ -1,0 +1,252 @@
+[
+  {
+    "area": "power",
+    "room": "rift",
+    "actor": [
+      -3272.0,
+      160.0
+    ],
+    "camera": [
+      -3816.0,
+      201.5
+    ],
+    "zone": [
+      -4560.0,
+      -66.0,
+      -3240.0,
+      564.0
+    ],
+    "target": [
+      -3816.0,
+      201.5
+    ],
+    "vertical_fraction": 0.5,
+    "horizontal_fraction": 0.925,
+    "file": "0000-power-rift.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      872.0,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1044.0
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1044.0
+    ],
+    "vertical_fraction": 0.83125,
+    "horizontal_fraction": 0.978125,
+    "file": "0001-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      872.75,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1043.25
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1043.25
+    ],
+    "vertical_fraction": 0.8302083333333333,
+    "horizontal_fraction": 0.9787109375,
+    "file": "0002-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      873.5,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1042.5
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1042.5
+    ],
+    "vertical_fraction": 0.8291666666666667,
+    "horizontal_fraction": 0.979296875,
+    "file": "0003-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      874.25,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1041.75
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1041.75
+    ],
+    "vertical_fraction": 0.828125,
+    "horizontal_fraction": 0.9798828125,
+    "file": "0004-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      875.0,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1041.0
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1041.0
+    ],
+    "vertical_fraction": 0.8270833333333333,
+    "horizontal_fraction": 0.98046875,
+    "file": "0005-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      875.75,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1040.25
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1040.25
+    ],
+    "vertical_fraction": 0.8260416666666667,
+    "horizontal_fraction": 0.9810546875,
+    "file": "0006-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      876.5,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1039.5
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1039.5
+    ],
+    "vertical_fraction": 0.825,
+    "horizontal_fraction": 0.981640625,
+    "file": "0007-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      877.25,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1038.75
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1038.75
+    ],
+    "vertical_fraction": 0.8239583333333333,
+    "horizontal_fraction": 0.9822265625,
+    "file": "0008-power-crown.png"
+  },
+  {
+    "area": "power",
+    "room": "crown",
+    "actor": [
+      878.0,
+      764.0
+    ],
+    "camera": [
+      260.0,
+      1038.0
+    ],
+    "zone": [
+      -590.0,
+      736.0,
+      900.0,
+      1476.0
+    ],
+    "target": [
+      260.0,
+      1038.0
+    ],
+    "vertical_fraction": 0.8229166666666666,
+    "horizontal_fraction": 0.9828125,
+    "file": "0009-power-crown.png"
+  }
+]

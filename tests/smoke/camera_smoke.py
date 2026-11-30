@@ -20,8 +20,9 @@ WALL_JUMPS = {
     'needle-jump': ('needle', 5912, 162, 286),
     'intake-jump': ('intake', -5188, 44, 216),
     'rift-door-jump': ('rift', -4350, 44, 200),
+    'rift-shaft-jump': ('rift', -4152, -520, -400),
 }
-CASES = (*WALL_JUMPS, 'power-horizontal', 'power-vertical', 'region-horizontal', 'gauge-horizontal', 'power-up')
+CASES = (*WALL_JUMPS, 'power-horizontal', 'power-vertical', 'region-horizontal', 'gauge-horizontal', 'power-up', 'rift-upper-drop', 'rift-lower-drop')
 SIZES = ((1280, 720), (1024, 720))
 
 
@@ -61,6 +62,8 @@ class CameraCapture:
             'region-horizontal': self.region_horizontal,
             'gauge-horizontal': self.gauge_horizontal,
             'power-up': self.power_up,
+            'rift-upper-drop': self.rift_drop,
+            'rift-lower-drop': self.rift_drop,
         }
         scenario = self.wall_jump if self.case in WALL_JUMPS else scenarios[self.case]
         self.steps = scenario()
@@ -123,6 +126,9 @@ class CameraCapture:
 
     def wall_jump(self):
         room, x, feet, ledge = WALL_JUMPS[self.case]
+        if self.case == 'rift-shaft-jump':
+            for enemy in tuple(self.level.enemies):
+                enemy.destroy()
         self.place_player(x, feet)
         actor = self.character
         assert actor.grounded and self.active_room == room
@@ -202,6 +208,24 @@ class CameraCapture:
         for a, b in adjacent_frames(self.frames):
             if a['room'] != b['room']:
                 self.assert_continuous_fall(a, b)
+
+    def rift_drop(self):
+        for enemy in tuple(self.level.enemies):
+            enemy.destroy()
+        feet, landing = (-68, -180) if self.case == 'rift-upper-drop' else (-520, -656)
+        self.place_player(-4152, feet)
+        assert self.active_room == 'rift' and self.character.grounded
+        self.segment = self.case
+        yield
+        deadline = self.elapsed + 1
+        while self.elapsed < deadline:
+            push_key(pico.SDLK_a)
+            yield
+        push_key(pico.SDLK_a, pico.SDL_KEYUP)
+        yield from self.until(lambda: self.character.grounded, '샤프트 아래 발판 착지')
+        assert self.active_room == 'rift' and abs(self.character.y-landing) < .01
+        yield from self.settle(.5)
+        assert all(f['room'] == 'rift' for f in self.frames)
 
     def power_up(self):
         layout = self.level.layout

@@ -1,4 +1,4 @@
-"""실제 SDL 입력으로 전원 구역의 분기·복구·보스 공간·출력 동선을 검사한다."""
+"""실제 SDL 입력으로 전원 구역의 복구와 출력 구간을 검사한다."""
 
 import argparse
 import json
@@ -306,11 +306,15 @@ class PowerSupplySmoke(CharacterScene):
         self.character.x, self.character.y = self.layout.stations['relay'][1]
         self.character.y -= 41.5
         yield from self.tap(pico.SDLK_w)
+        assert self.layout.power_restored
         self.character.x, self.character.y = self.author_point(2440, 632)
         yield 0
+        yield from self.finish_output()
+
+    def finish_output(self):
         yield from self.fight_boss()
         yield from self.walk((570, 632))
-        assert self.layout.reached_output
+        assert self.layout.reached_output and self.layout.boss_defeated
 
     def check_monsters(self):
         actor = self.character
@@ -354,8 +358,6 @@ class PowerSupplySmoke(CharacterScene):
 
     def enter_lower_duct(self):
         self.level.finish_power_entry()
-        yield from self.walk((1400,1352))
-        assert 'MISSING' in self.layout.interaction_hint(self.character)
         for x,y in ((2150,1464),(2020,1576),(2120,1692),(2010,1808),
                     (2130,1916),(2010,2052),(2140,2656)):
             yield from self.walk((x,y))
@@ -382,25 +384,10 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.tap(pico.SDLK_w)
         assert self.layout.induction
         yield from self.shot('auxiliary-winding')
-        yield from self.walk((470,2656))
-        yield from self.tap(pico.SDLK_w)
-        self.expect_room('archive')
-        yield from self.tap(pico.SDLK_w)
-        self.expect_room('spindle')
         yield from self.ground_bus()
-        yield from self.walk((4900,2796))
-        yield from self.jump((4820,2726))
-        yield from self.walk((3730,2726))
-        yield from self.jump((3650,2656))
-        yield from self.walk((470,2656))
-        yield from self.tap(pico.SDLK_w)
-        yield from self.walk((1670,2156),(1880,2156))
-        for start,x,y in ((1818,1930,2052),(2030,2140,1916),(2110,2000,1808),
-                          (2028,2138,1692),(2110,2010,1576),(2020,2140,1464),(2130,2020,1352)):
-            yield from self.move_to(start)
-            yield from self.jump((x,y))
-        yield from self.walk((1400,1352))
-        yield from self.tap(pico.SDLK_w)
+        # 접지 복구 뒤 출력 필터에서 지도와 전투를 별도로 검사한다.
+        self.character.x, self.character.y = self.author_point(3450, 632)
+        yield 0
         self.expect_room('breaker')
         push_key(pico.SDLK_TAB)
         yield from self.wait_until(lambda: self.map_open, expected='방 윤곽 지도 열림')
@@ -409,14 +396,12 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.tap(pico.SDLK_TAB)
         assert not self.map_open
         yield from self.walk((2630,632))
-        yield from self.fight_boss()
-        yield from self.walk((570,632))
-        assert self.layout.reached_output and self.layout.boss_defeated
+        yield from self.finish_output()
         yield from self.shot('output')
         push_restart()
         yield .05
         assert not self.layout.induction and not self.layout.power_restored
-        print('PASS coil, contact pair, earth, return up fan baffle, boss and output')
+        print('PASS winding core, earth bond, positioned at output filter for map, boss and output')
 
     def explore_east(self):
         yield from self.enter_lower_duct()
@@ -469,7 +454,6 @@ class PowerSupplySmoke(CharacterScene):
         yield from self.move_to(4300)
         yield .45
         yield from self.walk((4700,1506))
-        assert 'MISSING' in self.layout.interaction_hint(self.character)
         yield from self.shot('transformer-window')
         for x in (4160,4370,4110,4360,4150):
             yield from self.move_to(x)

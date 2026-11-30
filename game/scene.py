@@ -883,7 +883,6 @@ class CharacterScene(LevelScene):
             if event.type == pico.SDL_WINDOWEVENT and event.event in (pico.SDL_WINDOWEVENT_FOCUS_LOST,
                                                                        pico.SDL_WINDOWEVENT_MINIMIZED):
                 self.map_open = False
-        previous_position = self.character.center
         self.character.view_bounds = self.transform.bounds
         if self.level.power_entry_effect is not None and (
                 event.type == pico.SDL_KEYDOWN and event.key in POWER_ENTRY_KEYS
@@ -891,11 +890,6 @@ class CharacterScene(LevelScene):
                 and event.button in (pico.SDL_BUTTON_LEFT, pico.SDL_BUTTON_RIGHT)):
             self.level.finish_power_entry()
         super().handle_event(event)
-        if (self.level.power_supply and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w
-                and self.character.center != previous_position):
-            # 권선 접점은 먼 목적지로 즉시 이동한다. 통로 보행에는 이 초기화를 적용하지 않는다.
-            self.active_room = None
-            self.level._discard_outdated_skill_charges()
         self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
 
