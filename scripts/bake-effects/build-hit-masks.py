@@ -8,7 +8,7 @@ from PIL import Image
 
 ASSETS = Path(__file__).resolve().parents[2] / 'assets'
 ENEMIES = ASSETS / 'enemies'
-WARDEN_HURT = ASSETS.parent / 'art' / 'game-ready' / 'warden' / 'combat' / 'hurt.png'
+WARDEN_HURT = ASSETS / 'warden' / 'combat' / 'hurt.png'
 OUTPUT = ASSETS / 'combat' / 'flash'
 
 

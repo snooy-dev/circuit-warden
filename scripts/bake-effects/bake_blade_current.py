@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 STUDY = ROOT / "art/warden/nail-sprite-study"
 OUTPUT = STUDY / "split-edge"
-ACTOR = ROOT / "art/game-ready/warden"
+ACTOR = ROOT / "assets/warden"
 PAINTER = Path(__file__).with_name("warden-blade-current.mjs")
 
 

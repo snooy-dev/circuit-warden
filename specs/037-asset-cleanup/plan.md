@@ -41,3 +41,7 @@ assets/levels, game/environment_assemblies.py, game/region_scene.py, game/servic
 ## Verification & Risks
 
 표본 추적으로 동적 모든 분기를 보장하지 않으므로 정적 로딩과 JSON·제작 참조도 대조한다. 원화·검증 화면·라이선스를 남긴다. 이름 변경은 바이트 해시로 증명하고 화면 미술 재평가는 하지 않는다.
+
+## 후속 정리 계획 (2026-11-30)
+
+feature/art-git-cleanup에서 사용자 파일 315개 해시를 먼저 보존한다. 게임용 20개 파일은 assets/warden/로 복사하고 원래 로컬 파일도 유지한다. 런타임 1곳과 제작 스크립트의 현재 경로를 치환한다. git rm --cached로 art 전체를 제외하며 .gitignore와 AGENTS·아트 기준·도구 구성·기술 구조·progress를 동기화한다. 기존 18종 클립 로딩 검사와 해시·추적·ignore·공백 검사를 선택하고 전체 회귀와 화면 미술 평가는 생략한다. 과거 specs의 당시 경로는 역사적 근거로 보존한다.

@@ -220,7 +220,7 @@ GameDesign 20쪽의 기울어진 청록 콘덴서, 갈라진 십자 벤트, 구�
 | 기준 | 참조 | 적용 범위·상태 |
 |---|---|---|
 | 기본 원화 | [master-source.png](../art/warden/reference/master-source.png) | 2026-11-09 사용자가 지정한 원화. 전기 생명체의 기본 외형·신체 표현 |
-| 기존 게임 크기의 비교 기준 | [측면 idle 오른쪽 0번 프레임](../art/warden/provisional-approved/idle-side-wind-v2/idle_right/frame_00.png) · [전체 재생](../art/warden/provisional-approved/idle-side-wind-v2/review.html) | 잠정 승인된 망토 바람 v2. 얼굴·신체 비율·색 면적·명암·픽셀 밀도의 비교 기준. 현재 게임용 대기는 [새 idle 시트](../art/game-ready/warden/ground/idle.png)를 사용 |
+| 기존 게임 크기의 비교 기준 | [측면 idle 오른쪽 0번 프레임](../art/warden/provisional-approved/idle-side-wind-v2/idle_right/frame_00.png) · [전체 재생](../art/warden/provisional-approved/idle-side-wind-v2/review.html) | 잠정 승인된 망토 바람 v2. 얼굴·신체 비율·색 면적·명암·픽셀 밀도의 비교 기준. 현재 게임용 대기는 [새 idle 시트](../assets/warden/ground/idle.png)를 사용 |
 | 측면 제작용 고해상도 신체 참조 | [warden-proportion-restored.png](../art/warden/shading-restore/proportion-fix-v1/warden-proportion-restored.png) | 이전 idle과 Run의 제작 입력. [idle 출처](../art/warden/provisional-approved/idle-side-wind-v2/provenance.json)로 연결되는 파생본이며, 기본 원화를 대체하는 별도 최종 승인 원화로 취급하지 않음 |
 | 검 원화 | [energy-sword-master-v2.png](../art/warden/reference/energy-sword-master-v2.png) | 2026-11-11 사용자가 이후 검 디자인으로 채택. 가늘고 길게 뾰족해지는 청록 칼날·불꽃형 기부·흰 중심 전류와 분기·가는 에너지 손잡이 |
 | 이전 무장 원화 | [energe-sword-grip.png](../art/warden/reference/energe-sword-grip.png) | 최초 첨부명은 energy-sword-grip-fixed-v12.png. 보존용이며 검 외형은 위 최신 검 원화를 우선 |
@@ -323,15 +323,15 @@ idle은 비무장이다. 각 동작의 채택본·연결 프레임·제작 규�
 
 ## 리소스 보관 구분
 
-- `art/`: 리소스 생성·원본·후보·확정 제작본을 보관하는 로컬 작업 공간. `.git/info/exclude`의 `/art/`로 일반 제작 파일을 Git 추적에서 제외한다. 게임이 읽는 `art/game-ready/warden/`의 시트와 메타데이터는 Git에서 관리한다.
+- `art/`: 리소스 생성·원본·후보·확정 제작본을 보관하는 로컬 작업 공간. 공유 `.gitignore`의 `/art/`로 전체를 Git 추적에서 제외하며 강제 추가하지 않는다. 게임이 읽는 시트와 메타데이터는 `assets/warden/`에 두고 Git에서 관리한다. art 링크는 로컬 제작 자료이며 새 checkout에는 포함되지 않는다.
 - `assets/`: 실제 게임에서 사용할 리소스를 복사해 보관하는 폴더. 사용자가 2026-11-08 폴더명을 확정했다. 게임 사용 파일과 필요한 규격·출처 정보를 함께 Git으로 관리한다.
 - 사용자 지시에 따른 현재 잠정 승인 범위는 위 목록과 approval.json을 따른다. 과거 폴더 이름에 `approved`가 있다는 이유만으로 현재 승인으로 승계하지 않는다. 기존 자료는 삭제하지 않으며 게임 연결은 별도 승인이다. Git 추적에서 제외한 `art/` 파일은 별도 백업이 필요하다.
 
 ## 게임에서 사용하는 캐릭터 자산
 
-2026-11-29 사용자 검토·적용 지시에 따라 달리기 높이 보정본을 사용한다. 원본 팔레트의 발끝 부분 보정에 더해 F2·F6 상체를4px 올리고 접지를 유지하며, F4·F8 전신을2px 내려 점프처럼 튀는 높이 변화를 줄였다. 원본15색·2×2 픽셀 격자·8프레임·공통 피벗(128,136)과 표시 시간60·50·60·70·60·40·60·70ms(총470ms)를 유지한다. 검토 후보와 적용 시트 일치 및 실제 자산 로드·지상 이동 통합 검사2개를 확인했다. 적용 후 실제 창 플레이 관찰은 미실행이다. [적용 근거](../art/game-ready/warden/ground/run.provenance.json).
+2026-11-29 사용자 검토·적용 지시에 따라 달리기 높이 보정본을 사용한다. 원본 팔레트의 발끝 부분 보정에 더해 F2·F6 상체를4px 올리고 접지를 유지하며, F4·F8 전신을2px 내려 점프처럼 튀는 높이 변화를 줄였다. 원본15색·2×2 픽셀 격자·8프레임·공통 피벗(128,136)과 표시 시간60·50·60·70·60·40·60·70ms(총470ms)를 유지한다. 검토 후보와 적용 시트 일치 및 실제 자산 로드·지상 이동 통합 검사2개를 확인했다. 적용 후 실제 창 플레이 관찰은 미실행이다. [적용 근거](../assets/warden/ground/run.provenance.json).
 
-게임은 [워든 게임용 메타데이터](../art/game-ready/warden/animations.json)에 있는 18종을 읽는다. 셀은 256×224이며 공통 발 기준점은 이미지 왼쪽 위 기준 (128,136)이다. 측면 우측 원본을 좌측으로 반전하고, 정면 순간이동 자세는 좌우에서 같은 방향으로 사용한다. 원본 프레임 시간과 반복 여부를 메타데이터에 보관하며 게임 행동에 따른 전환은 [기본 게임플레이](systems/basic-gameplay.md)를 따른다.
+게임은 [워든 게임용 메타데이터](../assets/warden/animations.json)에 있는 18종을 읽는다. 셀은 256×224이며 공통 발 기준점은 이미지 왼쪽 위 기준 (128,136)이다. 측면 우측 원본을 좌측으로 반전하고, 정면 순간이동 자세는 좌우에서 같은 방향으로 사용한다. 원본 프레임 시간과 반복 여부를 메타데이터에 보관하며 게임 행동에 따른 전환은 [기본 게임플레이](systems/basic-gameplay.md)를 따른다.
 
 이전 몸체 시트와 별도 효과의 원본 및 규격은 [기존 게임 자산 출처](../art/warden-legacy/README.md)에 보관한다.
 
@@ -351,7 +351,7 @@ idle은 비무장이다. 각 동작의 채택본·연결 프레임·제작 규�
 
 ## 워든 피격 자세
 
-실제 피해에는 접촉 섬광과 워든 게임용 피격 자세를 사용한다. 좌우는 수평 반전으로 공유한다. [현재 피격 시트](../art/game-ready/warden/combat/hurt.png) · [기본 게임플레이](systems/basic-gameplay.md).
+실제 피해에는 접촉 섬광과 워든 게임용 피격 자세를 사용한다. 좌우는 수평 반전으로 공유한다. [현재 피격 시트](../assets/warden/combat/hurt.png) · [기본 게임플레이](systems/basic-gameplay.md).
 
 ## 배포 에셋 정리 기준
 

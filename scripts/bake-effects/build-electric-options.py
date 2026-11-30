@@ -117,7 +117,7 @@ def build_review(styles):
         animation.append(scene)
     animation[0].save(OUTPUT/'comparison.gif',save_all=True,append_images=animation[1:],duration=[60]*11+[650],loop=0,disposal=2)
 
-    character_root = ROOT/'art/game-ready/warden'
+    character_root = ROOT/'assets/warden'
     character_metadata = json.loads((character_root/'animations.json').read_text(encoding='utf-8'))
     characters = {}
     body_board = Image.new('RGB',(1400,900),'#101c2c')

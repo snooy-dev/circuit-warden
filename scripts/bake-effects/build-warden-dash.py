@@ -6,7 +6,7 @@ import subprocess
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-ART = ROOT / 'art/game-ready/warden'
+ART = ROOT / 'assets/warden'
 OUT = ROOT / 'assets/warden-fx'
 WORK = ROOT / 'art/warden/dash-runtime'
 WORK.mkdir(parents=True, exist_ok=True)

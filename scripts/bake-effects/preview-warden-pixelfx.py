@@ -28,7 +28,7 @@ def build(style):
                                 input=masks, capture_output=True, check=True).stdout
         frames = Image.frombytes("RGBA", (512, count*448), pixels)
         sheet = Image.new("RGBA", (512*count,448))
-        body = Image.open(ROOT / f"art/game-ready/warden/combat/{clip}.png").convert("RGBA")
+        body = Image.open(ROOT / f"assets/warden/combat/{clip}.png").convert("RGBA")
         for i, body_index in enumerate(body_indices):
             pose = Image.new("RGBA", SIZE, "#152431")
             pose.alpha_composite(body.crop((256*body_index, 0, 256*(body_index+1), 224)), (128, 136))

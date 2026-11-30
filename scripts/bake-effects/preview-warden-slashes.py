@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-BODY = ROOT / 'art/game-ready/warden'
+BODY = ROOT / 'assets/warden'
 OUT = ROOT / 'art/warden/forked-slash'
 STYLES = [('forked', '분기 방전'), ('circuit', '인쇄 회로'), ('flux', '자속 리본'),
           ('overload', '과부하 파편'), ('pulses', '펄스 파형')]
