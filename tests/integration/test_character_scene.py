@@ -399,12 +399,16 @@ class CharacterSceneTests(unittest.TestCase):
         self.assertAlmostEqual(actor.player.elapsed, .0796)
         attack_frame = actor.clips['attack'].frames[3]
         self.assertIs(actor.player.frame, attack_frame)
-        self.assertIs(actor.attack_overlays[attack_frame], actor.clips['ground_fx'].frames[3])
+        with patch('game.character.draw_sprite') as draw:
+            actor._draw(scene.transform, 1)
+        self.assertIs(draw.call_args.args[0], actor.clips['ground_fx'].frames[5])
         scene.update(.05)
         self.assertAlmostEqual(actor.player.elapsed, .1296)
         attack_frame = actor.clips['attack'].frames[4]
         self.assertIs(actor.player.frame, attack_frame)
-        self.assertIs(actor.attack_overlays[attack_frame], actor.clips['ground_fx'].frames[4])
+        with patch('game.character.draw_sprite') as draw:
+            actor._draw(scene.transform, 1)
+        self.assertIs(draw.call_args.args[0], actor.clips['ground_fx'].frames[8])
 
     def test_ground_attack_moves_then_runs_in_latest_direction(self):
         scene = CharacterScene()
@@ -413,12 +417,13 @@ class CharacterSceneTests(unittest.TestCase):
         scene.level.enemy.destroy()
         actor = scene.character
         objects = scene.level.objects
-        click = SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN, button=pico.SDL_BUTTON_LEFT, x=0, y=0)
+        click = SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j)
         attack = actor.clips['attack']
         for facing, key in ((-1, pico.SDLK_d), (1, pico.SDLK_a)):
             with self.subTest(facing=facing):
                 actor.x, actor.facing = 0, facing
                 scene.handle_event(click)
+                scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_j))
                 scene.update(.02)
                 scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=key))
                 scene.update(.02)
@@ -428,8 +433,10 @@ class CharacterSceneTests(unittest.TestCase):
                 with patch('game.character.draw_sprite') as draw:
                     actor.render_items()[0].drawable(scene.transform, 1)
                 self.assertEqual(draw.call_args_list, [
-                    call(frame, scene.transform, position, frame.rect[2:], 1, flip_x=facing < 0)
-                    for frame in (attack.frames[2], actor.clips['ground_fx'].frames[2])
+                    call(attack.frames[2], scene.transform, position, (256, 224), 1, flip_x=facing < 0),
+                    call(actor.clips['ground_fx'].frames[2], scene.transform,
+                         (position[0] + 56 * facing, position[1] + 46),
+                         (192 * 1.3, 160 * 1.3), 1, flip_x=facing > 0),
                 ])
                 scene.update(ATTACK_SECONDS - .041)
                 self.assertAlmostEqual(actor.x, -facing * SPEED * (ATTACK_SECONDS - .021))
