@@ -10,7 +10,7 @@ from random import choice
 import pico2d.pico2d as pico
 
 from engine import Engine, HEIGHT
-from engine.rendering.drawing import _sdl
+from engine.rendering.drawing import _sdl, draw_image
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
@@ -651,6 +651,7 @@ class CharacterScene(LevelScene):
             self.camera_center = stable_center
             if self.opening is not None:
                 self.opening.draw(self.transform)
+            draw_image(self.vignette._borrow().texture, (0, 0, width, height), 1.)
             if self.map_open:
                 self.level.layout.draw_map(self.transform, self.active_room, self.character)
         finally:
@@ -703,6 +704,8 @@ class CharacterScene(LevelScene):
 
     def enter(self, engine):
         super().enter(engine)
+        self.vignette = self.images.load('effects/vignette.png')
+        _sdl(pico.SDL_SetTextureScaleMode(self.vignette._borrow().texture, pico.SDL_ScaleModeLinear))
         self.pause_menu = PauseMenu(engine, (DEFAULT_SIZE, ALTERNATE_SIZE),
                                     self.restart_from_pause, self._main_menu_from_pause)
         if self.service_entry:
