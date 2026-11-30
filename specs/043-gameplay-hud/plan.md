@@ -41,3 +41,5 @@
 ## 우클릭 표시 구현
 
 GameplayMode.nearest_charge를 좌클릭·우클릭·미리보기에서 공유한다. 장면 출력 직전 대상을 결정하고 Charge의 월드 출력에 표식을 추가해 방 가림과 카메라를 공유한다. 전하 시스템·아트 기준·진행 상태·검증 근거를 갱신한다. 기존 자동 선택 검사와 실제 SDL 전후 화면을 선택한다.
+
+하단 안내 제거는 PowerSupplyMap.navigation_hint의 기본 반환만 None으로 바꾼다. Tab 입력·지도 출력은 유지한다. 실제 SDL 기본 화면과 지도 토글을 확인하고 architecture/progress/verification을 동기화한다.

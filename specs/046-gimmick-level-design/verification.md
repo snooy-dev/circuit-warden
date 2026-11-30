@@ -133,3 +133,7 @@ S06 폭 1280의 첫 시도는 OS 포커스 이탈 때 점프 입력이 끊겨 �
 ## 한계
 
 39실 화면/연결 조사는 전체39실을 처음부터 끝까지 연속 플레이한 기록이 아니다. 변경 경로의 실제 입력, 위치/위상 fixture, 정상 적 유지 및 기믹 분리 검사를 구분해 기록한다. 사용자 직접 조작감·연속 난이도·재미/미술 선호는 미확인이다. README와 로컬 art 원본을 삭제/수정하지 않는다.
+
+## PR 준비 최신 main 통합
+
+173dceb의 사망·리스폰 및 하단 안내 제거를 통합했다. progress 충돌은 양쪽 내용을 보존했다. `.\.venv\Scripts\python.exe -X utf8 -B -m unittest -q tests.integration.test_player_death tests.integration.test_level_pits tests.integration.test_power_supply_flow`에서 직접 영향30개가15.804초에 통과했다. 이전 실제 배치 화면에는 제거 전 하단 안내가 포함되며 지형/기믹 결과는 유효하다.

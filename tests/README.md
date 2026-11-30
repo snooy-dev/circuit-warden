@@ -42,6 +42,7 @@
 | 첫 보스 처치, 출력 셔터, 실제 화면 | `.\.venv\Scripts\python.exe -B -m tests.smoke.power_supply_smoke --visible --boss-only --output-dir $testOutput` |
 | 이동·공중 명중·돌진 회피·전하 생성과 소비·창 좌표 | `.\.venv\Scripts\python.exe tests/smoke/charge_smoke.py --output-dir $testOutput` |
 | 네 구역의 공중 R 생성·3회 누적·배터리 소비·좌클릭 공중 도착 | `.\.venv\Scripts\python.exe -B -m tests.smoke.aerial_charge_smoke --output-dir $testOutput --width 1280` |
+| 네 구역의 사망·암전·리스폰과 새 조작 | `.\.venv\Scripts\python.exe -B -m tests.smoke.player_death_smoke --output-dir $testOutput` (`--menu-restart`는 사망 중 Restart 검사) |
 | 캐릭터 출력·입력 | `.\.venv\Scripts\python.exe -B tests/smoke/character_smoke.py --output-dir $testOutput` |
 | 월드·카메라·이미지 | `.\.venv\Scripts\python.exe -B tests/smoke/world_smoke.py $testOutput` |
 | 독립 UI·앵커·트리 | `.\.venv\Scripts\python.exe -B tests/smoke/ui_smoke.py $testOutput` |
@@ -73,7 +74,7 @@ SDL 이벤트 주입·픽셀 검사는 사람의 플레이 품질 평가와 다�
 
 제작 합성과 사전 생성 PNG 검사: `.\.local-tools\python\Scripts\python.exe -X utf8 -B scripts/bake-effects/check.py --output-dir $testOutput`. 기존 합성1,944샘플 기준·원본154프레임·구운2,376프레임을 확인하고648전환 샘플의 색 차이와 비교 이미지를 출력한다. 전류 생성기는 승인 원본을 직접 호출하고 첫 섬광 끝점·기존48px RGBA SHA를 자체 검사한다. 생성/검사 방법은 [도구 구성](../docs/tooling.md#효과-png-재생성)을 따른다.
 
-전하 발판 활성·R 생성·Esc 메뉴 변경은 `tests.smoke.charge_controls_smoke --output-dir <출력 폴더>`로 실제 SDL 입력을 확인한다. 메뉴의 정지·설정·사망 재시작은 `tests.integration.test_pause_menu`를 사용한다. 과거 게임 검사에서 R 재시작을 사용하던 경로는 메뉴 재시작으로 변경했으며, 게임 smoke의 종료는 SDL_QUIT를 사용한다.
+전하 발판 활성·R 생성·Esc 메뉴 변경은 `tests.smoke.charge_controls_smoke --output-dir <출력 폴더>`로 실제 SDL 입력을 확인한다. 메뉴의 정지·설정은 `tests.integration.test_pause_menu`, 사망 연출과 새 진행 초기화는 `tests.integration.test_player_death.PlayerDeathTests`에서 확인한다. 과거 게임 검사에서 R 재시작을 사용하던 경로는 메뉴 재시작으로 변경했으며, 게임 smoke의 종료는 SDL_QUIT를 사용한다.
 
 커서 기준 좌우·공중 아래 베기와 R 다중 전하의 실제 SDL 입력·화면은 `tests.smoke.mouse_combat_smoke --output-dir <출력 폴더>`를 사용한다. 방향 선입력과 이동 분리·전하 선택 우선은 `tests.integration.test_mouse_combat`, 전하 수명·쿨타임은 `tests.integration.test_charge_scene`의 해당 사례를 선택한다.
 
