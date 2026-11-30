@@ -235,6 +235,13 @@ class PowerSupplySmoke(CharacterScene):
 
     def fight_boss(self):
         boss, actor = self.level.boss, self.character
+        player_half = actor.body.bounds[2]
+        body_half = boss.body.bounds[2]
+        attack_min = body_half + player_half + 6
+        attack_max = body_half + actor.swords[1].bounds[2] - 8
+        melee_gap = (attack_min + attack_max) / 2
+        lash_clearance = boss.lash_boxes[1].bounds[2] + player_half + 12
+        slam_clearance = boss.slam_box.bounds[2] + player_half + 12
         direction = 0
         jump_started = None
         seen = set()
@@ -253,11 +260,16 @@ class PowerSupplySmoke(CharacterScene):
                 self.screenshot = 'boss-bolt-flight'
             gap = boss.x - actor.x
             toward = 1 if gap > 0 else -1
-            move = toward if abs(gap) > 122 else -toward if abs(gap) < 99 else 0
-            danger = boss.state in ('jump_windup', 'leap', 'slam') and abs(actor.x - boss.landing) < 180
-            if danger:
-                can_go_right = boss.landing + 180 < self.layout.rooms['load-test-chamber'][2] - 24
-                move = 1 if actor.x > boss.landing and can_go_right else -1
+            target_gap = melee_gap if 'shot' in seen else lash_clearance + 40
+            move = toward if abs(gap) > target_gap + 8 else -toward if abs(gap) < target_gap - 8 else 0
+            dash_away = False
+            if boss.state in ('jump_windup', 'leap', 'slam'):
+                from_landing = actor.x - boss.landing
+                move = (1 if from_landing > 0 else -1) if abs(from_landing) < slam_clearance else 0
+            elif boss.state in ('lash_windup', 'lash') and toward != boss.facing:
+                move = -toward if abs(gap) < lash_clearance else 0
+                dash_away = bool(move and boss.state == 'lash_windup'
+                                 and abs(gap) + SPEED * boss.state_remaining < lash_clearance)
             if direction != move:
                 if direction:
                     push_key(pico.SDLK_d if direction > 0 else pico.SDLK_a, pico.SDL_KEYUP)
@@ -265,16 +277,17 @@ class PowerSupplySmoke(CharacterScene):
                     push_key(pico.SDLK_d if move > 0 else pico.SDLK_a)
                 direction = move
             bolt_close = (boss.bolt is not None
-                          and 0 <= (actor.x - boss.bolt[0]) * boss.facing < 150)
-            lash_close = (boss.state == 'lash_windup' and boss.state_remaining < .25
-                          and toward != boss.facing and abs(gap) < 185)
+                          and 0 <= (actor.x - boss.bolt[0]) * boss.facing
+                          < boss.bolt_box.bounds[2] + player_half + 100)
             if jump_started is not None and actor.grounded and self.elapsed - jump_started > .2:
                 push_key(pico.SDLK_SPACE, pico.SDL_KEYUP)
                 jump_started = None
-            elif jump_started is None and actor.grounded and (bolt_close or lash_close):
+            elif dash_away and actor.grounded and actor.state in ('idle', 'run'):
+                yield from self.tap(pico.SDLK_LSHIFT)
+            elif jump_started is None and actor.grounded and bolt_close:
                 push_key(pico.SDLK_SPACE)
                 jump_started = self.elapsed
-            elif (boss.state == 'recover' and boss.state_remaining > .24 and 92 < abs(gap) < 143
+            elif (boss.state == 'recover' and boss.state_remaining > .10 and attack_min < abs(gap) < attack_max
                   and actor.state in ('idle', 'run') and not actor.pushback_remaining):
                 if actor.facing != toward:
                     push_key(pico.SDLK_d if toward > 0 else pico.SDLK_a)

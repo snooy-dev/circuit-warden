@@ -181,7 +181,7 @@ class RegionLevel(GameplayLevel):
         self.impact_clock.clear()
         self.impact_shake.clear()
         self.mode.pending_charge = self.mode.teleport_link = self.player.arrival_link = None
-        self._remove_skill_charge()
+        self._clear_skill_charges()
         for charge in self.charges:
             charge.destroy()
         self.charges.clear()
@@ -265,7 +265,6 @@ class RegionScene(CharacterScene):
         level = RegionLevel(images, region, induction_jump, buffer_cell, hp)
         LevelScene.__init__(self, level, images=images, view_height=720)
         self.level.mode.event_to_world = self.event_to_world
-        self.level.mode.cursor_to_world = self.cursor_to_world
         self.opening = self._pixel_target = self._pixel_size = None
         self.pause_menu = None
         self.active_room = None
@@ -296,6 +295,7 @@ class RegionScene(CharacterScene):
         self.level.layout.completed = self.service_run.completed
         self.level.layout.set_colliders()
         self.service_run.restore_player(self.character)
+        self.level._cast_cooldown = self.service_run.cast_cooldown
 
     def handle_event(self, event):
         if not self.pause_menu.visible and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
@@ -320,6 +320,7 @@ class RegionScene(CharacterScene):
             self.service_run.opened = set(self.level.layout.opened)
             self.service_run.completed = self.level.layout.completed
             self.service_run.leave(self.character)
+            self.service_run.cast_cooldown = self.level._cast_cooldown
             self._remember_passage_camera()
             self.service_run.buffer = self.level.layout.buffer_cell
             # --area로 바로 시작한 경우에도 출력 단자에서 회송 통로를 쓸 수 있다.

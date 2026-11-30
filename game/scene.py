@@ -2,15 +2,17 @@
 
 import argparse
 import json
-from ctypes import byref, c_float, c_int
-from math import hypot
+from ctypes import byref, c_float
+from functools import cache
+from itertools import combinations
+from math import dist, hypot
 from pathlib import Path
 from random import choice
 
 import pico2d.pico2d as pico
 
 from engine import Engine, HEIGHT
-from engine.rendering.drawing import _sdl
+from engine.rendering.drawing import _sdl, draw_image
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
@@ -20,7 +22,7 @@ from .impact_effects import ImpactBurst, FallenEnemy
 from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE
 from .encounters import room_encounters
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
-from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, Charge, ChargeArt
+from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, SIZE as CHARGE_SIZE, Charge, ChargeArt
 from .mode import GameplayMode
 from .level_pits import LevelPits
 from .pause_menu import PauseMenu
@@ -42,7 +44,13 @@ WORLD_PIXEL_HEIGHT = 360
 POWER_ENTRY_SHAKE_STEP = .025
 POWER_ENTRY_SHAKE = ((2, 3), (0, -2), (1, 1), (0, -1))
 POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.SDLK_r}
-CAST_COOLDOWN = .8
+CAST_LIMIT = 6
+CAST_LIFETIME = 6.0
+CAST_COOLDOWN = 8.0
+CAST_SPACING = 2 * CLICK_RADIUS
+CAST_GRID_STEP = 24
+CAST_CLEARANCE = Collider((-CHARGE_SIZE / 2, -CHARGE_SIZE / 2, CHARGE_SIZE / 2, CHARGE_SIZE / 2),
+                          'player', blocks={'terrain'}, overlaps={'enemy'})
 ENVIRONMENT_RECHARGE = 2.5
 TOP_EXIT_MARGIN = 24
 ENVIRONMENT_SITES = (
@@ -92,7 +100,8 @@ class GameplayLevel(Level):
         self.impact_shake = ImpactShake()
         self.charges = []
         self.charge_art = None
-        self.skill_charge = None
+        self.skill_charges = []
+        self._cast_lifetime = 0.0
         self._cast_cooldown = 0.0
         self.link_art = None
         self.combat_clips = {}
@@ -194,6 +203,9 @@ class GameplayLevel(Level):
                     x_limits=tuple(entry['x_limits']))))
 
     def _show_motion_fx(self, name, position, facing):
+        if name == 'attack':
+            self.impact_shake.trigger(attack=True)
+            return
         if name == 'dash':
             for obj in self.objects:
                 if isinstance(obj, DashEffect):
@@ -225,32 +237,91 @@ class GameplayLevel(Level):
                 self.charges[index] = self.spawn(Charge(self.charge_art, choice(positions)))
                 charge.destroy()
 
-    def _clear_of_charges(self, position):
+    def _clear_of_charges(self, position, spacing=CLICK_RADIUS):
         return all(
-            hypot(position[0] - charge.position[0], position[1] - charge.position[1]) >= CLICK_RADIUS
+            dist(position, charge.position) >= (CAST_SPACING if charge in self.skill_charges else spacing)
             for charge in self.charges if charge.level is self and not charge.spent)
 
-    def cast_charge(self, position):
-        if position is None or self.skill_charge is not None or self._cast_cooldown > TIME_EPSILON:
+    def _cast_positions(self):
+        origin = self.mode.activation_origin
+        x, y = origin
+        radius = self.charge_range
+        extent = int(radius // CAST_GRID_STEP) * CAST_GRID_STEP
+        offsets = range(-extent, extent + 1, CAST_GRID_STEP)
+        layout = getattr(self, 'layout', None)
+        room = layout._visible_room() if layout is not None else None
+        candidates = []
+        for dx in offsets:
+            for dy in offsets:
+                position = x + dx, y + dy
+                if (CLICK_RADIUS <= hypot(dx, dy) <= radius
+                        and (layout is None or layout.room_at(position) == room)
+                        and self._clear_of_charges(position, CAST_SPACING)):
+                    candidates.append(position)
+
+        can_place = cache(self._can_place_skill_charge)
+        first = next(filter(can_place, sorted(candidates, key=lambda point: dist(point, origin))), None)
+        if first is None:
+            return ()
+        positions = [first]
+        while len(positions) < CAST_LIMIT:
+            ranked = sorted(((min(dist(point, prior) for prior in positions), point) for point in candidates),
+                            reverse=True)
+            best = next((point for clearance, point in ranked if clearance >= CAST_SPACING and can_place(point)),
+                        None)
+            if best is not None:
+                positions.append(best)
+                continue
+            if len(positions) != 1:
+                break
+            # 첫 후보가 두 자리를 모두 차지할 때는 서로 떨어진 두 후보를 탐색한다.
+            pair = next((pair for pair in combinations(filter(can_place, candidates), 2)
+                         if dist(*pair) >= CAST_SPACING), None)
+            if pair is None:
+                break
+            positions = list(pair)
+        return positions
+
+    def _can_place_skill_charge(self, position):
+        return (self.player.can_teleport(position)
+                and not self.collision_overlaps(self.player, CAST_CLEARANCE, position,
+                                                response=CollisionResponse.BLOCK)
+                and not self.collision_overlaps(self.player, CAST_CLEARANCE, position))
+
+    def cast_charge(self):
+        if (not self.player.hp or self.player.view_bounds is None or self.skill_charges
+                or self._cast_cooldown > TIME_EPSILON):
             return
-        x, y = self.mode.activation_origin
-        distance = hypot(position[0] - x, position[1] - y)
-        if (CLICK_RADIUS <= distance <= self.charge_range
-                and self.player.can_teleport(position) and self._clear_of_charges(position)):
-            self.skill_charge = self.spawn(Charge(self.charge_art, position))
-            self.charges.append(self.skill_charge)
+        for position in self._cast_positions():
+            charge = self.spawn(Charge(self.charge_art, position))
+            self.skill_charges.append(charge)
+            self.charges.append(charge)
+        if self.skill_charges:
+            self._cast_lifetime = CAST_LIFETIME
             self._cast_cooldown = CAST_COOLDOWN
 
     def spend_charge(self, charge):
         charge.spend()
-        if charge is self.skill_charge:
-            self._remove_skill_charge()
+        if charge in self.skill_charges:
+            self._remove_skill_charge(charge)
 
-    def _remove_skill_charge(self):
-        if self.skill_charge is not None:
-            charge, self.skill_charge = self.skill_charge, None
-            self.charges.remove(charge)
-            charge.destroy()
+    def _remove_skill_charge(self, charge):
+        self.skill_charges.remove(charge)
+        self.charges.remove(charge)
+        if self.mode.pending_charge is charge:
+            self.mode.pending_charge = None
+        charge.destroy()
+
+    def _clear_skill_charges(self):
+        for charge in tuple(self.skill_charges):
+            self._remove_skill_charge(charge)
+        self._cast_lifetime = 0.0
+
+    def _discard_outdated_skill_charges(self):
+        if self.skill_charges and (not self.player.hp or (
+                self.power_supply and self.layout.room_at(self.skill_charges[0].position)
+                != self.layout._visible_room())):
+            self._clear_skill_charges()
 
     def reset_combat(self):
         clips = self.player.clips
@@ -259,7 +330,7 @@ class GameplayLevel(Level):
             if isinstance(obj, (TransientEffect, TeleportLink)):
                 obj.destroy()
         self.mode.pending_charge = self.mode.teleport_link = None
-        self._remove_skill_charge()
+        self._clear_skill_charges()
         self._cast_cooldown = 0.0
         self.player.destroy()
         for enemy in self.enemies:
@@ -281,7 +352,6 @@ class GameplayLevel(Level):
             self.player.downstrike_impact = False
         if dt == 0:
             self._update_step(0)
-            return
         # 긴 프레임에서도 접촉 반응을 프레임 끝까지 지연시키지 않는다.
         while dt > 1e-10:
             step = min(dt, .01)
@@ -294,6 +364,7 @@ class GameplayLevel(Level):
                 step = min(step, remaining)
             self._update_step(step)
             dt -= step
+        self._discard_outdated_skill_charges()
 
     def _update_step(self, dt):
         if self.player is None or self.player.level is not self:
@@ -310,6 +381,10 @@ class GameplayLevel(Level):
                     obj.update(dt)
             return
         self._cast_cooldown = max(0.0, self._cast_cooldown - dt)
+        if self.skill_charges:
+            self._cast_lifetime -= dt
+            if self._cast_lifetime <= TIME_EPSILON:
+                self._clear_skill_charges()
         player_position = self.player.collision_position
         if self.pits is not None:
             self.pits.observe(self.player)
@@ -582,7 +657,6 @@ class CharacterScene(LevelScene):
         self.power_hint = self.power_canvas.add(Label('', anchor=(.5, 1), x=-102, y=-53,
                                                       size=26, font_path=MENU_FONT, visible=False))
         self.level.mode.event_to_world = self.event_to_world
-        self.level.mode.cursor_to_world = self.cursor_to_world
         self.active_room = None
         self.camera_rig = CameraRig()
         self._pixel_target = None
@@ -665,6 +739,7 @@ class CharacterScene(LevelScene):
             self.camera_center = stable_center
             if self.opening is not None:
                 self.opening.draw(self.transform)
+            draw_image(self.vignette._borrow().texture, (0, 0, width, height), 1.)
             if self.map_open:
                 self.level.layout.draw_map(self.transform, self.active_room, self.character)
         finally:
@@ -703,20 +778,14 @@ class CharacterScene(LevelScene):
         finally:
             super().exit()
 
-    def cursor_to_world(self):
-        if not pico.SDL_GetWindowFlags(pico.window) & pico.SDL_WINDOW_MOUSE_FOCUS:
-            return None
-        x, y = c_int(), c_int()
-        pico.SDL_GetMouseState(byref(x), byref(y))
-        point = self.engine.window_to_output(x.value, y.value)
-        return None if point is None else self.transform.inverse(*point)
-
     @property
     def character(self):
         return self.level.player
 
     def enter(self, engine):
         super().enter(engine)
+        self.vignette = self.images.load('effects/vignette.png')
+        _sdl(pico.SDL_SetTextureScaleMode(self.vignette._borrow().texture, pico.SDL_ScaleModeLinear))
         self.pause_menu = PauseMenu(engine, (DEFAULT_SIZE, ALTERNATE_SIZE),
                                     self.restart_from_pause, self._main_menu_from_pause)
         if self.service_entry:
@@ -770,6 +839,7 @@ class CharacterScene(LevelScene):
         self.level.passage.arrival = 1.
         self.arrival_guard = mouth
         self.service_run.restore_player(self.character)
+        self.level._cast_cooldown = self.service_run.cast_cooldown
 
     def _set_title(self):
         name = b'Circuit Warden'
@@ -825,6 +895,7 @@ class CharacterScene(LevelScene):
                 and self.character.center != previous_position):
             # 권선 접점은 먼 목적지로 즉시 이동한다. 통로 보행에는 이 초기화를 적용하지 않는다.
             self.active_room = None
+            self.level._discard_outdated_skill_charges()
         self._follow_camera(0, self.character.x)
         self.character.view_bounds = self.transform.bounds
 
@@ -919,6 +990,7 @@ class CharacterScene(LevelScene):
         else:
             run.standby_enemy_hp = tuple(enemy.hp for enemy in self.level.enemies)
         run.leave(self.character)
+        run.cast_cooldown = self.level._cast_cooldown
         self._remember_passage_camera()
         if destination == 'S01':
             from .region_scene import RegionScene

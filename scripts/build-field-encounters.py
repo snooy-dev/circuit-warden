@@ -52,7 +52,7 @@ PLANS = {
     'S07': [('diode_hopper', .52, .21)],
     'S08': [('coil_sentry', .48, .55), ('leaking_capacitor', .78, .46)],
     'C01': [('diode_hopper', .73, .14), ('coil_sentry', .72, .58)],
-    'C02': [('leaking_capacitor', .36, .25), ('cooling_fan', .60, .58), ('diode_hopper', .76, .14)],
+    'C02': [('leaking_capacitor', .36, .25), ('cooling_fan', .60, .58), ('diode_hopper', .76, .14, 140)],
     'C03': [('coil_sentry', .25, .72), ('leaking_capacitor', .49, .58), ('cooling_fan', .73, .44)],
     'C04': [],  # 넓어진 갭의 이륙·착지 판단을 분리한다.
     'C05': [('diode_hopper', .36, .12), ('leaking_capacitor', .74, .33)],
@@ -70,13 +70,13 @@ AUTHORED_POSITIONS = {
     ('core', 2): (951.6, 204.0, 856.6, 1046.6),
     ('ring', 2): (-1670, -370, -1750, -1590),
     ('balcony', 2): (2907.0, 496.0, 2907.0, 2907.0),
-    ('needle', 1): (5970, 270, 5920, 6020),
+    ('needle', 1): (5981, 270, 5931, 6031),
     ('S06', 1): (1240, 90, 1160, 1320),
     ('S06', 2): (1240, 450, 1240, 1240),
     ('S08', 1): (516.0, 265, 516.0, 516.0),
     ('C01', 1): (1050, 420, 1050, 1050),
     ('C02', 1): (972, 440, 877, 1067),
-    ('C06', 0): (492.9, 400, 397.9, 587.9),
+    ('C06', 0): (495.9, 400, 400.9, 590.9),
     ('training', 3): (628.0, -52, 548.0, 708.0),
 }
 
@@ -339,15 +339,20 @@ def build():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='기존 JSON과 재생성 결과·기하 검사를 비교한다.')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='기존 JSON과 재생성 결과·기하 검사를 비교한다.')
+    mode.add_argument('--validate-existing', action='store_true', help='저장된 배치를 현재 런타임 지형에서 검사한다.')
     args = parser.parse_args()
-    result = build()
-    encoded = json.dumps(result, ensure_ascii=False, indent=2) + '\n'
-    if args.check:
-        if json.loads(OUTPUT.read_text(encoding='utf-8')) != json.loads(encoded):
-            raise SystemExit('배치 JSON이 현재 지형과 생성 기준에 맞지 않습니다.')
+    if args.validate_existing:
+        result = json.loads(OUTPUT.read_text(encoding='utf-8'))
+        rooms, _ = geometry(physical=False)
+        validate(physical_geometry(rooms, result), result)
     else:
-        OUTPUT.write_text(encoded, encoding='utf-8')
+        result = build()
+        if args.check and json.loads(OUTPUT.read_text(encoding='utf-8')) != json.loads(json.dumps(result)):
+            raise SystemExit('배치 JSON이 현재 지형과 생성 기준에 맞지 않습니다.')
+        if not args.check:
+            OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     for group, keys in [('power', [key for key in result if key not in {'training', *REGIONS['storage'], *REGIONS['cooling']}]),
                         ('storage', REGIONS['storage']), ('cooling', REGIONS['cooling']), ('training', ['training'])]:
         counts = Counter(e['kind'] for key in keys for e in result[key])

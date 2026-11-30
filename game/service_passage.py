@@ -87,6 +87,7 @@ class ServiceRun:
     buffer: bool = False
     held: set = field(default_factory=set)
     screen_feet_y: float | None = None
+    cast_cooldown: float = 0.0
 
     def leave(self, player):
         self.hp, self.induction = player.hp, player.induction_jump

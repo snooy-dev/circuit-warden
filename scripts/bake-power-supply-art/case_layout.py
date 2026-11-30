@@ -189,7 +189,7 @@ STATIONS = [
  ('window-tap','conduit',4700,1506,'crown-tap'),('crown-tap','conduit',4830,516,'window-tap'),
 ]
 # 일반 적의 배치 원본은 encounters.json이다. 맵에는 보스의 방·바닥만 남긴다.
-ENEMIES = [('power_assembly',2120,632,1590,2680)]
+ENEMIES = [('power_assembly',2120,632,1750,2400)]
 CHARGE_PADS = {
     'intake': [(820,1190.5)], 'rift': [(2190,1176)], 'core': [(4185,1376)],
     'ring': [(3827,1744)], 'sump': [(4742,2554)], 'kiln': [(6035,1604)],

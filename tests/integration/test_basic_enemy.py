@@ -73,8 +73,8 @@ class BasicEnemySceneTests(unittest.TestCase):
                 for hp in (2, 1, 0):
                     actor.x = enemy.x - facing * 70
                     actor.facing = facing
-                    scene.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
-                                                       button=pico.SDL_BUTTON_LEFT))
+                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
+                    scene.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_j))
                     scene.update(0)
                     scene.update(.15)
                     self.assertEqual(enemy.hp, hp)
@@ -100,8 +100,7 @@ class BasicEnemySceneTests(unittest.TestCase):
                         jump_start = actor.clips['jump_start_left' if facing < 0 else 'jump_start_right']
                         scene.update(sum(jump_start.durations))
                         scene.update(flight)
-                        scene.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
-                                                           button=pico.SDL_BUTTON_LEFT))
+                        scene.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
                         scene.update(0)
                         self.assertIs(actor.player.clip, actor.clips['air_attack'])
                         scene.update(.013)
@@ -125,7 +124,7 @@ class BasicEnemySceneTests(unittest.TestCase):
                     scene.update(0)
                     actor, enemy = scene.character, scene.level.enemy
                     image = enemy.frame.image
-                    event = (SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN, button=pico.SDL_BUTTON_LEFT)
+                    event = (SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j)
                              if action == 'attack' else
                              SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_LSHIFT))
                     scene.handle_event(event)

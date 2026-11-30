@@ -3,6 +3,7 @@
 import argparse
 import sys
 from ctypes import byref
+from math import dist
 from pathlib import Path
 from time import monotonic
 
@@ -130,6 +131,8 @@ class ChargeSmoke(CharacterScene):
         yield .04
         actor, enemy = self.character, self.level.enemy
         entry = self.level.charges[2]
+        actor.x = 60
+        entry.position = (enemy.home_x, actor.center[1] + 24)
         for _ in range(200):
             if enemy.state == 'charge':
                 break
@@ -158,27 +161,17 @@ class ChargeSmoke(CharacterScene):
 
         push_restart()
         yield .04
-        target = (-90, -30)
-        for _ in range(20):
-            point = self.cursor_to_world()
-            if point is not None and all(abs(a - b) < 1 for a, b in zip(point, target, strict=True)):
-                break
-            pico.SDL_WarpMouseInWindow(pico.window, *window_point(self, target))
-            yield .025
-        else:
-            raise AssertionError('SDL 커서가 생성 위치에 도달하지 않았습니다.')
         self.tap(pico.SDLK_r)
         yield .025
-        skill = self.level.skill_charge
-        assert skill is not None and skill.active, (
-            self.cursor_to_world(), pico.SDL_GetWindowFlags(pico.window), self.character.center,
-            self.level.mode.cast_held, self.engine.window_size)
-        assert all(abs(a - b) < 1 for a, b in zip(skill.position, target, strict=True))
+        skills = tuple(self.level.skill_charges)
+        assert 2 <= len(skills) <= 6
+        environmental = self.level.charges[1]
+        skill = min((charge for charge in skills if charge.active and charge.position[1] > self.character.center[1]),
+                    key=lambda charge: dist(charge.position, environmental.position))
         self.capture('charge-skill-created')
         self.click(skill.position)
         yield .025
-        assert skill.spent and skill.level is None and self.level.skill_charge is None
-        environmental = self.level.charges[1]
+        assert skill.spent and skill.level is None and len(self.level.skill_charges) == len(skills) - 1
         self.click(environmental.position)
         yield .16
         assert environmental.spent and not environmental.render_items()

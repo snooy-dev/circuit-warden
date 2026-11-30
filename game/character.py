@@ -223,6 +223,7 @@ class Character(GameObject):
         self._downstrike_rise_remaining = 0.0
         self.pressed = set()
         self.buffered_action = None
+        self.buffered_attack_aim = None
         self.buffer_remaining = 0.0
         self.attack_id = 0
         self.attack_cooldown_remaining = 0.0
@@ -525,7 +526,7 @@ class Character(GameObject):
         self.buffered_action = None
         self._release_jump()
 
-    def control(self, event):
+    def control(self, event, attack_point=None):
         if event.type == pico.SDL_WINDOWEVENT and event.event in (
                 pico.SDL_WINDOWEVENT_FOCUS_LOST, pico.SDL_WINDOWEVENT_MINIMIZED):
             self.clear_input()
@@ -543,10 +544,15 @@ class Character(GameObject):
             if event.key == pico.SDLK_SPACE:
                 self._release_jump()
         elif event.type == pico.SDL_MOUSEBUTTONDOWN and event.button == pico.SDL_BUTTON_LEFT:
-            self._queue_action('attack')
+            self._queue_action('attack', attack_point)
 
-    def _queue_action(self, action):
+    def _queue_action(self, action, attack_point=None):
         self.buffered_action = action
+        self.buffered_attack_aim = None
+        if action == 'attack' and attack_point is not None:
+            dx, dy = attack_point[0] - self.center[0], attack_point[1] - self.center[1]
+            self.buffered_attack_aim = (1 if dx > 0 else -1 if dx < 0 else self.facing,
+                                        dy < -abs(dx))
         self.buffer_remaining = INPUT_BUFFER_SECONDS
         if action == 'jump' and not self.grounded:
             self.buffer_remaining = AIR_JUMP_BUFFER_SECONDS
@@ -655,11 +661,15 @@ class Character(GameObject):
                 self._machine.jump()
                 self.jump_phase, self.jump_elapsed = 'start', 0.0
         started = action == 'attack'
-        if started and self.state == 'jump' and not self.grounded and pico.SDLK_s in self.pressed:
+        aim = self.buffered_attack_aim if started else None
+        down = aim[1] if aim is not None else pico.SDLK_s in self.pressed
+        if started:
+            self._emit_motion('attack')
+        if started and self.state == 'jump' and not self.grounded and down:
             self._machine.downstrike()
             self.downstrike_elapsed = 0.0
             self.attack_id += 1
-            self.attack_facing = direction or self.facing
+            self.attack_facing = aim[0] if aim is not None else direction or self.facing
             self.player.play(self.clips['downstrike'], restart=True)
             started = False
         if self.state == 'downstrike':
@@ -669,7 +679,9 @@ class Character(GameObject):
             push_time = max(0.0, push_time - (dt - remaining))
             dt = remaining
         if started:
-            if direction:
+            if aim is not None:
+                self.facing = aim[0]
+            elif direction:
                 self.facing = direction
             self._machine.attack()
             self.airborne_swing = not self.grounded
