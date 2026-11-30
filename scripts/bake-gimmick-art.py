@@ -1,6 +1,6 @@
-"""접점, 판스프링, 기판 고정구, 땜면과 정면 송풍구의 픽셀 시트를 굽는다."""
+"""접점, 판스프링, 기판 고정구와 땜면의 픽셀 시트를 굽는다."""
 
-from math import cos, pi, sin
+from math import pi, sin
 from pathlib import Path
 from random import Random
 
@@ -119,11 +119,11 @@ def arcs(frame, warning=False):
     return image
 
 
-def save_sheet(name, frames, columns=1):
+def save_sheet(name, frames):
     width, height = frames[0].size
-    sheet = blank((width*columns, height*(len(frames)//columns)))
+    sheet = blank((width, height*len(frames)))
     for index, frame in enumerate(frames):
-        sheet.alpha_composite(frame, (width*(index%columns), height*(index//columns)))
+        sheet.alpha_composite(frame, (0, height*index))
     sheet.save(OUTPUT / (name+'.png'), optimize=True)
 
 
@@ -226,103 +226,13 @@ def board_catch():
     return image
 
 
-def fan_guard():
-    image = blank((404,404))
-    d = ImageDraw.Draw(image)
-    c = 202
-    # 철사 가드와 바깥쪽 고정 리브는 움직이지 않으며 날개와 같은 축을 쓴다.
-    for radius, width in ((198,3),(154,3),(132,2),(111,2),(89,2),(67,2)):
-        d.ellipse((c-radius,c-radius,c+radius,c+radius),outline='#222b32',width=width+2)
-        d.arc((c-radius,c-radius,c+radius,c+radius),145,350,fill='#57616a',width=1)
-    for n in range(8):
-        theta = (n+.5)*pi/4
-        ends = [(round(c+r*cos(theta)),round(c+r*sin(theta))) for r in (154,200)]
-        d.line(ends,fill='#39434b',width=4)
-    # 모터 아래쪽의 팬 토출 덕트. 뒤쪽 좁은 목과 앞으로 벌어진 양 옆 접힘이 깊이를 보인다.
-    # 월드 x1000..1110, y167..475와 같은 열린 면을 남기고, 고정 가드는 바깥쪽에서 찬바람을 막는다.
-    d.polygon([(132,184),(168,176),(177,182),(177,335),(167,344),(114,334),
-               (105,313),(110,288),(121,255),(129,212)], fill='#323d47')
-    d.polygon([(234,181),(244,177),(273,184),(282,207),(287,246),(302,295),
-               (299,325),(287,339),(240,345),(232,335)], fill='#303a44')
-    d.polygon([(165,189),(177,182),(177,335),(165,342)], fill='#49535a')
-    d.polygon([(232,181),(243,188),(244,341),(232,335)], fill='#232c34')
-    d.line([(131,187),(166,178),(177,182),(177,333)],fill='#747c7c')
-    d.line([(233,334),(233,183),(243,179),(267,185)],fill='#6a747a')
-    for sign, origin in ((-1,161),(1,249)):
-        for row in range(12):
-            extent = min(28,9 + row*2)
-            y = 195+row*12
-            d.line([(origin,y),(origin+sign*extent,y+3)],fill='#202a32',width=3)
-            d.line([(origin+sign*2,y+2),(origin+sign*(extent-1),y+4)],fill='#45515a')
-    for x,y in ((159,186),(135,228),(250,188),(271,229),(157,328),(255,329)):
-        screw(d,x,y)
-    stipple(image,413,.055)
-    return image
-
-
-def jet_frame(frame, warning):
-    """토출구에서 관찰자 쪽으로 튀어나오며 커지고 멀어지는 먼지 섬유."""
-    image = blank((146, 181))
-    d = ImageDraw.Draw(image)
-    rng = Random(305)
-    if not warning:
-        for n in range(5):
-            t = (frame/24 + n*.23) % 1
-            roll = n*2.3 + t*.83
-            radius = 8 + 63*t*t
-            points = []
-            for k in range(12):
-                a = roll+k*.052
-                points.append((round(70+radius*cos(a)),round(85+radius*sin(a)*1.22)))
-            opacity = round(50*min(1,6*t,5*(1-t)))
-            d.line(points,fill=(159,165,166,opacity),width=max(1,round(3*t)))
-            d.line(points[2:7],fill=(186,184,171,opacity+8),width=1)
-    for j in range(28 if not warning else 13):
-        angle = rng.uniform(0,2*pi)
-        seed_speed = rng.choice((1,2))
-        t = (rng.random()+frame*seed_speed/24) % 1
-        root_x = cos(angle)*rng.uniform(4,15)
-        root_y = sin(angle)*rng.uniform(7,22)
-        # 방사선 대신 공기 속에서 제각기 돌며 다가오는 짧은 섬유·먼지 덩이.
-        expansion = 1 + (2.3 if warning else 4.3)*t*t
-        px = 70+root_x*expansion + sin(7*t+angle)*1.8
-        py = 85+root_y*expansion + 5*t*t
-        fade = min(1, 8*t, 7*(1-t))*(.56 if warning else 1)
-        length = (1+3.8*t*t) * rng.uniform(.8,1.6)
-        turn = angle+rng.uniform(-.75,.75)+t
-        dx, dy = cos(turn)*length, sin(turn)*length
-        color = (188,180,161,round(fade*(140+t*75)))
-        shade = (122,128,130,round(fade*128))
-        d.line([(round(px-dx),round(py-dy)),(round(px),round(py+1)),
-                (round(px+dx*.5),round(py+dy*.5))], fill=shade, width=2 if t>.65 else 1)
-        d.line([(round(px),round(py)),(round(px+dx*.5),round(py+dy*.5))], fill=color)
-        if j%5 == 0 and t>.38:
-            d.line((round(px-dx*1.8),round(py-dy*1.8),round(px-dx),round(py-dy)),
-                   fill=(174,175,163,round(fade*80)))
-    return image
-
-
-def fan_sensor(phase):
-    image = blank((17, 12))
-    d = ImageDraw.Draw(image)
-    d.polygon([(0,8),(2,4),(6,2),(12,2),(16,4),(16,8),(13,10),(2,10)],fill='#262d31')
-    d.line([(2,5),(5,3),(12,3)],fill='#747770')
-    color = ('#5b5950', '#e6b971', '#d58a52', '#7a705c')[phase]
-    d.polygon([(5,5),(7,4),(12,4),(12,6),(10,7),(5,7)],fill=color)
-    if phase in (1,2):
-        d.line((7,4,10,4), fill='#fce0a8')
-    return image
-
-
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name, image in [('terminals', contacts()), ('solder-pins', pins()), ('board-socket', board_jaw()),
-                        ('board-catch', board_catch()), ('fan-guard', fan_guard())]:
+                        ('board-catch', board_catch())]:
         image.save(OUTPUT / (name+'.png'), optimize=True)
     save_sheet('discharge', [arcs(i, True) for i in range(8)] + [arcs(i) for i in range(8)])
-    save_sheet('fan-jet', [jet_frame(i, warn) for warn in (True,False) for i in range(24)], columns=8)
     save_sheet('spring', [spring(i) for i in range(9)])
-    save_sheet('fan-sensor', [fan_sensor(i) for i in range(4)])
     save_sheet('carbon-board', [board_trim(warning) for warning in (False,True)])
 
 

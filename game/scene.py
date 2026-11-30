@@ -16,8 +16,7 @@ from engine.rendering.drawing import _sdl, draw_image
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
-from .character import (DASH_SECONDS, DASH_KEYS, FAN_EJECTION_SECONDS, MOVE_KEYS, WARDEN_FX,
-                        Character, _load_clip, load_clips)
+from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, WARDEN_FX, Character, _load_clip, load_clips
 from .effects import DashEffect, SpriteEffect, TransientEffect
 from .impact_effects import ImpactBurst, FallenEnemy
 from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE
@@ -46,7 +45,7 @@ WORLD_PIXEL_HEIGHT = 360
 POWER_ENTRY_SHAKE_STEP = .025
 POWER_ENTRY_SHAKE = ((2, 3), (0, -2), (1, 1), (0, -1))
 POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.SDLK_r}
-CAST_LIMIT = 6
+CAST_LIMIT = 3
 CAST_LIFETIME = 6.0
 CAST_COOLDOWN = 8.0
 CAST_SPACING = 2 * CLICK_RADIUS
@@ -104,7 +103,7 @@ class GameplayLevel(Level):
         self.charge_art = None
         self.skill_charges = []
         self.cast_charges = MAX_CAST_CHARGES
-        self._cast_lifetime = 0.0
+        self._cast_lifetimes = {}
         self._cast_cooldown = 0.0
         self.hud_effects = HudEffects()
         self.hud_recharge_duration = CAST_COOLDOWN
@@ -270,7 +269,7 @@ class GameplayLevel(Level):
         layout = getattr(self, 'layout', None)
         room = layout._visible_room() if layout is not None else None
         occupied = [charge.position for charge in self.charges
-                    if charge.level is self and not charge.spent and charge not in self.skill_charges]
+                    if charge.level is self and not charge.spent]
         candidates = []
         for dx in offsets:
             for dy in offsets:
@@ -281,30 +280,43 @@ class GameplayLevel(Level):
                     candidates.append(position)
 
         can_place = cache(self._can_place_skill_charge)
-        first = next(filter(can_place, sorted(candidates, key=lambda point: dist(point, origin))), None)
+        target = x + self.player.facing * radius * .45, y + radius * .4
+
+        def height_band(point):
+            return 0 if point[1] >= y + 72 else 1 if point[1] >= y else 2
+
+        first = next(filter(can_place, sorted(candidates, key=lambda point: (
+            height_band(point), (point[0] - x) * self.player.facing <= 0, dist(point, target)))), None)
         if first is None:
             return ()
         positions = [first]
         while len(positions) < CAST_LIMIT:
             ranked = sorted(((min(dist(point, prior) for prior in positions), point) for point in candidates),
-                            reverse=True)
+                            key=lambda item: (height_band(item[1]), -item[0], dist(item[1], target)))
             best = next((point for clearance, point in ranked if clearance >= CAST_SPACING and can_place(point)),
                         None)
             if best is not None:
                 positions.append(best)
                 continue
-            if len(positions) != 1:
-                break
-            # 첫 후보가 두 자리를 모두 차지할 때는 서로 떨어진 두 후보를 탐색한다.
-            pair = next((pair for pair in combinations(filter(can_place, candidates), 2)
-                         if dist(*pair) >= CAST_SPACING), None)
-            if pair is None:
-                break
-            positions = list(pair)
+            break
+        if len(positions) < CAST_LIMIT:
+            # 우선 후보가 다른 자리를 가로막아도 배치 가능한 세 점을 놓치지 않는다.
+            valid = list(filter(can_place, sorted(candidates, key=lambda point: (
+                height_band(point), (point[0] - x) * self.player.facing <= 0, dist(point, target)))))
+            for a, b in combinations(valid, 2):
+                if dist(a, b) < CAST_SPACING:
+                    continue
+                third = next((point for point in valid
+                              if dist(point, a) >= CAST_SPACING and dist(point, b) >= CAST_SPACING), None)
+                if third is not None:
+                    return [a, b, third]
+                if len(positions) < 2:
+                    positions = [a, b]
         return positions
 
     def _can_place_skill_charge(self, position):
         return (self.player.can_teleport(position)
+                and self.player.can_place_center((position[0], position[1] - CAST_GRID_STEP))
                 and not self.collision_overlaps(self.player, CAST_CLEARANCE, position,
                                                 response=CollisionResponse.BLOCK)
                 and not self.collision_overlaps(self.player, CAST_CLEARANCE, position))
@@ -315,12 +327,11 @@ class GameplayLevel(Level):
         positions = self._cast_positions()
         if not positions:
             return
-        self._clear_skill_charges()
         for position in positions:
             charge = self.spawn(Charge(self.charge_art, position))
             self.skill_charges.append(charge)
             self.charges.append(charge)
-        self._cast_lifetime = CAST_LIFETIME
+            self._cast_lifetimes[charge] = CAST_LIFETIME
         if self.cast_charges == MAX_CAST_CHARGES:
             self._cast_cooldown = CAST_COOLDOWN
         self.cast_charges -= 1
@@ -333,6 +344,7 @@ class GameplayLevel(Level):
     def _remove_skill_charge(self, charge):
         self.skill_charges.remove(charge)
         self.charges.remove(charge)
+        del self._cast_lifetimes[charge]
         if self.mode.pending_charge is charge:
             self.mode.pending_charge = None
         charge.destroy()
@@ -340,7 +352,6 @@ class GameplayLevel(Level):
     def _clear_skill_charges(self):
         for charge in tuple(self.skill_charges):
             self._remove_skill_charge(charge)
-        self._cast_lifetime = 0.0
 
     def _discard_outdated_skill_charges(self):
         if self.skill_charges and (not self.player.hp or (
@@ -409,11 +420,6 @@ class GameplayLevel(Level):
         if real_dt > 0 and not dt:
             return
         if self.player.hp == 0:
-            ejection = self.player.fan_ejection_elapsed
-            if ejection is not None and ejection < FAN_EJECTION_SECONDS:
-                step = min(real_dt, FAN_EJECTION_SECONDS - ejection)
-                self.layout.fan_elapsed += step
-                self.player.update_fan_ejection(step)
             for obj in self.objects:
                 if isinstance(obj, TransientEffect):
                     obj.update(dt)
@@ -424,10 +430,10 @@ class GameplayLevel(Level):
                 self.cast_charges += 1
                 self._cast_cooldown = (self._cast_cooldown + CAST_COOLDOWN
                                        if self.cast_charges < MAX_CAST_CHARGES else 0.0)
-        if self.skill_charges:
-            self._cast_lifetime -= dt
-            if self._cast_lifetime <= TIME_EPSILON:
-                self._clear_skill_charges()
+        for charge in tuple(self.skill_charges):
+            self._cast_lifetimes[charge] -= dt
+            if self._cast_lifetimes[charge] <= TIME_EPSILON:
+                self._remove_skill_charge(charge)
         player_position = self.player.collision_position
         if self.pits is not None:
             self.pits.observe(self.player)
@@ -729,6 +735,8 @@ class CharacterScene(LevelScene):
             stable_center = self.camera_center
             dx, dy = self.level.impact_shake.offset
             self.camera_center = stable_center[0] + dx, stable_center[1] + dy
+            self.level.automatic_charge_target = (self.level.mode.automatic_target
+                if self.opening is None and not self.map_open else None)
             super().draw()
             self.camera_center = stable_center
             if self.opening is not None:
@@ -1038,7 +1046,7 @@ def main():
     entry.add_argument('--training', action='store_true', help='PSU 대기전원부에서 시작')
     entry.add_argument('--area', choices=('storage', 'cooling'), help='지정한 탐색 구역에서 시작')
     args = parser.parse_args()
-    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / R 커서 위치에 전하 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / F6 창 크기 / F11 전체화면 / Esc 일시정지 메뉴', flush=True)
+    print('게임플레이: A/D 이동 / Space 점프 / J 공격 / 공중 S+J 아래 베기 / R 공중 전하 3개 생성 / Shift 대시 / 좌클릭: 활성 전하 순간이동·그 외 공격 / 우클릭: 가장 가까운 활성 전하 / W 장치 조작 / Tab 탐색 지도 / F6 창 크기 / F11 전체화면 / Esc 일시정지 메뉴', flush=True)
     if args.area:
         from .region_scene import RegionScene
         Engine(*DEFAULT_SIZE).run(RegionScene(args.area))

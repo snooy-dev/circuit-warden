@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pico2d.pico2d as pico
 
 from engine import Engine
-from game.character import BODY_HEIGHT, FAN_EJECTION_SECONDS
-from game.level_gimmicks import BOARD_BOUNDS, BOARD_DELAY, FAN_CYCLE, FAN_JET_BOUNDS, PIN_BOUNDS
+from game.character import BODY_HEIGHT
+from game.level_gimmicks import BOARD_BOUNDS, BOARD_DELAY, PIN_BOUNDS
 from game.region_scene import RegionScene
 from game.scene import CharacterScene
 from game_framework.collision import overlaps
@@ -44,8 +44,6 @@ class GimmickSmoke:
         self.elapsed = 0.
         self.focus_losses = []
         self.results, self.captures = [], []
-        self.motion_next = None
-        self.motion_count = 0
         self.passed = False
         self.steps = self.exercise()
 
@@ -65,12 +63,6 @@ class GimmickSmoke:
 
     def draw(self):
         super().draw()
-        if (self.motion_next is not None and self.elapsed >= self.motion_next
-                and not self.pause_menu.visible):
-            frame = self.motion_dir / f'{self.motion_count:03}.png'
-            read_frame(self.engine.output_size, frame)
-            self.motion_count += 1
-            self.motion_next = self.elapsed + 1 / 15
         try:
             next(self.steps)
         except StopIteration:
@@ -82,7 +74,7 @@ class GimmickSmoke:
         summary = dict(area=self.area, driver=self.driver, window=self.engine.window_size,
                        output=self.engine.output_size, world_buffer=self._pixel_size,
                        passed=self.passed, results=self.results, captures=self.captures,
-                       focus_losses=self.focus_losses, motion_frames=self.motion_count)
+                       focus_losses=self.focus_losses)
         (self.output / f'{self.area}-{width}.json').write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         super().exit()
@@ -316,7 +308,7 @@ class RegionGimmickSmoke(GimmickSmoke, RegionScene):
 
     def exercise(self):
         exercise = {'C03': self.ravine, 'S02': self.spring, 'S06': self.board,
-                    'S04': self.pins, 'C07': self.fan, 'C04': self.restored_gap}
+                    'S04': self.pins, 'C07': self.exhaust_link, 'C04': self.restored_gap}
         yield from exercise[self.area]()
 
     def ravine(self):
@@ -531,100 +523,52 @@ class RegionGimmickSmoke(GimmickSmoke, RegionScene):
         assert actor.hp == hp - 1
         self.record('핀 홈 낙하 피해 뒤 보호 시간 내 반대편 안전턱 회수')
 
-    def fan(self):
+    def exhaust_link(self):
         actor, layout = self.character, self.layout
-        left, floor, right, _ = FAN_JET_BOUNDS
         self.place(1401, 92, room='C06')
+        assert layout.locked(layout.gate('C07'))
         tap(pico.SDLK_w)
         yield from self.wait(lambda: not layout.locked(layout.gate('C07')), '배기 셔터 정상 개방')
         yield from self.cross(RIGHT, 'C07')
-        yield from self.go(left - 38)
+        assert not hasattr(layout, 'fan_phase') and not hasattr(actor, 'fan_ejection_elapsed')
+        yield from self.go(1020)
+        yield from self.land(167)
         self.installed()
-        hp = actor.hp
-        yield from self.wait(lambda: layout.fan_phase == 'warning', '팬 예고 관찰', FAN_CYCLE[-1] + 1)
-        self.capture('fan-warning')
-        yield from self.wait(lambda: layout.fan_phase == 'active', '대기면에서 분출')
-        self.capture('fan-shield')
-        yield from self.wait(lambda: layout.fan_phase == 'idle', '차폐 대기와 정지 틈')
-        assert actor.hp == hp and actor.grounded and actor.x < left - 24
-        yield from self.go(right + 46)
-        assert layout.fan_phase == 'idle' and actor.hp == hp
-        self.capture('fan-safe-cross')
         enemy = self.level.enemies[0]
         assert enemy.level is self.level and enemy.hp
-        yield from self.go(right + 90)
-        yield from self.wait(lambda: enemy.state in ('approach', 'windup', 'charge'), '팬 오른쪽 적 조우')
-        self.capture('fan-right-approach')
-        yield from self.go(right + 45)
-        assert actor.hp == hp and actor.x > right + 24
-        yield from self.go(1550, combat=True)
+        approach = enemy.x_limits[0] - 100
+        hp = actor.hp
+        yield from self.go(approach)
+        yield from self.wait(lambda: enemy.state in ('approach', 'windup', 'charge'), '일반 적 조우')
+        self.capture('encounter')
+        yield from self.go(approach - 100)
+        assert actor.hp == hp and actor.grounded
+        self.record('C06 걸쇠를 열고 C07 일반 적에게 접근한 뒤 평지로 무피해 후퇴',
+                    route=('C06', 'C07'), enemy=type(enemy).__name__)
+
+        yield from self.go(approach, combat=True)
+        deadline = self.elapsed + 5
+        while enemy.level is self.level:
+            assert self.elapsed < deadline and actor.hp, (self.area, enemy.hp, actor.collision_position)
+            tap(pico.SDLK_j)
+            until = self.elapsed + .43
+            yield from self.wait(lambda: self.elapsed >= until, '일반 검격 간격')
+        mouth = next(m for m in layout.mouths if m.destination == 'C08')
+        yield from self.go(mouth.x - 45)
         yield from self.cross(RIGHT, 'C08')
         yield from self.cross(LEFT, 'C07')
-        yield from self.go(right + 45, combat=True)
-        yield from self.wait(lambda: layout.fan_phase == 'idle', '역방향 안전 출발', FAN_CYCLE[-1] + 1)
-        yield from self.go(left - 45)
-        assert actor.hp and actor.grounded and actor.x < left - 24
-        self.record('C06 셔터 개방→차폐 대기→정지 통과→C08→역방향 통과',
-                    route=('C06', 'C07', 'C08', 'C07'), safe_retreat_from_active_enemy=True)
+        assert layout.opened == {'cooling'} and all(enemy.hp == 0 for enemy in self.level.enemies)
+        hp = actor.hp
+        yield from self.go(1060)
+        yield from self.land(167)
+        assert actor.hp == hp
+        self.capture('return')
+        yield from self.go(180)
+        yield from self.cross(LEFT, 'C06')
+        assert actor.hp == hp and not layout.locked(layout.gate('C07'))
+        self.record('일반 교전 뒤 C08 왕복과 C06 복귀, 열린 셔터와 적 처치 상태 보존',
+                    route=('C07', 'C08', 'C07', 'C06'))
 
-        yield from self.go(left - 74)
-        yield from self.wait(lambda: layout.fan_phase == 'active', '강풍 시 전하 이동 준비', FAN_CYCLE[-1] + 1)
-        inventory = self.level.cast_charges
-        tap(pico.SDLK_r)
-        yield from self.wait(lambda: len(self.level.skill_charges) > 0, 'R 재고로 전하 생성')
-        charge = next(c for c in self.level.skill_charges if c.position[0] > right + 24 and c.active)
-        destination = charge.position
-        self.click(destination)
-        yield from self.wait(lambda: charge.spent, '강풍 구간을 건너는 전하 클릭')
-        assert actor.hp and actor.x > right + 24 and self.level.cast_charges == inventory - 1
-        self.record('강풍 중 안전 반대편에 전하 이동, 재고 감소', destination=destination)
-        yield from self.land(floor)
-        if self.motion_dir:
-            # 촬영용 재입장으로 전하 잔광을 정리하고 송풍만 보이게 한다.
-            yield from self.cross(RIGHT, 'C08')
-            yield from self.cross(LEFT, 'C07')
-            assert not self.level.skill_charges
-
-        yield from self.wait(lambda: layout.fan_phase == 'idle', '역방향 사망 사례 시작점',
-                             FAN_CYCLE[-1] + 1)
-        yield from self.go(right + 45)
-        yield from self.wait(lambda: layout.fan_phase == 'warning'
-                             and layout.fan_elapsed % FAN_CYCLE[-1] <= FAN_CYCLE[0] + .15,
-                             '새 예고에 파손부 접근', FAN_CYCLE[-1] + 1)
-        yield from self.go((left + right) / 2)
-        assert actor.hp and layout.fan_phase == 'warning'
-        if self.motion_dir:
-            self.motion_dir.mkdir(parents=True, exist_ok=True)
-            self.motion_next = self.elapsed
-        yield from self.wait(lambda: actor.fan_ejection_elapsed is not None, '정면 분출 포획')
-        assert actor.hp == 0 and layout.fan_phase == 'active'
-        center, origin = self.camera_center, actor.collision_position
-        yield from self.wait(lambda: actor.fan_ejection_elapsed >= .12, '전경으로 자세 전환')
-        self.capture('fan-caught')
-        tap(pico.SDLK_ESCAPE)
-        yield from self.wait(lambda: self.pause_menu.visible, '추락 중 일시정지')
-        paused = actor.fan_ejection_elapsed, layout.fan_elapsed
-        pause_until = self.elapsed + .22
-        yield from self.wait(lambda: self.elapsed >= pause_until, '정지 상태 확인')
-        assert paused == (actor.fan_ejection_elapsed, layout.fan_elapsed)
-        tap(pico.SDLK_ESCAPE)
-        yield from self.wait(lambda: not self.pause_menu.visible, '추락 재개')
-        for time, stage in ((.38, 'fan-foreground'), (.56, 'fan-fall'), (FAN_EJECTION_SECONDS, 'fan-exited')):
-            yield from self.wait(lambda: actor.fan_ejection_elapsed >= time, stage)
-            assert actor.collision_position == origin and self.camera_center == center
-            self.capture(stage)
-        assert not actor.render_items() and actor.hp == 0
-        if self.motion_dir:
-            hold = self.elapsed + .21
-            yield from self.wait(lambda: self.elapsed >= hold, '완전히 이탈한 뒤 컷')
-            self.motion_next = None
-        self.record('정면 분출 즉사와 일시정지·재개·화면 완전 이탈',
-                    camera_fixed=True, ejection_seconds=actor.fan_ejection_elapsed)
-        yield from self.restart()
-        assert self.character.hp == self.character.MAX_HP
-        assert self.character.fan_ejection_elapsed is None and self.layout.fan_phase == 'idle'
-        assert self.layout.room_id == self.level.start_room and self.layout.locked('cooling')
-        self.record('재시작으로 체력·낙하·팬·걸쇠 초기화')
 
     def restored_gap(self):
         actor = self.character
@@ -648,12 +592,10 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--width', type=int, choices=(1024, 1280), default=1280)
     parser.add_argument('--area', choices=AREAS, nargs='+', default=AREAS)
-    parser.add_argument('--fan-motion', type=Path, help='C07 실제 연속 프레임의 로컬 출력 경로')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     for area in args.area:
         scene = ContactSmoke(args.output) if area == 'sump' else RegionGimmickSmoke(area, args.output)
-        scene.motion_dir = args.fan_motion if area == 'C07' else None
         Engine(args.width, 720).run(scene)
         assert scene.passed, area
         print('PASS', area, args.width, scene.driver, len(scene.results), flush=True)

@@ -1,0 +1,109 @@
+{
+  "area": "C07",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        1022.1871360006044,
+        167.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "DiodeHopper"
+      ],
+      "shutters": []
+    },
+    {
+      "check": "C06 걸쇠를 열고 C07 일반 적에게 접근한 뒤 평지로 무피해 후퇴",
+      "position": [
+        1099.8326800005743,
+        167.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "C06",
+        "C07"
+      ],
+      "enemy": "DiodeHopper"
+    },
+    {
+      "check": "일반 교전 뒤 C08 왕복과 C06 복귀, 열린 셔터와 적 처치 상태 보존",
+      "position": [
+        1515.0,
+        92.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "C07",
+        "C08",
+        "C07",
+        "C06"
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "C07-installed-1280.png",
+      "stage": "installed",
+      "time": 4.613,
+      "position": [
+        1022.1871360006044,
+        167.0
+      ],
+      "camera": [
+        989.7849582153306,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "C07-encounter-1280.png",
+      "stage": "encounter",
+      "time": 5.38,
+      "position": [
+        1202.0899839994968,
+        167.0
+      ],
+      "camera": [
+        1027.7767833874211,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C07-return-1280.png",
+      "stage": "return",
+      "time": 11.745,
+      "position": [
+        1059.044431999093,
+        167.0
+      ],
+      "camera": [
+        1028.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}

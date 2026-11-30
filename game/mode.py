@@ -79,6 +79,23 @@ class GameplayMode(GameMode):
         self.pending_charge = None
         self.level.player.clear_input()
 
+    def nearest_charge(self, point, *, automatic=False):
+        """입력과 대상 표시가 동일한 유효성·동률 기준을 사용한다."""
+        origin = self.activation_origin
+        candidates = ((hypot(point[0] - charge.position[0], point[1] - charge.position[1]),
+                       index, charge) for index, charge in enumerate(self.level.charges)
+                      if charge.level is self.level and charge.can_activate(origin))
+        return min((item for item in candidates
+                    if not automatic or item[0] > MIN_TELEPORT_DISTANCE), default=None)
+
+    @property
+    def automatic_target(self):
+        player = self.level.player
+        if not player.hp or player.view_bounds is None or player.level is not self.level:
+            return None
+        nearest = self.nearest_charge(self.activation_origin, automatic=True)
+        return nearest[2] if nearest else None
+
     def on_event(self, event):
         if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w and self.level.power_supply:
             if not getattr(event, 'repeat', False) and self.teleport_link is None:
@@ -111,11 +128,7 @@ class GameplayMode(GameMode):
                 if point is not None:
                     if not automatic:
                         attack_point = point
-                    candidates = ((hypot(point[0] - charge.position[0], point[1] - charge.position[1]),
-                                   index, charge) for index, charge in enumerate(self.level.charges)
-                                  if charge.level is self.level and charge.can_activate(origin))
-                    nearest = min((candidate for candidate in candidates
-                                   if not automatic or candidate[0] > MIN_TELEPORT_DISTANCE), default=None)
+                    nearest = self.nearest_charge(point, automatic=automatic)
                     if nearest is not None:
                         distance, _, charge = nearest
                         if automatic or distance <= CLICK_RADIUS:

@@ -9,7 +9,7 @@ import pico2d.pico2d as pico
 from game.character import BODY_HEIGHT
 from game.charge import Charge
 from game.enemy import Enemy
-from game.level_gimmicks import BOARD_BOUNDS, FAN_JET_BOUNDS
+from game.level_gimmicks import BOARD_BOUNDS
 from game.region_scene import RegionScene
 from game.teleport_link import TeleportLink
 from tests.integration import test_character_scene
@@ -226,28 +226,24 @@ class LevelPitTests(unittest.TestCase):
         self.assertGreater(actor.y, 305)
         self.assertEqual(len(level.pits.rooms['C04']), 2)
 
-    def test_active_front_jet_ejects_jumping_warden_through_combat_guard_only(self):
+    def test_c07_clear_floor_allows_waiting_and_walking_to_both_exits(self):
         level = self.scene.level
-        actor = self.stand('C07', 1050, 167)
-        layout = level.layout
-        level.update(.2)
-        self.assertEqual(actor.hp, actor.MAX_HP)
-        actor.x = FAN_JET_BOUNDS[0] - 30
-        layout.fan_elapsed = 2.9
-        level.update(.15)
-        self.assertEqual(actor.hp, actor.MAX_HP)
-        actor.x, actor.y = 1050, 333
-        actor.invulnerability_remaining = 1.
-        actor.teleport_guard_remaining = .08
-        level.update(.03)
-        self.assertEqual(actor.hp, actor.MAX_HP)
-        level.update(.10)
-        self.assertEqual(actor.hp, 0)
-        self.assertGreater(actor.fan_ejection_elapsed, 0.)
-        level.update(.8)
-        self.assertAlmostEqual(actor.fan_ejection_elapsed, .75)
-        level.reset_combat()
-        self.assertIsNone(level.player.fan_ejection_elapsed)
+        level.layout.opened.add('cooling')
+        for key, destination in ((pico.SDLK_d, 'C08'), (pico.SDLK_a, 'C06')):
+            with self.subTest(destination=destination):
+                actor = self.stand('C07', 1050, 167)
+                for enemy in level.enemies:
+                    enemy.destroy()
+                level.update(5.)
+                self.assertEqual((actor.x, actor.y, actor.hp), (1050, 167, actor.MAX_HP))
+                actor.pressed.add(key)
+                for _ in range(180):
+                    self.scene.update(1/30)
+                    if level.layout.room_id == destination:
+                        break
+                self.assertEqual(level.layout.room_id, destination)
+                self.assertTrue(actor.grounded)
+                self.assertEqual(actor.hp, actor.MAX_HP)
 
     def test_charge_escape_rearms_fall_from_new_safe_side(self):
         level = self.scene.level

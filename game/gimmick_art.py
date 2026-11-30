@@ -7,15 +7,13 @@ import pico2d.pico2d as pico
 from engine.rendering.drawing import _sdl
 from game_framework import draw_image
 
-from .level_gimmicks import FAN_CANVAS_SIZE, FAN_CENTER, FAN_PARK_ANGLE
-
 
 class GimmickArt:
     def __init__(self, images):
         self.images = images
         self.textures = {}
 
-    def _draw(self, name, transform, opacity, bounds, *, frame=0, frames=1, columns=1,
+    def _draw(self, name, transform, opacity, bounds, *, frame=0, frames=1,
               angle=0, folder='gimmicks', source=None):
         key = (folder, name)
         if key not in self.textures:
@@ -24,8 +22,8 @@ class GimmickArt:
             self.textures[key] = image
         image = self.textures[key]
         if frames > 1:
-            width, height = image.w//columns, image.h//(frames//columns)
-            source = (width*(frame%columns), height*(frame//columns), width, height)
+            height = image.h // frames
+            source = (0, height * frame, image.w, height)
         draw_image(image, transform, bounds, opacity, source=source, angle=angle)
 
     def draw_contacts(self, transform, opacity, bounds, phase, elapsed):
@@ -66,29 +64,3 @@ class GimmickArt:
                    folder='structure', source=(121,2,269,64))
         self._draw('carbon-board', transform, opacity, stock, frame=int(warning), frames=2, angle=angle)
         self._draw('board-socket', transform, opacity, (left-33,top-32,left+23,top+6))
-
-    def draw_fan(self, transform, opacity, bounds, phase, angle, elapsed):
-        _, _, right, top = bounds
-        cx, cy = FAN_CENTER
-        radius = FAN_CANVAS_SIZE/2
-        # 프레임 원화의 구멍 중심은 380×410 시트의 (190,184)다.
-        scale = 980/380
-        self._draw('intake-frame', transform, opacity,
-                   (cx-490, cy-226*scale, cx+490, cy+184*scale), folder='components')
-        self._draw('intake-rotor', transform, opacity, (cx-radius, cy-radius, cx+radius, cy+radius),
-                   angle=angle+FAN_PARK_ANGLE, folder='components')
-        self._draw('fan-guard', transform, opacity, (cx-404, cy-404, cx+404, cy+404))
-        sensor = ('idle','warning','active','recovery').index(phase)
-        if phase == 'warning' and int(elapsed*6)%2:
-            sensor = 3
-        self._draw('fan-sensor', transform, opacity, (right+4,top-33,right+38,top-9),
-                   frame=sensor, frames=4)
-
-    def draw_fan_blast(self, transform, opacity, bounds, phase, elapsed):
-        if phase == 'idle':
-            return
-        left, floor, right, top = bounds
-        x, y = (left+right)/2, (floor+top)/2
-        frame = int(elapsed*(30 if phase == 'active' else 16)) % 24
-        self._draw('fan-jet', transform, opacity, (x-140,y-192,x+152,y+170),
-                   frame=frame+(24 if phase == 'active' else 0), frames=48, columns=8)

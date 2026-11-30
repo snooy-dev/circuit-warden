@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>파워 서플라이어 · 전체 경로 재설계</title><style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111820;color:#dce4e9;font:16px/1.7 system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:36px 24px 72px}h1,h2{line-height:1.25;color:#f3f5f6}h1{font-size:clamp(28px,4vw,46px)}h2{font-size:27px}a{color:#94d8e7}p{max-width:1050px}.lead{font-size:19px}.note{color:#a7bac7;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}figure{margin:0;background:#1b2732}img{display:block;width:100%;image-rendering:pixelated}figcaption{padding:10px 14px;font-size:14px}section{border-top:1px solid #3b4b57;margin-top:36px;padding-top:24px;scroll-margin-top:90px}nav,.tools{display:flex;flex-wrap:wrap;gap:10px}nav a,button{background:#243441;border:1px solid #4e6574;color:#dce4e9;padding:8px 12px;font:inherit;border-radius:4px;text-decoration:none}button{cursor:pointer}button[aria-pressed=true]{background:#a1d7e2;color:#111820}.tools{position:sticky;top:0;background:#111820f5;padding:12px 0;z-index:2;align-items:center}.route{border-left:3px solid #a1d7e2;padding:10px 18px;background:#1a2834}summary{cursor:pointer;color:#a1d7e2;padding:12px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;border-bottom:1px solid #344653;padding:9px}td:first-child{white-space:nowrap}.scroll{overflow:auto}[hidden]{display:none!important}@media(max-width:760px){main{padding:20px 12px}.grid{grid-template-columns:1fr}} 
-</style></head><body><main><p class="note">CIRCUIT WARDEN / POWER SUPPLIER</p><h1>기믹이 바꾸는 경로</h1><p class="lead">39개 방을 검토해 5개 방의 지형·전투·귀환을 재설계하고, 의미가 없던 횡풍은 폐기했다.</p><p>방전은 공간 사이의 경계, 스프링은 높은 길의 수단, 기판 실패는 돌아가는 비용, 핀은 전투 중 위치 선택, 팬은 한 번의 강한 통과 과제가 된다. 나머지 33개 방은 분기·보상·휴식·보스의 역할을 유지한다.</p><p><a href="../../../specs/046-gimmick-level-design/verification.md">검증 명령과 한계</a> · <a href="../../../specs/046-gimmick-level-design/analysis.md">39실 판단·레퍼런스</a> · <a href="../../systems/level-gimmicks.md">현재 설계</a></p>
-<nav><a href="#audit">전체 레벨 검토</a><a href="#sump">sump · 두 실장대 사이의 방전</a><a href="#S02">S02 · 반동으로 얻는 높은 길</a><a href="#S06">S06 · 기판을 놓치면 돌아가는 길</a><a href="#S04">S04 · 교전과 후퇴 사이의 핀</a><a href="#C07">C07 · 한 곳만 사용하는 정면 강풍</a><a href="#C03">C03 · 횡풍 폐기</a><a href="#C04">C04 · 순수 점프 갭 보존</a></nav>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111820;color:#dce4e9;font:16px/1.7 system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:36px 24px 72px}h1,h2{line-height:1.25;color:#f3f5f6}h1{font-size:clamp(28px,4vw,46px)}h2{font-size:27px}a{color:#94d8e7}p{max-width:1050px}.lead{font-size:19px}.note{color:#a7bac7;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}figure{margin:0;background:#1b2732}img{display:block;width:100%;image-rendering:pixelated}figcaption{padding:10px 14px;font-size:14px}section{border-top:1px solid #3b4b57;margin-top:36px;padding-top:24px;scroll-margin-top:90px}nav,.tools{display:flex;flex-wrap:wrap;gap:10px}nav a,button{background:#243441;border:1px solid #4e6574;color:#dce4e9;padding:8px 12px;font:inherit;border-radius:4px;text-decoration:none}button{cursor:pointer}button[aria-pressed=true]{background:#a1d7e2;color:#111820}.tools{position:sticky;top:0;background:#111820f5;padding:12px 0;z-index:2;align-items:center}.route{border-left:3px solid #a1d7e2;padding:10px 18px;background:#1a2834}summary{cursor:pointer;color:#a1d7e2;padding:12px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;border-bottom:1px solid #344653;padding:9px}td:first-child{white-space:nowrap}.scroll{overflow:auto}[hidden]{display:none!important}@media(max-width:760px){main{padding:20px 12px}.grid{grid-template-columns:1fr}}
+</style></head><body><main><p class="note">CIRCUIT WARDEN / POWER SUPPLIER</p><h1>기믹이 바꾸는 경로</h1><p class="lead">39개 방을 검토해 4개 방의 기믹 경로를 재설계하고, 횡풍과 고장 팬은 폐기했다.</p><p>방전은 공간 사이의 경계, 스프링은 높은 길의 수단, 기판 실패는 돌아가는 비용, 핀은 전투 중 위치 선택을 만든다. C07은 팬을 제거한 일반 교전 공간이다. 나머지 33개 방은 분기·보상·휴식·보스의 역할을 유지한다.</p><p><a href="../../../specs/046-gimmick-level-design/verification.md">검증 명령과 한계</a> · <a href="../../../specs/046-gimmick-level-design/analysis.md">39실 판단·레퍼런스</a> · <a href="../../systems/level-gimmicks.md">현재 설계</a></p>
+<nav><a href="#audit">전체 레벨 검토</a><a href="#sump">sump · 두 실장대 사이의 방전</a><a href="#S02">S02 · 반동으로 얻는 높은 길</a><a href="#S06">S06 · 기판을 놓치면 돌아가는 길</a><a href="#S04">S04 · 교전과 후퇴 사이의 핀</a><a href="#C07">C07 · 고장 팬 폐기</a><a href="#C03">C03 · 횡풍 폐기</a><a href="#C04">C04 · 순수 점프 갭 보존</a></nav>
 <section id="audit"><h2>전체 방의 역할을 먼저 검토</h2><p>변경 전 실제 Windows SDL 39실·206시점을 촬영했다. 대표 overview 4장과 전체 시점의 contact sheet 18장을 직접 열어 연결·출구·교전·귀환을 검토했다. 모든 원본을 각각 전체 해상도로 관찰하거나 39실을 처음부터 끝까지 연속 플레이했다는 의미는 아니다.</p><details><summary>전체 레벨 개요와 39실 판단 펼치기</summary><div class="grid">
 <figure><a href="power-overview.png"><img src="power-overview.png" alt="변경 전 · 주 변환부 20실" loading="lazy"></a><figcaption>변경 전 · 주 변환부 20실</figcaption></figure>
 <figure><a href="storage-overview.png"><img src="storage-overview.png" alt="변경 전 · 출력부 8실" loading="lazy"></a><figcaption>변경 전 · 출력부 8실</figcaption></figure>
@@ -42,20 +42,20 @@
 <tr><td>C01</td><td>보존</td><td>하단 진행과 나중에 열릴 상단 귀환문을 미리 보는 진입.</td></tr>
 <tr><td>C02</td><td>보존</td><td>상하 출구와 교전 공간을 나누는 분기.</td></tr>
 <tr><td>C03</td><td>횡풍 폐기</td><td>원래 핀 계단은 정상 점프로 이미 연결됨. 의미 없는 외력을 제거하고 높이 선택만 유지.</td></tr>
-<tr><td>C04</td><td>보존</td><td>폭이 다른 순수 점프 갭. 즉사 팬과 다른 회수 가능한 낙하 학습.</td></tr>
+<tr><td>C04</td><td>보존</td><td>폭이 다른 순수 점프 갭. 회수 가능한 낙하를 학습하는 순수 점프 과제.</td></tr>
 <tr><td>C05</td><td>보존</td><td>높은 핀을 선택하지 않은 하부 경로의 교전/합류.</td></tr>
 <tr><td>C06</td><td>보존</td><td>상하 경로 합류·배기 셔터·C02 귀환을 읽는 허브.</td></tr>
-<tr><td>C07</td><td>재설계</td><td>드문 정면 강풍 관문과 옆 전투마당. 단순 위 선반 우회를 없애고 대기/통과/전하 선택. 화면 앞 추락사.</td></tr>
+<tr><td>C07</td><td>고장 팬 폐기</td><td>사용자 최종 평가로 전용 외형·송풍·앞쪽 추락사를 제거. 넓은 일반 교전면과 C06/C08 연결은 유지.</td></tr>
 <tr><td>C08</td><td>보존</td><td>배기구 도착으로 C01 정비 귀환을 여는 마무리. 강한 트랩 추가하지 않음.</td></tr>
 </tbody></table></div></details></section><div class="tools"><span>실제 창 크기</span><button aria-pressed="true" data-size="1280">1280 × 720</button><button aria-pressed="false" data-size="1024">1024 × 720</button></div>
 <section id="sump"><h2>sump · 두 실장대 사이의 방전</h2><p class="route">braid 접근 → 두 실장대 사이 도약/휴지 통과 → earth 접지 → 안전 귀환</p><p>90폭의 틈 양옆을 착지면으로 만들고, 위 선반을 60폭의 서쪽 받침으로 줄였다.</p>
 <details><summary>이전 배치와 비교</summary><figure><a href="../psu-gimmicks-v2/sump-installed-1280.png"><img src="../psu-gimmicks-v2/sump-installed-1280.png" alt="이전 배치 · v2 검증 당시의 실제 창" loading="lazy"></a><figcaption>이전 배치 · v2 검증 당시의 실제 창</figcaption></figure></details>
 <div data-width="1280"><div class="grid">
-<figure><a href="sump-installed-1280.png"><img src="sump-installed-1280.png" alt="정상 적·잠금 상태의 설치 관찰 · 1280×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1280×720</figcaption></figure>
-<figure><a href="sump-short-upper-1280.png"><img src="sump-short-upper-1280.png" alt="줄인 선반과 양쪽 실장대 · 1280×720" loading="lazy"></a><figcaption>줄인 선반과 양쪽 실장대 · 1280×720</figcaption></figure>
-<figure><a href="sump-arc-jump-1280.png"><img src="sump-arc-jump-1280.png" alt="방전 틈의 도약 · 1280×720" loading="lazy"></a><figcaption>방전 틈의 도약 · 1280×720</figcaption></figure>
-<figure><a href="sump-warning-1280.png"><img src="sump-warning-1280.png" alt="통전 전 예고 · 1280×720" loading="lazy"></a><figcaption>통전 전 예고 · 1280×720</figcaption></figure>
-<figure><a href="sump-recovery-1280.png"><img src="sump-recovery-1280.png" alt="휴지기의 잔류전하 · 1280×720" loading="lazy"></a><figcaption>휴지기의 잔류전하 · 1280×720</figcaption></figure>
+<figure><a href="merge-charge/sump-installed-1280.png"><img src="merge-charge/sump-installed-1280.png" alt="정상 적·잠금 상태의 설치 관찰 · 1280×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="merge-charge/sump-short-upper-1280.png"><img src="merge-charge/sump-short-upper-1280.png" alt="줄인 선반과 양쪽 실장대 · 1280×720" loading="lazy"></a><figcaption>줄인 선반과 양쪽 실장대 · 1280×720</figcaption></figure>
+<figure><a href="merge-charge/sump-arc-jump-1280.png"><img src="merge-charge/sump-arc-jump-1280.png" alt="방전 틈의 도약 · 1280×720" loading="lazy"></a><figcaption>방전 틈의 도약 · 1280×720</figcaption></figure>
+<figure><a href="merge-charge/sump-warning-1280.png"><img src="merge-charge/sump-warning-1280.png" alt="통전 전 예고 · 1280×720" loading="lazy"></a><figcaption>통전 전 예고 · 1280×720</figcaption></figure>
+<figure><a href="merge-charge/sump-recovery-1280.png"><img src="merge-charge/sump-recovery-1280.png" alt="휴지기의 잔류전하 · 1280×720" loading="lazy"></a><figcaption>휴지기의 잔류전하 · 1280×720</figcaption></figure>
 </div><details><summary>입력 검사 5건 · 설치 관찰 1건</summary><ul>
 <li>정상 적·짧은 상부 선반·분리한 두 실장면 화면</li>
 <li>braid에서 짧은 선반과 두 뱅크를 거쳐 earth로 기본 점프 통과</li>
@@ -63,7 +63,7 @@
 <li>예고 중에는 안전하고 방전 중 경계 접촉은 1피해</li>
 <li>휴지기 오른쪽 턱 잔류 전하 소모</li>
 <li>접지 복구와 보스 셔터 보존, 재시작 뒤 주기 초기화</li>
-</ul><a href="sump-1280.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
+</ul><a href="merge-charge/sump-1280.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
 <div data-width="1024" hidden><div class="grid">
 <figure><a href="sump-installed-1024.png"><img src="sump-installed-1024.png" alt="정상 적·잠금 상태의 설치 관찰 · 1024×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1024×720</figcaption></figure>
 <figure><a href="sump-short-upper-1024.png"><img src="sump-short-upper-1024.png" alt="줄인 선반과 양쪽 실장대 · 1024×720" loading="lazy"></a><figcaption>줄인 선반과 양쪽 실장대 · 1024×720</figcaption></figure>
@@ -162,43 +162,26 @@
 <li>핀 홈 낙하 피해 뒤 보호 시간 내 반대편 안전턱 회수</li>
 </ul><a href="S04-1024.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
 </section>
-<section id="C07"><h2>C07 · 한 곳만 사용하는 정면 강풍</h2><p class="route">차폐면 대기 → 가동 예고 확인 → 정지 틈 통과 → 오른쪽 교전·후퇴</p><p>상부의 단순 우회를 제거하고 전투 공간을 넓혔다. 강풍에 잡히면 화면 앞으로 밀려 추락사한다.</p>
-<figure><a href="C07-foreground-fall.gif"><img src="C07-foreground-fall.gif" alt="실제 SDL 연속 프레임 · 카메라를 고정한 정면 추락사" loading="lazy"></a><figcaption>실제 SDL 연속 프레임 · 카메라를 고정한 정면 추락사</figcaption></figure>
+<section id="C07"><h2>C07 · 고장 팬 폐기</h2><p class="route">C06 접근 → 일반 적 조우·후퇴·교전 → C08 → C06 귀환</p><p>고장 팬은 어울리지 않는다는 사용자 평가로 폐기했다. 전용 외형·송풍·앞쪽 추락사를 제거하고 일반 교전과 출구 연결 공간으로 유지한다.</p>
 <details><summary>이전 배치와 비교</summary><figure><a href="../psu-gimmicks-v2/C07-installed-1280.png"><img src="../psu-gimmicks-v2/C07-installed-1280.png" alt="이전 배치 · v2 검증 당시의 실제 창" loading="lazy"></a><figcaption>이전 배치 · v2 검증 당시의 실제 창</figcaption></figure></details>
 <div data-width="1280"><div class="grid">
-<figure><a href="C07-installed-1280.png"><img src="C07-installed-1280.png" alt="정상 적·잠금 상태의 설치 관찰 · 1280×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-warning-1280.png"><img src="C07-fan-warning-1280.png" alt="차폐 지점에서 보는 가동 예고 · 1280×720" loading="lazy"></a><figcaption>차폐 지점에서 보는 가동 예고 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-shield-1280.png"><img src="C07-fan-shield-1280.png" alt="강풍 옆 차폐 지점 · 1280×720" loading="lazy"></a><figcaption>강풍 옆 차폐 지점 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-safe-cross-1280.png"><img src="C07-fan-safe-cross-1280.png" alt="정지 틈 통과 · 1280×720" loading="lazy"></a><figcaption>정지 틈 통과 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-right-approach-1280.png"><img src="C07-fan-right-approach-1280.png" alt="오른쪽 적 조우와 후퇴 공간 · 1280×720" loading="lazy"></a><figcaption>오른쪽 적 조우와 후퇴 공간 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-caught-1280.png"><img src="C07-fan-caught-1280.png" alt="강풍 포획·체력 0 · 1280×720" loading="lazy"></a><figcaption>강풍 포획·체력 0 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-foreground-1280.png"><img src="C07-fan-foreground-1280.png" alt="워든이 바닥 앞을 가리며 확대 · 1280×720" loading="lazy"></a><figcaption>워든이 바닥 앞을 가리며 확대 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-fall-1280.png"><img src="C07-fan-fall-1280.png" alt="플레이면 앞으로 추락 · 1280×720" loading="lazy"></a><figcaption>플레이면 앞으로 추락 · 1280×720</figcaption></figure>
-<figure><a href="C07-fan-exited-1280.png"><img src="C07-fan-exited-1280.png" alt="화면 밖 이탈 후 사망 상태 · 1280×720" loading="lazy"></a><figcaption>화면 밖 이탈 후 사망 상태 · 1280×720</figcaption></figure>
-</div><details><summary>입력 검사 4건 · 설치 관찰 1건</summary><ul>
+<figure><a href="fan-removed/C07-installed-1280.png"><img src="fan-removed/C07-installed-1280.png" alt="정상 적·잠금 상태의 설치 관찰 · 1280×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="fan-removed/C07-encounter-1280.png"><img src="fan-removed/C07-encounter-1280.png" alt="팬 없이 일반 적과 조우·후퇴 · 1280×720" loading="lazy"></a><figcaption>팬 없이 일반 적과 조우·후퇴 · 1280×720</figcaption></figure>
+<figure><a href="fan-removed/C07-return-1280.png"><img src="fan-removed/C07-return-1280.png" alt="C08 왕복 뒤 팬 없는 통로로 귀환 · 1280×720" loading="lazy"></a><figcaption>C08 왕복 뒤 팬 없는 통로로 귀환 · 1280×720</figcaption></figure>
+</div><details><summary>입력 검사 2건 · 설치 관찰 1건</summary><ul>
 <li>정상 적과 현재 잠금 상태의 설치 화면</li>
-<li>C06 셔터 개방→차폐 대기→정지 통과→C08→역방향 통과</li>
-<li>강풍 중 안전 반대편에 전하 이동, 재고 감소</li>
-<li>정면 분출 즉사와 일시정지·재개·화면 완전 이탈</li>
-<li>재시작으로 체력·낙하·팬·걸쇠 초기화</li>
-</ul><a href="C07-1280.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
+<li>C06 걸쇠를 열고 C07 일반 적에게 접근한 뒤 평지로 무피해 후퇴</li>
+<li>일반 교전 뒤 C08 왕복과 C06 복귀, 열린 셔터와 적 처치 상태 보존</li>
+</ul><a href="fan-removed/C07-1280.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
 <div data-width="1024" hidden><div class="grid">
-<figure><a href="C07-installed-1024.png"><img src="C07-installed-1024.png" alt="정상 적·잠금 상태의 설치 관찰 · 1024×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-warning-1024.png"><img src="C07-fan-warning-1024.png" alt="차폐 지점에서 보는 가동 예고 · 1024×720" loading="lazy"></a><figcaption>차폐 지점에서 보는 가동 예고 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-shield-1024.png"><img src="C07-fan-shield-1024.png" alt="강풍 옆 차폐 지점 · 1024×720" loading="lazy"></a><figcaption>강풍 옆 차폐 지점 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-safe-cross-1024.png"><img src="C07-fan-safe-cross-1024.png" alt="정지 틈 통과 · 1024×720" loading="lazy"></a><figcaption>정지 틈 통과 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-right-approach-1024.png"><img src="C07-fan-right-approach-1024.png" alt="오른쪽 적 조우와 후퇴 공간 · 1024×720" loading="lazy"></a><figcaption>오른쪽 적 조우와 후퇴 공간 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-caught-1024.png"><img src="C07-fan-caught-1024.png" alt="강풍 포획·체력 0 · 1024×720" loading="lazy"></a><figcaption>강풍 포획·체력 0 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-foreground-1024.png"><img src="C07-fan-foreground-1024.png" alt="워든이 바닥 앞을 가리며 확대 · 1024×720" loading="lazy"></a><figcaption>워든이 바닥 앞을 가리며 확대 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-fall-1024.png"><img src="C07-fan-fall-1024.png" alt="플레이면 앞으로 추락 · 1024×720" loading="lazy"></a><figcaption>플레이면 앞으로 추락 · 1024×720</figcaption></figure>
-<figure><a href="C07-fan-exited-1024.png"><img src="C07-fan-exited-1024.png" alt="화면 밖 이탈 후 사망 상태 · 1024×720" loading="lazy"></a><figcaption>화면 밖 이탈 후 사망 상태 · 1024×720</figcaption></figure>
-</div><details><summary>입력 검사 4건 · 설치 관찰 1건</summary><ul>
+<figure><a href="fan-removed/C07-installed-1024.png"><img src="fan-removed/C07-installed-1024.png" alt="정상 적·잠금 상태의 설치 관찰 · 1024×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1024×720</figcaption></figure>
+<figure><a href="fan-removed/C07-encounter-1024.png"><img src="fan-removed/C07-encounter-1024.png" alt="팬 없이 일반 적과 조우·후퇴 · 1024×720" loading="lazy"></a><figcaption>팬 없이 일반 적과 조우·후퇴 · 1024×720</figcaption></figure>
+<figure><a href="fan-removed/C07-return-1024.png"><img src="fan-removed/C07-return-1024.png" alt="C08 왕복 뒤 팬 없는 통로로 귀환 · 1024×720" loading="lazy"></a><figcaption>C08 왕복 뒤 팬 없는 통로로 귀환 · 1024×720</figcaption></figure>
+</div><details><summary>입력 검사 2건 · 설치 관찰 1건</summary><ul>
 <li>정상 적과 현재 잠금 상태의 설치 화면</li>
-<li>C06 셔터 개방→차폐 대기→정지 통과→C08→역방향 통과</li>
-<li>강풍 중 안전 반대편에 전하 이동, 재고 감소</li>
-<li>정면 분출 즉사와 일시정지·재개·화면 완전 이탈</li>
-<li>재시작으로 체력·낙하·팬·걸쇠 초기화</li>
-</ul><a href="C07-1024.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
+<li>C06 걸쇠를 열고 C07 일반 적에게 접근한 뒤 평지로 무피해 후퇴</li>
+<li>일반 교전 뒤 C08 왕복과 C06 복귀, 열린 셔터와 적 처치 상태 보존</li>
+</ul><a href="fan-removed/C07-1024.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
 </section>
 <section id="C03"><h2>C03 · 횡풍 폐기</h2><p class="route">하부 진입 → 기존 방열핀 계단 도약 → 상부 출구</p><p>이동에 의미를 주지 못하던 횡풍과 자산을 제거했다. 원래의 높이 선택과 점프를 유지한다.</p>
 <details><summary>이전 배치와 비교</summary><figure><a href="../psu-gimmicks-v2/C03-installed-1280.png"><img src="../psu-gimmicks-v2/C03-installed-1280.png" alt="이전 배치 · v2 검증 당시의 실제 창" loading="lazy"></a><figcaption>이전 배치 · v2 검증 당시의 실제 창</figcaption></figure></details>
@@ -217,7 +200,7 @@
 <li>C02에서 횡풍 없는 네 단차로 C04 출구 도달 및 귀환</li>
 </ul><a href="C03-1024.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
 </section>
-<section id="C04"><h2>C04 · 순수 점프 갭 보존</h2><p class="route">폭이 다른 갭 → 안전 착지 / 실패 후 출발측 회수</p><p>기믹을 추가하지 않았다. C07의 치명적 강풍과 다른, 회수 가능한 낙하 구간이다.</p>
+<section id="C04"><h2>C04 · 순수 점프 갭 보존</h2><p class="route">폭이 다른 갭 → 안전 착지 / 실패 후 출발측 회수</p><p>기믹을 추가하지 않았다. 실패 후 회수할 수 있는 순수 점프 구간이다.</p>
 <div data-width="1280"><div class="grid">
 <figure><a href="C04-installed-1280.png"><img src="C04-installed-1280.png" alt="정상 적·잠금 상태의 설치 관찰 · 1280×720" loading="lazy"></a><figcaption>정상 적·잠금 상태의 설치 관찰 · 1280×720</figcaption></figure>
 </div><details><summary>입력 검사 1건 · 설치 관찰 1건</summary><ul>
@@ -231,4 +214,4 @@
 <li>C04 복원한 160폭 갭 기본 점프로 왕복</li>
 </ul><a href="C04-1024.json">위치·체력·포커스·검사 조건 JSON</a></details></div>
 </section>
-<section><h2>확인한 범위</h2><p>두 창 크기에서 실제 키·마우스 이벤트 입력 검사 44건과 설치 관찰 14건을 통과했다. 출입·접근·성공·실패·회수는 연속 입력으로 확인하고, 일반 점프 비교와 위험 주기·피해 분리는 위치/위상 fixture를 사용했다. 정상 적 유지와 기믹 단독 검사를 구분한 정확한 조건은 JSON과 검증 문서에 남겼다.</p><p class="note">사용자 직접 조작감·연속 난이도·재미·미술 선호는 미확인이다. 전체 엔진 회귀나 39실 연속 완주를 완료했다고 주장하지 않는다.</p></section></main><script>document.querySelectorAll("[data-size]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-width]").forEach(p=>p.hidden=p.dataset.width!==b.dataset.size);document.querySelectorAll("[data-size]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))}));</script></body></html>
+<section><h2>확인한 범위</h2><p>두 창 크기에서 실제 키·마우스 이벤트 입력 검사 40건과 설치 관찰 14건을 통과했다. 출입·접근·성공·실패·회수는 연속 입력으로 확인하고, 일반 점프 비교와 위험 주기·피해 분리는 위치/위상 fixture를 사용했다. 정상 적 유지와 기믹 단독 검사를 구분한 정확한 조건은 JSON과 검증 문서에 남겼다.</p><p class="note">sump 1280과 C07 양폭은 최신 전하 통합 및 팬 폐기 후 재검사 화면이다. 나머지는 동일 지형·동작을 검사한 208b5b2 화면을 재사용했다. 과거 팬 영상은 현행 기믹이 아니다. 사용자 직접 조작감·연속 난이도·재미·미술 선호는 미확인이다. 전체 엔진 회귀나 39실 연속 완주를 완료했다고 주장하지 않는다.</p></section></main><script>document.querySelectorAll("[data-size]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-width]").forEach(p=>p.hidden=p.dataset.width!==b.dataset.size);document.querySelectorAll("[data-size]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))}));</script></body></html>

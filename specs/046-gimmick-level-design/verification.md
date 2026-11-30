@@ -1,10 +1,10 @@
 # Verification: 전체 경로와 기믹 재설계
 
-상태: 구현·표적 검사·실제 SDL 입력/화면 확인 완료. 사용자 직접 재미·조작감 평가는 미확인.
+상태: 고장 팬 폐기·최신 전하 통합과 선택한 필수 검사 완료. 사용자 직접 재미·조작감 평가는 미확인.
 
 ## 전체 레벨 검토
 
-b50df8e 기준39실206시점을 실제 Windows SDL로 촬영했다. 주 에이전트가39실 대표 overview4장과 전체206시점의 contact sheet18장을 직접 열어 지형·출구·적·보상·낙하/상승·휴식 구성을 검토했다. 모든 원본을 각각 전체 해상도로 열어본 것은 아니다. 각 방의 보존/변경 이유는 [분석](analysis.md)에 있다. 변경5실·횡풍 폐기1실·보존33실로 선별했고, 변경된 방은 입구 접근부터 성공/실패·귀환까지 실제 입력으로 검사한다.
+b50df8e 기준39실206시점을 실제 Windows SDL로 촬영했다. 주 에이전트가39실 대표 overview4장과 전체206시점의 contact sheet18장을 직접 열어 지형·출구·적·보상·낙하/상승·휴식 구성을 검토했다. 모든 원본을 각각 전체 해상도로 열어본 것은 아니다. 각 방의 보존/변경 이유는 [분석](analysis.md)에 있다. 초기 변경5실·횡풍 폐기1실·보존33실로 선별했고, 이후 C07 팬도 사용자 지시로 폐기했다. 따라서 최종은 기믹 경로 수정4실·폐기2실·보존33실이다. 초기 선택에서, 변경된 방은 입구 접근부터 성공/실패·귀환까지 실제 입력으로 검사한다.
 
 촬영 fixture는 위치만 지정하고 정상 적·초기 잠금을 유지한다. 큰 방은 여러x/y 시점으로 분포했다. 서비스 전환선 밖에 놓인8개 정지 fixture에서 몸이 화면 밖에 보이는 현상은 실제 보행의 카메라 결함으로 판정하지 않았다. 전체 원본은 로컬 art/gimmicks/v3-before에 보존하며 대표 비교는 최종 갤러리에 둔다.
 
@@ -38,7 +38,7 @@ origin/main을 merge해 HUD·R3재고를 반영했다. progress 충돌은 양쪽
 - S04는 혼자 있는 핀 대신 첫 갭 뒤 교전턱과 낮은 핀 홈을 만들었다. 금속 먼지는 홈 위 착지점을 직접 점유하지 않으며 교전 후퇴·넘기 선택을 만든다.
 - C07은 기본 점프/상부 선반 우회로 위험이 사라지는 구성을 없앴다. 적과 팬 사이 안전 공간을 계산하고 방을200 넓혀 출구 여유를 확보했다. 앞쪽 낙하가 끝에서 갑자기 사라지지 않도록 확대된 시트 전체 높이를 이용해 화면 밖 종점을 정했다.
 
-## 최종 실제 입력 결과
+## 초기 재설계 실제 입력 결과 (208b5b2, 팬 폐기 전)
 
 ```powershell
 # 실제 실행은 각 area를 개별 프로세스로 순차 실행했다.
@@ -67,6 +67,25 @@ Windows 표시 창14실행의 최종 JSON 모두 passed=true. 두 크기에서 �
 ```
 
 별도 촬영도5조건 통과. C08→C07 실제 재진입으로 임시 전하를 정리한 뒤17프레임/640×360/12.5fps/1.36초 GIF를 만들었다. 표시 창의 실제 프레임이며 합성 모션이 아니다. 갤러리의 로컬 참조171개, JSON14개와 해당 캡처62개의 존재를 검사했고 누락0이었다. 갤러리 브라우저 미리보기 도구는 초기화 경로 오류로 열리지 않아 HTML 브라우저 조작은 미확인이다. 게임 화면 관찰과 입력 검사는 실제 SDL에서 완료했다. `git diff --check` 통과.
+
+## 최종 고장 팬 폐기와 최신 전하 통합
+
+사용자는 고장 팬이 어울리지 않는다며 폐기를 지시했다. 이전 팬 검증·GIF는 당시 구현의 기록이며 현행 채택/실행 근거가 아니다. 기믹 수를 채우는 대체물을 추가하지 않았다. 제거 후 C07의 일반 교전과 출구 연결을 양폭으로 재확인했다.
+
+최종 fetch에서 origin/main 3c850b4의 공중 전하3개 누적·독립 만료·우클릭 대상 표시를 발견해 통합했다. 진행 문서 충돌은 양쪽 내용을 보존했고 나머지 코드는 자동 병합됐다. 직접 영향 표적5개를 통과했으며 이 중 팬 관련 검사는 이후 폐기로 과거 근거가 된다.
+
+고장 팬의 시계·송풍 판정·전용 가드/분출/감지등3개 PNG·제작 함수·워든 전경 추락 상태/API/렌더·카메라/HUD 분기와 전용 검사를 제거했다. 기본 배경의 팬, 적, 전하 이동용 정면 자세, 로컬 제작 원본은 보존했다. 남은 기믹 PNG7개 재생성 SHA-256 일치, 수정 Python 컴파일 통과. 게임/제작 코드의 팬 전용 API·자산 참조는0건이다. 검사에 남은 이름은 해당 속성의 부재를 확인하는 단언뿐이다.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -B -m unittest -v tests.integration.test_level_pits.LevelPitTests.test_c07_clear_floor_allows_waiting_and_walking_to_both_exits tests.integration.test_region_scene.RegionSceneTests.test_power_handoff_and_all_region_gates tests.integration.test_charge_scene.ChargeSceneTests.test_three_casts_accumulate_nine_and_recover_one_by_one tests.integration.test_charge_scene.ChargeSceneTests.test_right_click_nearest_ignores_cursor_and_filters_invalid_targets tests.integration.test_charge_scene.ChargeSceneTests.test_death_discards_skill_charges_and_blocks_casting
+.\.venv\Scripts\python.exe tests/smoke/psu_gimmicks_smoke.py --output docs/figures/psu-gimmicks-v3/fan-removed --area C07 --width 1280
+.\.venv\Scripts\python.exe tests/smoke/psu_gimmicks_smoke.py --output docs/figures/psu-gimmicks-v3/fan-removed --area C07 --width 1024
+.\.venv\Scripts\python.exe tests/smoke/psu_gimmicks_smoke.py --output docs/figures/psu-gimmicks-v3/merge-charge --area sump --width 1280
+```
+
+제거 후 표적5개/2.457초 통과. C07 지형 분리 검사는 적 없이 중앙5초 대기→걸어서 양쪽 출구, 실제 SDL은 정상 적을 유지해 C06 걸쇠→C07 접근·무피해 후퇴·검격 처치→C08→C07→C06을 확인했다. 두 폭 각각 동작2·설치1, PNG3장, 포커스 상실0. 열린 걸쇠와 처치 상태가 왕복 후 유지됐다. 주 에이전트도 두 폭의 교전/귀환 이미지를 직접 열어 팬 전용 외형이 사라지고 일반 방열핀 배경·바닥·적이 드러난 화면을 확인했다.
+
+최신 전하를 합친 sump는 동작5·설치1, PNG5장 통과. 포커스 상실3.429/17.333초에 유지 키를 재전달했으며 모든 소비·귀환 단언을 통과했다. 잔류 전하의 새 흰 코너 표식을 직접 관찰했다. 변경 없는 다른 경로는 앞선 결과를 재사용했다. 현재 갤러리는 팬 제거 후 C07 양폭과 최신 sump1280을 선택해 동작40·설치14건을 제시한다. 이전 팬 동작/영상은 현행 갤러리에서 제외했다. 전체 지형/능력 검사를 다시 반복하지 않았다. 최종 갤러리 로컬 참조145개·현행 JSON14개·명세 링크를 검사해 누락0, 모든 현행 실행 passed=true를 확인했다. 최종 작업/스테이징 공백 검사도 통과했다.
 
 ## 한계
 
