@@ -101,7 +101,8 @@ class ChargeSceneTests(unittest.TestCase):
         scene.handle_escape()
         self.assertTrue(scene.pause_menu.visible)
         scene.update(CAST_COOLDOWN)
-        self.assertEqual((level._cast_lifetime, level._cast_cooldown), (CAST_LIFETIME, CAST_COOLDOWN))
+        self.assertEqual(set(level._cast_lifetimes.values()), {CAST_LIFETIME})
+        self.assertEqual(level._cast_cooldown, CAST_COOLDOWN)
         self.assertEqual(level.cast_charges, 2)
         scene.pause_menu.hide()
 
@@ -121,13 +122,14 @@ class ChargeSceneTests(unittest.TestCase):
         self.scene.restart_from_pause()
         self.assertTrue(all(charge.level is None for charge in second))
         self.assertFalse(level.skill_charges)
-        self.assertEqual((level._cast_lifetime, level._cast_cooldown), (0., 0.))
+        self.assertFalse(level._cast_lifetimes)
+        self.assertEqual(level._cast_cooldown, 0.)
         self.assertEqual(level.cast_charges, MAX_CAST_CHARGES)
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.key(pico.SDLK_r)
         self.assertTrue(level.skill_charges)
 
-    def test_three_casts_replace_groups_and_recover_one_by_one(self):
+    def test_three_casts_accumulate_nine_and_recover_one_by_one(self):
         scene = self.open_scene()
         level = scene.level
         for enemy in level.enemies:
@@ -135,6 +137,7 @@ class ChargeSceneTests(unittest.TestCase):
         environment = tuple(level.charges)
         self.assertEqual(level.cast_charges, 3)
         self.key(pico.SDLK_r)
+        first = tuple(level.skill_charges)
         scene.update(.25)
         for remaining in (1, 0):
             previous = tuple(level.skill_charges)
@@ -143,15 +146,26 @@ class ChargeSceneTests(unittest.TestCase):
             self.key(pico.SDLK_r)
             self.assertEqual(level.cast_charges, remaining)
             self.assertAlmostEqual(level._cast_cooldown, CAST_COOLDOWN - .25)
-            self.assertTrue(all(charge.level is None for charge in previous))
-            self.assertIsNone(level.mode.pending_charge)
-            self.assertEqual(len(level.skill_charges), CAST_LIMIT)
+            self.assertTrue(all(charge.level is level for charge in previous))
+            self.assertIs(level.mode.pending_charge, previous[-1])
+            self.assertEqual(len(level.skill_charges), (3 - remaining) * 3)
             self.assertEqual(level.charges, [*environment, *level.skill_charges])
+        for a, b in combinations(level.charges, 2):
+            if a in level.skill_charges or b in level.skill_charges:
+                self.assertGreaterEqual(dist(a.position, b.position), CAST_SPACING)
         current = tuple(level.skill_charges)
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.key(pico.SDLK_r)
         self.assertEqual(tuple(level.skill_charges), current)
-        scene.update(CAST_COOLDOWN - .251)
+        scene.update(CAST_LIFETIME - .25)
+        self.assertTrue(all(charge.level is None for charge in first))
+        self.assertEqual(len(level.skill_charges), 6)
+        self.assertIs(level.mode.pending_charge, current[5])
+        scene.update(.25)
+        self.assertFalse(level.skill_charges)
+        self.assertFalse(level._cast_lifetimes)
+        self.assertIsNone(level.mode.pending_charge)
+        scene.update(CAST_COOLDOWN - CAST_LIFETIME - .251)
         self.assertEqual(level.cast_charges, 0)
         scene.update(.001)
         self.assertEqual(level.cast_charges, 1)
@@ -189,13 +203,13 @@ class ChargeSceneTests(unittest.TestCase):
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         previous = tuple(level.skill_charges)
         scene.update(.125)
-        timers = level._cast_lifetime, level._cast_cooldown
+        timers = level._cast_lifetimes.copy(), level._cast_cooldown
         level.mode.pending_charge = previous[-1]
         with patch.object(actor, 'can_teleport', return_value=False):
             self.key(pico.SDLK_r)
         self.assertEqual(tuple(level.skill_charges), previous)
         self.assertIs(level.mode.pending_charge, previous[-1])
-        self.assertEqual((level._cast_lifetime, level._cast_cooldown), timers)
+        self.assertEqual((level._cast_lifetimes, level._cast_cooldown), timers)
         self.assertEqual(level.cast_charges, 2)
 
     def test_skill_finds_two_clear_positions_when_near_candidate_would_block_both(self):
@@ -206,6 +220,43 @@ class ChargeSceneTests(unittest.TestCase):
         with patch.object(level, '_can_place_skill_charge', side_effect={left, near, right}.__contains__):
             self.key(pico.SDLK_r)
         self.assertEqual({charge.position for charge in level.skill_charges}, {left, right})
+
+    def test_cast_prefers_upper_air_and_falls_back_below_low_ceiling(self):
+        scene = self.open_scene()
+        actor, level = scene.character, scene.level
+        for enemy in level.enemies:
+            enemy.destroy()
+        x, y = actor.center
+        for facing in (-1, 1):
+            actor.facing = facing
+            positions = level._cast_positions()
+            self.assertEqual(len(positions), 3)
+            self.assertTrue(all(point[1] >= y + 72 for point in positions))
+            self.assertGreater((positions[0][0] - x) * facing, 0)
+            self.assertTrue(all(actor.can_place_center((px, py - 24)) for px, py in positions))
+        can_place = level._can_place_skill_charge
+        with patch.object(level, '_can_place_skill_charge',
+                          side_effect=lambda point: point[1] <= y + 48 and can_place(point)):
+            positions = level._cast_positions()
+        self.assertTrue(positions)
+        self.assertTrue(all(point[1] <= y + 48 and actor.can_teleport(point) for point in positions))
+
+    def test_cast_finds_three_when_preferred_candidates_block_other_slots(self):
+        scene = self.open_scene()
+        actor, level = scene.character, scene.level
+        x, y = actor.center
+        for charge in level.charges:
+            charge.spend()
+        for offsets in (
+                ((144, 120), (-96, 120), (-72, 168), (-72, 72)),
+                ((144, 120), (72, 120), (168, 120), (192, 192), (192, 48))):
+            valid = {(x + dx, y + dy) for dx, dy in offsets}
+            with self.subTest(offsets=offsets), patch.object(
+                    level, '_can_place_skill_charge', side_effect=valid.__contains__):
+                positions = level._cast_positions()
+            self.assertEqual(len(positions), 3)
+            self.assertTrue(set(positions) <= valid)
+            self.assertTrue(all(dist(a, b) >= CAST_SPACING for a, b in combinations(positions, 2)))
 
     def test_death_discards_skill_charges_and_blocks_casting(self):
         scene = self.open_scene()
@@ -309,8 +360,10 @@ class ChargeSceneTests(unittest.TestCase):
         inactive.position = (x + 1000, y)
         destroyed.position = (x, y)
         destroyed.destroy()
+        self.assertIs(scene.level.mode.automatic_target, first)
         self.click(tied.position, pico.SDL_BUTTON_RIGHT)
         self.assertEqual(actor.center, first.position)
+        self.assertIsNot(scene.level.mode.automatic_target, first)
         self.assertEqual(actor.jump_phase, None)
         self.assertIsNone(actor.buffered_action)
         self.assertEqual(scene.level.mode.teleport_link.end, first.position)

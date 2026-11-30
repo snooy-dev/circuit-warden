@@ -86,3 +86,19 @@ FR-001~004: 두 크기 모두 대기전원·전원·출력·냉각 통과. 각 �
 GIF는 실제 SDL HUD 영역의 75프레임을 기존 로컬 FFmpeg로 묶었다. 게임 환경에 Pillow가 없어 GIF 내보내기만 기존 FFmpeg를 사용했으며 새 의존성을 설치하지 않았다. 정지 화면을 직접 열어 배치·짙은 빈 권선·충전층을 관찰했다. 사용자 직접 미술·장시간 플레이 평가는 미확인이다. 전체 회귀는 범위 밖이다.
 
 아트 기준·architecture·game-design·체력/전하 시스템·progress·spec/plan/tasks/analysis를 현행 구현과 동기화했다. README와 게임 규칙은 바꾸지 않았다.
+
+
+## 우클릭 대상 표시
+
+사용자 후속 요청으로 실제 우클릭 자동 선택 대상을 월드의 흰 네 귀퉁이로 표시했다. nearest_charge를 입력·미리보기가 공유하며 소비 전하·겹친 위치·이동 불가 대상·동률 규칙은 유지한다. 공통 장면에서 프레임당 한 번 대상을 계산하고 전하의 방별 출력과 함께 그린다. 지도·오프닝에서는 선택 표식을 설정하지 않으며 사망·무효 출력에도 대상이 없다.
+
+게임 Python으로 다음 실행을 통과했다:
+
+- `-B -m unittest -v tests.integration.test_charge_scene.ChargeSceneTests.test_right_click_nearest_ignores_cursor_and_filters_invalid_targets tests.integration.test_charge_scene.ChargeSceneTests.test_right_click_without_target_or_valid_output_does_nothing`: 2건 통과. 표시 대상과 실제 선택의 일치·소비 후 대상 변경 단언을 포함한다.
+- `-B -m tests.smoke.auto_charge_target_smoke`: 실제 SDL1280에서 표식 대상, 우클릭 소비, 다음 대상 이동을 확인했다. [이동 전](../../docs/figures/gameplay-hud/auto-target/before.png)·[이동 후](../../docs/figures/gameplay-hud/auto-target/after.png)를 직접 열어 네 귀퉁이가 대상만 감싸는 것을 관찰했다.
+- `git diff --check`: 통과. 전하 시스템·아트 기준·진행 상태와 spec/plan/tasks/analysis를 동기화했다. 전체 회귀와 사용자 직접 플레이는 미실행이다. 기존 HUD 수치·생성 재고 규칙은 바꾸지 않았다.
+
+
+## 하단 상시 안내 제거
+
+PowerSupplyMap.navigation_hint 기본 반환을 None으로 바꾸었다. 게임 Python `D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -`로 일회 SDL1280 장면을 실행했다. CharacterScene(power_supply=True)·prepare(power) 후 power_hint.visible=False를 단언하고 실제 화면을 저장했다. SDL_KEYDOWN TAB을 두 번 전달해 map_open=True/False와 지도 그리기를 확인했다. [실제 화면](../../docs/figures/gameplay-hud/no-area-hint.png)을 열어 하단 상시 문구 제거를 관찰했다. 상호작용·사망·진행 알림 분기 및 Tab 입력 코드는 변경하지 않았다. architecture/progress와 명세·계획·작업 목록을 동기화했다. 전체 회귀는 범위 밖으로 미실행. 최신 main의 공중 전하 생성 변경을 fast-forward로 보존했다.

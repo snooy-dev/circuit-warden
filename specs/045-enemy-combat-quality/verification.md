@@ -1,6 +1,6 @@
 # Verification: 적 전투 품질 개선
 
-**상태**: 전투·전 종 2×2 hibit·무외곽선 동작 통합 검증 완료. 최신 main의 전하/UI 변경 통합 후 최종 확인 진행 중.
+**상태**: 전투·전 종 2×2 hibit·무외곽선 동작 및 최신 main 통합 검증 완료. 사용자 직접 체감은 미확인.
 
 ## 평가·연구
 
@@ -69,3 +69,12 @@ FR-001/002는 전 종 전후 평가·참고 분석, FR-003~006은 종류별 준�
 - `node scripts/bake-effects/enemy-quality.mjs`: 효과30종 전 프레임 경계 통과, 재실행 PNG·메타데이터 해시 동일. 보스 대체 탄의 하위 경로가 자산 로더의 basename 제약에 걸렸던 통합 실패는 동일 PNG의 별도 basename으로 수정한 뒤 위 검사와 SDL 로딩으로 재확인했다.
 - 최종 보스 `--case lash --case shot` 좌우4상황은 `art/combat-quality/grid2/sdl-final-boss-refined/`에 기록했다. 회수 첫45ms는 마지막 발동 자세를 유지하며 손이 뒤로 튀지 않는다. 고탄은 팔을 들어 실제152 높이 소켓에서, 저탄은88 높이 소켓에서 발사한다. 4상황 모두 체력5/5. QA 스크립트는 허용한 합성 키만 SDL 큐에 넣었고 최종 실행에서 거른 외부 입력은0건이다. 처음 예고 중 뜻밖의 검 입력으로 중단된 실행의 원인은 확정하지 않았으며 통과 근거에 포함하지 않는다.
 - 먼지의 원본 검은 외곽 잉크만 인접 재질색으로 정리한 최종본을 `--case metal_dust --width 1024 --output art/combat-quality/grid2/sdl-dust-clean`에서 재확인했다. 양방향76프레임·체력5/5, 기존 알파·내부 음영·팔레트·포즈는 동일하다.
+
+
+### 최종 main 통합과 완료 확인
+
+- 2026-11-30 최신 main `a033451`을 merge했다. 공중 전하 생성·우클릭 대상 표시·하단 구역 안내 제거를 유지했다. progress 충돌은 두 작업의 항목을 모두 보존해 해결했으며 전투와 전하 코드가 자동 병합됐다.
+- `.\.venv\Scripts\python.exe -m unittest tests.integration.test_power_supply_boss tests.integration.test_charge_scene tests.unit.test_enemy_combat_quality`: 통합 영향 표적50개 통과. 변경되지 않은 다른 검사 결과는 재사용하며 전체 회귀는 실행하지 않았다.
+- `.\.venv\Scripts\python.exe -m tests.smoke.enemy_combat_quality_smoke --width 1024 --case battle --output art/combat-quality/grid2/after-main`: 최신 전하·HUD와 함께 전4공격·과부하·처치·출구2440프레임, 체력5/5 통과. 실제 사격·처치 화면을 직접 확인했다.
+- 마지막 먼지 외곽색과 고탄 클립을 포함한 최종6종43몸체클립의 PNG 경계·피벗·이진 알파·흰 마스크 알파·SHA를 다시 대조했다. 검사 요약은 로컬 `art/combat-quality/grid2/final-runtime-qa.json`에 보존한다.
+- FR-008의 2×2 표시·외곽선 제거·생성 자세 통합은 art-direction·architecture·basic-enemy와 대응한다. 전 종 평가·진행 상태·동작 미리보기를 현행 자산으로 갱신했다. 변경된 문서의 로컬 링크와 `git diff --check`를 확인했다. 루트 README는 수정하지 않았고 기존 로컬 제작 자료는 삭제하지 않았다.

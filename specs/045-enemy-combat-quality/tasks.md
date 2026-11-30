@@ -28,7 +28,7 @@
 - [x] T012 game-design·progress와 전 종 평가를 실제 결과에 맞춘다.
 - [x] T013 spec/plan/tasks/docs/코드/증거를 대조하고 남은 필수 실패를 해결한다.
 
-- [ ] T014 [US1] 전 종 2×2 hibit 표시와 동작을 통합하고 실제 화면·마스크·효과 격자·크기 보존을 확인한다.
+- [x] T014 [US1] 전 종 2×2 hibit 표시와 동작을 통합하고 실제 화면·마스크·효과 격자·크기 보존을 확인한다.
 
 ## Dependencies & Execution Order
 

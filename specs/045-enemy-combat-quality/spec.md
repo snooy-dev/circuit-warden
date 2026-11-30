@@ -1,7 +1,7 @@
 # Feature Specification: 적 전투 품질 개선
 
 **Created**: 2026-11-30
-**Status**: In Progress
+**Status**: Implemented and verified
 **Input**: 전 종 디자인·지역 적합·패턴을 직접 화면 평가하고 참고 작품 분석으로 패턴·효과·난도를 개선한다. 보스의 복수 패턴과 강한 연출을 우선한다.
 **Design approval**: 사용자 요청 범위에서 구현·검증했다. 개별 수치의 사용자 직접 밸런스 평가는 남아 있다.
 **Implementation authorization**: 사용자의 전 종 평가·필요한 재제작·난도 재설정 요청.
@@ -12,13 +12,13 @@
 
 ## Documentation Contract (mandatory)
 
-| 기준 docs | 현재 규칙 | 제안 변경 | 상태 | 갱신 문서 |
+| 기준 docs | 변경 전 규칙 | 적용 변경 | 상태 | 갱신 문서 |
 |---|---|---|---|---|
-| docs/systems/basic-enemy.md | 일반5종·보스3공격·8HP | 역할별 난도·보스 전개 | 구현 제안 | 같은 문서 |
-| docs/art-direction.md | PSU 부품·픽셀 아트 | 준비·발동·소멸의 구별 | 제작 예정 | 같은 문서 |
-| docs/game-design.md | 전하 재배치 전투 | 의도 보존·개선 범위 연결 | 요청 범위 | 같은 문서 |
-| docs/architecture.md | 시간순 스윕·공유 자산 | 상태 시계와 효과 동기화 | 구현 예정 | 같은 문서 |
-| docs/progress.md | 기존 구현·난도 미확인 | 활성 개선·실제 근거 | 진행 중 | 같은 문서 |
+| docs/systems/basic-enemy.md | 일반5종·보스3공격·8HP | 역할별 난도·보스 전개 | 반영 완료 | 같은 문서 |
+| docs/art-direction.md | PSU 부품·픽셀 아트 | 준비·발동·소멸의 구별 | 반영 완료 | 같은 문서 |
+| docs/game-design.md | 전하 재배치 전투 | 의도 보존·개선 범위 연결 | 반영 완료 | 같은 문서 |
+| docs/architecture.md | 시간순 스윕·공유 자산 | 상태 시계와 효과 동기화 | 반영 완료 | 같은 문서 |
+| docs/progress.md | 기존 구현·난도 미확인 | 활성 개선·실제 근거 | 반영 완료 | 같은 문서 |
 
 ## User Scenarios & Testing (mandatory)
 
