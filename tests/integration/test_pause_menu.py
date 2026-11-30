@@ -130,9 +130,11 @@ class PauseMenuTests(unittest.TestCase):
             use_passage.assert_not_called()
         self.keys(scene, pico.SDLK_DOWN, pico.SDLK_RETURN)
         self.assertFalse(scene.pause_menu.visible)
+        scene = self.open_scene(self.app.change_scene.call_args.args[0])
         self.assertIsNot(scene.character, actor)
         self.assertEqual(scene.character.hp, actor.MAX_HP)
-        self.assertEqual(scene.active_room, 'S01')
+        self.assertEqual(scene.active_room, scene.level.layout.start_room)
+        self.assertTrue(scene.level.power_supply)
 
         scene.handle_escape()
         transform = scene.pause_menu.transform

@@ -392,7 +392,11 @@ DASH_DISTANCE는 기존 몸통 높이의 2배이며 DASH_SECONDS=.2/1.5로 적�
 
 `feature/training-combat`의 `e343742`·`ebcad98`에서 검의 활성 구간·전방 상자·공격당 한 번 피해와 적 체력을 가져온다. 현재 선입력 업데이트에서는 활성 구간을 지난 당시의 스윙 ID와 상자를 보존하여 다음 공격과 명중 기록이 섞이지 않게 한다. 피해 수치와 돌진 규칙은 [기본 적 전투](systems/basic-enemy.md)가 소유하며 실제 결과는 [013 검증](../specs/013-basic-enemy/verification.md)에 기록한다.
 
-전투 입력은 GameplayMode가 살아 있는 워든에만 전달하며 R의 반복 KEYDOWN을 억제한다. GameplayLevel.reset_combat는 기존 클립·이미지를 재사용하고 두 캐릭터와 일회성 효과를 정리한 뒤 새 캐릭터를 배치한다. 같은 장면 안의 재시작에서는 텍스처를 닫지 않고 장면 종료 시 ImageStore가 해제한다. 워든 체력 0에서는 레벨 갱신을 멈추지만 Esc 메뉴·창 크기·전체화면·종료 입력은 유지한다. AABB의 접촉 시간 계산은 `game_framework/collision.py`가 담당한다. 워든과 적은 스프라이트만 그리며 사용자 요청으로 체력바 출력은 제거했다.
+전투 입력은 GameplayMode가 살아 있는 워든에만 전달하며 R의 반복 KEYDOWN을 억제한다. GameplayLevel.reset_combat는 기존 클립·이미지를 재사용하고 두 캐릭터와 일회성 효과를 정리한 뒤 새 캐릭터를 배치한다. 같은 장면 안의 재시작에서는 텍스처를 닫지 않고 장면 종료 시 ImageStore가 해제한다. AABB의 접촉 시간 계산은 `game_framework/collision.py`가 담당한다. 워든과 적은 스프라이트만 그리며 사용자 요청으로 적 체력바 출력은 제거했다.
+
+`CharacterScene`은 레벨 갱신 뒤 치명적 피해를 감지해 `PlayerDeath`를 한 번 생성하고 지도·조작·예약·기술 전하와 피격 시간 정지를 정리한다. `RegionScene`도 이 경로를 상속한다. 기존 일회 효과와 HUD는 사망 중에도 갱신되며 배우와 적의 행동은 멈춘다. `PlayerDeath`는 워든의 피격 프레임을 월드에 그리고, 검정 페이드는 HUD 위와 일시정지 메뉴 아래에 합성한다. 구현값은 사망 전이 1.3초, 암전 시작 0.65초와 페이드 0.55초, 리스폰 페이드 0.35초다.
+
+완전한 암전 뒤 `CharacterScene(power_supply=True, respawning=True)`를 열어 새 `ServiceRun`과 시작 레벨을 만든다. 리스폰 플래그는 기존 등장 효과를 끝내고 화면을 밝히는 동안 조작·플레이 갱신을 잠근다. 일시정지는 두 전이의 시계를 멈춘다. 사망 중 메뉴 Restart는 즉시 암전하고 같은 새 장면을 연다. 생존 중 메뉴 Restart는 현재 구역의 기존 재시작 경로를 사용한다. [사망과 리스폰 검증](../specs/046-player-death-respawn/verification.md).
 
 검 판정은 활성 스윙 ID·상자·시간 구간을 적의 단계별 이동 기록과 교차한다. 몸통의 상대 스윕은 옆면·상단을 별도 반동으로 분리하지 않는다. 피해가 가능한 가장 이른 접촉 위치에서만 피격 효과·정지와 Character의 hurt 반동을 시작한다. 보호 중에는 좌표·속도를 보정하거나 적을 밀지 않는다. 몸통은 지속 접촉을 검사하고 별도 공격만 공격 ID로 중복을 소비한다. 워든의 프레임 안 경로는 시작/끝 위치 사이 선형 근사다. [접촉 규칙](systems/basic-enemy.md) · [검증](../specs/043-combat-contact-fixes/verification.md).
 
@@ -420,7 +424,7 @@ R은 SDL 커서 위치를 현재 창·출력·월드 좌표로 변환해 Gamepla
 
 전투·순간이동 통합에서는 최신 action 반환 방식과 공격 시간 offset을 함께 유지한다. Character.teleport 성공 시 active_attack을 제거하며, CharacterScene은 전투 판정 완료 후 after_update를 호출한다. 사망 시 pending_charge를 비우고 진행 중 TeleportLink를 제거하며 입력을 차단한다. 메뉴 재시작은 TeleportLink 객체와 예약 및 이전 전하를 제거하고 환경 구역에 새 전하를 생성한다. 공유 텍스처는 재사용한다.
 
-전하 소모 스프라이트는 TeleportLink의 도착점 좌표와 경과 시간을 공유한다. 검 적중 스파크는 적중을 검출한 시각의 검과 적 몸통 접점에서 SpriteEffect로 재생한다. 두 시트는 ImageStore에서 한 번 로드하고 최근접 필터로 그린다. 재시작과 사망은 남은 단발 효과를 정리하며 장면 종료 시 텍스처를 해제한다.
+전하 소모 스프라이트는 TeleportLink의 도착점 좌표와 경과 시간을 공유한다. 검 적중 스파크는 적중을 검출한 시각의 검과 적 몸통 접점에서 SpriteEffect로 재생한다. 두 시트는 ImageStore에서 한 번 로드하고 최근접 필터로 그린다. 메뉴 재시작과 장면 교체는 남은 단발 효과를 정리하며 장면 종료 시 텍스처를 해제한다.
 
 Character.visual_center는 연결의 경과 시간을 읽어 첫 프레임을 도착점에 맞춘다. GameplayMode는 다음 이동 시 표시 중심으로 전류를 시작하고 선택·판정에는 기존 물리 중심을 사용한다. 점프 상승 재생은 일반 점프 혹은 순간이동에서 실제로 부여한 상승 속도를 기준으로 한다.
 
