@@ -4,7 +4,7 @@ import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
 from game_framework import Canvas, Collider, GameObject, ImageStore, Label, LevelScene, RenderItem, draw_image
-from game_framework.collision import blocking_contact, overlaps
+from game_framework.collision import blocking_contact
 
 from .character import Character, load_clips
 from .charge import MAX_CAST_CHARGES, ChargeArt
@@ -13,8 +13,7 @@ from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
 from .gimmick_art import GimmickArt
 from .layered_environment import LayeredEnvironment
-from .level_gimmicks import (BOARD_BOUNDS, BOARD_DELAY, BOARD_REST, BOARD_SWING,
-                             PIN_BOUNDS, SPRING_BOUNDS, SPRING_SPEED, hits_spring, pin_contact)
+from .level_gimmicks import (PIN_BOUNDS, SPRING_BOUNDS, SPRING_SPEED, hits_spring, pin_contact)
 from .level_pits import LevelPits
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
@@ -43,8 +42,8 @@ class RegionMap(GameObject):
 
     def load(self, room_id):
         self.room_id = room_id
-        self.spring_fraction = self.board_load = self.board_fraction = 0.
-        self.board_elapsed = None
+        self.pin_bounds = PIN_BOUNDS.get(room_id)
+        self.spring_fraction = 0.
         self.spring_attack = None
         region = region_of(room_id)
         rooms = REGIONS[region]
@@ -60,8 +59,6 @@ class RegionMap(GameObject):
 
     def set_colliders(self):
         self.physical_terrain = self.room.terrain
-        if self.room_id == 'S06' and self.board_elapsed is None:
-            self.physical_terrain += (BOARD_BOUNDS,)
         shutters = []
         for m in self.mouths:
             if self.locked(self.gate(m.destination)):
@@ -73,37 +70,8 @@ class RegionMap(GameObject):
 
     def update(self, dt):
         self.scenery.update(dt)
-        player = self.level.player
-        if self.room_id == 'S06':
-            self._update_board(player, dt)
-        elif self.room_id == 'S02':
+        if self.room_id == 'S02':
             self.spring_fraction = max(0., self.spring_fraction - dt / .4)
-
-    def _update_board(self, player, dt):
-        left, _, right, top = BOARD_BOUNDS
-        if self.board_elapsed is None:
-            stood = (abs(player.y - top) < .01 and left < player.hurt_box[2]
-                     and player.hurt_box[0] < right and player.grounded)
-            self.board_load = self.board_load + dt if stood else 0.
-            if self.board_load + 1e-9 >= BOARD_DELAY:
-                self.board_elapsed = 0.
-                self.set_colliders()
-            return
-        self.board_elapsed += dt
-        if self.board_elapsed < BOARD_SWING:
-            self.board_fraction = self.board_elapsed / BOARD_SWING
-        elif self.board_elapsed <= BOARD_SWING + BOARD_REST:
-            self.board_fraction = 1.
-        elif overlaps(player.hurt_box, BOARD_BOUNDS):
-            # 기판의 원래 설치면 안에 몸이 남아 있을 때만 복귀를 늦춘다.
-            self.board_elapsed = BOARD_SWING + BOARD_REST
-            self.board_fraction = 1.
-        else:
-            self.board_fraction = max(0., 1 - (self.board_elapsed - BOARD_SWING - BOARD_REST) / BOARD_SWING)
-            if self.board_fraction == 0:
-                self.board_elapsed = None
-                self.board_load = 0.
-                self.set_colliders()
 
     def resolve_gimmicks(self, player):
         if self.room_id == 'S02':
@@ -115,10 +83,10 @@ class RegionMap(GameObject):
                     player.rebound_from_downstrike(player.y, speed=SPRING_SPEED)
                     break
             return
-        if (self.room_id != 'S04' or player.teleport_guard_remaining or player.invulnerability_remaining
-                or not pin_contact(player.hurt_box)):
+        if (self.pin_bounds is None or player.teleport_guard_remaining or player.invulnerability_remaining
+                or not pin_contact(player.hurt_box, self.pin_bounds)):
             return
-        direction = -1 if player.x < (PIN_BOUNDS[0] + PIN_BOUNDS[2]) / 2 else 1
+        direction = -1 if player.x < (self.pin_bounds[0] + self.pin_bounds[2]) / 2 else 1
         if player.take_hit(direction):
             self.level._show_player_hit(player.center, direction)
 
@@ -197,7 +165,7 @@ class RegionMap(GameObject):
 
     def render_items(self):
         items = (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))
-        if self.room_id in ('S02', 'S04', 'S06'):
+        if self.room_id == 'S02' or self.pin_bounds is not None:
             return (*items, RenderItem(self._draw_gimmick, draw_order=-1))
         return items
 
@@ -205,11 +173,8 @@ class RegionMap(GameObject):
         art = self.gimmick_art
         if self.room_id == 'S02':
             art.draw_spring(transform, opacity, SPRING_BOUNDS, self.spring_fraction)
-        elif self.room_id == 'S04':
-            art.draw_pins(transform, opacity, PIN_BOUNDS)
-        elif self.room_id == 'S06':
-            art.draw_board(transform, opacity, BOARD_BOUNDS, self.board_fraction,
-                           self.board_load > 0 and self.board_elapsed is None)
+        elif self.pin_bounds is not None:
+            art.draw_pins(transform, opacity, self.pin_bounds)
 
 
 class RegionLevel(GameplayLevel):

@@ -132,7 +132,7 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
 
     def test_residual_charge_is_clickable_once_per_recovery_and_cleared_on_exit(self):
         actor, layout = self.scene.character, self.level.layout
-        actor.x, actor.y = 1770, -1400
+        actor.x, actor.y = 1800, -1400
         actor.view_bounds = layout.rooms['sump']
         layout.contact_elapsed = 2.8
         self.level.update(0)
@@ -185,23 +185,58 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         self.level.update(0)
         self.assertEqual(actor.hp, actor.MAX_HP - 1)
 
-    def test_active_contact_gap_allows_basic_jumps_in_both_directions(self):
+    def cross_to_landing(self, x, feet):
+        actor = self.scene.character
+        actor.clear_input()
+        key = pico.SDLK_d if x > actor.x else pico.SDLK_a
+        step = 1 if key == pico.SDLK_d else -1
+        actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+        actor.pressed.add(key)
+        for _ in range(130):
+            self.level.update(.01)
+            if step * (actor.x - x) >= 0:
+                actor.pressed.discard(key)
+            if actor.grounded and key not in actor.pressed:
+                break
+        self.assertAlmostEqual(actor.x, x, delta=3)
+        self.assertTrue(actor.grounded)
+        self.assertAlmostEqual(actor.y, feet)
+
+    def test_wide_contact_bed_has_a_short_landing_between_both_banks(self):
         actor, layout = self.scene.character, self.level.layout
-        for x, key in ((1715, pico.SDLK_d), (1864, pico.SDLK_a)):
-            actor.arrive_at_charge((x, -1330 + BODY_HEIGHT / 2))
-            actor.clear_input()
-            actor.view_bounds = layout.rooms['sump']
-            layout.contact_elapsed = 1.83
-            actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
-            actor.pressed.add(key)
-            crossed = False
-            for _ in range(100):
-                self.level.update(.01)
-                if layout.contact_phase == 'active' and 1740 <= actor.x <= 1830:
-                    crossed = True
-                    self.assertGreater(actor.y, -1290)
-            self.assertTrue(crossed and actor.grounded)
-            self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.view_bounds = layout.rooms['sump']
+        left, floor, right, _ = layout.contact_bounds
+        self.assertEqual((right-left, floor), (320, -1400))
+        self.assertIn((1798, -1238, 1842, -1220), layout.raw_terrain)
+        for start, end in ((1636, 2004), (2004, 1636)):
+            with self.subTest(start=start):
+                actor.arrive_at_charge((start, -1260 + BODY_HEIGHT/2))
+                layout.contact_elapsed = 1.83
+                self.cross_to_landing(1820, -1220)
+                self.cross_to_landing(end, -1260)
+                self.assertEqual(actor.hp, actor.MAX_HP)
+
+    def test_contact_bed_catches_a_missed_landing_and_allows_return_to_either_bank(self):
+        actor, layout = self.scene.character, self.level.layout
+        actor.view_bounds = layout.rooms['sump']
+        for key, bank in ((pico.SDLK_a, 1636), (pico.SDLK_d, 2004)):
+            with self.subTest(bank=bank):
+                actor.arrive_at_charge((1820, -1220 + BODY_HEIGHT/2))
+                actor.clear_input()
+                actor.invulnerability_remaining = 0.
+                hp = actor.hp
+                layout.contact_elapsed = 1.6
+                actor.pressed.add(key)
+                for _ in range(44):
+                    self.level.update(.01)
+                actor.pressed.discard(key)
+                for _ in range(150):
+                    self.level.update(.01)
+                    if actor.grounded and actor.y == -1400 and actor.state == 'idle':
+                        break
+                self.assertEqual((actor.y, actor.hp), (-1400, hp - 1))
+                self.cross_to_landing(bank, -1260)
+                self.assertEqual(actor.hp, hp - 1)
 
     def start_opening(self):
         self.level.reset_combat()

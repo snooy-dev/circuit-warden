@@ -1,0 +1,202 @@
+{
+  "area": "sump",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "양쪽 실장 공간·긴 방전 홈·중앙 짧은 발판 설치 화면",
+      "position": [
+        2008.0,
+        -1260.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "CoolingFan",
+        "CoilSentry"
+      ],
+      "gap": 320.0,
+      "platform": [
+        1798.0,
+        -1220.0,
+        1842.0
+      ]
+    },
+    {
+      "check": "braid에서 중앙 발판에 착지한 뒤 오른 실장대를 거쳐 earth로 통과",
+      "position": [
+        3027.978479999259,
+        -1400.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "braid",
+        "sump",
+        "earth"
+      ],
+      "center_landing": [
+        1817.0547359989264,
+        -1220.0
+      ]
+    },
+    {
+      "check": "earth에서 중앙 발판과 왼 실장대를 거쳐 braid로 무피해 귀환",
+      "position": [
+        993.8915920005646,
+        -1330.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "earth",
+        "sump",
+        "braid"
+      ]
+    },
+    {
+      "check": "중앙 발판에서 떨어져 넓은 홈의 방전에 1피해",
+      "position": [
+        1921.4255839993712,
+        -1400.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "check": "실패 뒤 홈에서 기본 점프로 오른 안전면 회수",
+      "position": [
+        2010.283703999827,
+        -1260.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "check": "오른 실장대의 휴지기 잔류 전하 소비",
+      "position": [
+        2040.0,
+        -1260.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "check": "접지 복구·보스 셔터 보존·재시작 초기화",
+      "position": [
+        -6440.0,
+        44.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "sump-installed-1024.png",
+      "stage": "installed",
+      "time": 2.003,
+      "position": [
+        2008.0,
+        -1260.0
+      ],
+      "camera": [
+        2008.0,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "sump-center-platform-1024.png",
+      "stage": "center-platform",
+      "time": 8.975,
+      "position": [
+        1817.0547359989264,
+        -1220.0
+      ],
+      "camera": [
+        1817.0547359989264,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-right-bank-1024.png",
+      "stage": "right-bank",
+      "time": 9.868,
+      "position": [
+        2011.8633359975888,
+        -1260.0
+      ],
+      "camera": [
+        1987.157188621845,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-trench-fall-1024.png",
+      "stage": "trench-fall",
+      "time": 24.824,
+      "position": [
+        1921.4255839993712,
+        -1299.8197793816225
+      ],
+      "camera": [
+        1897.7635618448344,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-trench-hit-1024.png",
+      "stage": "trench-hit",
+      "time": 25.158,
+      "position": [
+        1921.4255839993712,
+        -1400.0
+      ],
+      "camera": [
+        1919.2657421543545,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "sump-trench-recovery-1024.png",
+      "stage": "trench-recovery",
+      "time": 26.157,
+      "position": [
+        1956.0,
+        -1400.0
+      ],
+      "camera": [
+        1955.7197609717555,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [
+    11.777,
+    22.52
+  ]
+}

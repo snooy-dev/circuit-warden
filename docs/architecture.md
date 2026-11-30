@@ -2,7 +2,7 @@
 
 ## 레벨 기믹 교체
 
-`level_gimmicks.py`는 접점 주기·실장 좌표·검격 접촉·개별 핀 접촉을 정의하고 `gimmick_art.py`는 같은 상태를 그린다. PowerSupplyMap은 접점 위상과 접지 해제를 소유하고 GameplayLevel은 기존 Charge로 잔류전하를 생성·소비·정리한다. RegionMap은 S02 반발, S06 기판 체류/회전/복원, S04 핀을 갱신한다. 기판 설치면에 몸이 겹치면 복귀를 늦춘다. 횡풍·절연 덮개·고장 팬·앞쪽 추락사 전용 상태/렌더와 자산은 폐기했다. C07은 일반 교전과 출구 연결 공간이다. [규칙](systems/level-gimmicks.md) · [작업](../specs/046-gimmick-level-design/plan.md).
+`level_gimmicks.py`는 접점 주기·실장 좌표·검격 접촉·개별 핀 접촉을 정의하고 `gimmick_art.py`는 같은 상태를 그린다. PowerSupplyMap은 접점 위상과 접지 해제를 소유하고 GameplayLevel은 기존 Charge로 잔류전하를 생성·소비·정리한다. RegionMap은 S02 반발과 S04·S07·S08의 방별 핀 접촉을 갱신한다. S06의 헐거운 기판 상태와 자산은 제거하고 일반 고정 지형으로 통행을 유지한다. 횡풍·절연 덮개·고장 팬·앞쪽 추락사 전용 상태/렌더와 자산은 폐기했다. C07은 일반 교전과 출구 연결 공간이다. [규칙](systems/level-gimmicks.md) · [작업](../specs/046-gimmick-level-design/plan.md).
 
 상태: **실행 기반·P1~P5 프레임워크·스프라이트·캐릭터 표시와 이동 검사 main 통합 / 자동·실제 SDL 검증 근거 보존 / 캐릭터 사용자 직접 품질 미확인**
 

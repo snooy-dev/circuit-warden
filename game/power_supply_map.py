@@ -43,15 +43,13 @@ class PowerSupplyMap(GameObject):
                              for item in data['collision']['power_devices'])
         self.boss_gate = next(bounds for kind, bounds in self.devices if kind == 'boss-shutter')
         self.busbar = self._rect(*data['collision']['busbar'])
-        mount_left, floor, mount_right, _ = self.busbar
-        left, right = mount_left + 10, mount_left + 100
-        floor += 70
+        left, floor, right, _ = self.busbar
         self.contact_bounds = (left, floor, right, floor + 40)
         # 바닥의 누전선, 양쪽 금속 단자, 위로 튀는 중앙 방전의 외곽이다.
         self.contact_damage_regions = ((left, floor, right, floor + 5),
                                        (left + 6, floor, right - 6, floor + 29),
                                        (left + 15, floor, right - 15, floor + 40))
-        self.residual_position = (mount_right + 90, floor + 70 + BODY_HEIGHT / 2)
+        self.residual_position = (right + 60, floor + 140 + BODY_HEIGHT / 2)
         self.gimmick_art = GimmickArt(images)
         self.stations = {item['id']: (item, self._point(item['x'], item['y']))
                          for item in data['interactions']}

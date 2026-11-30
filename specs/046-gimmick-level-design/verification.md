@@ -1,8 +1,8 @@
 # Verification: 전체 경로와 기믹 재설계
 
-상태: 고장 팬 폐기·최신 전하 통합과 선택한 필수 검사 완료. 사용자 직접 재미·조작감 평가는 미확인.
+현재 배치는 [수정 후 실제 화면](../../docs/figures/psu-discharge-placement/index.html)에 있다. 서쪽 선반·폭 90 방전을 검사한 이전 증분은 중앙 발판에 착지해야 하는 사용자 의도를 충족하지 못했다. 아래 첫 조사부터 고장 팬 폐기·전하 통합까지는 당시 구현의 기록이다. S06 기판 낙하와 회수도 이후 폐기했다.
 
-## 전체 레벨 검토
+## 초기 전체 레벨 검토
 
 b50df8e 기준39실206시점을 실제 Windows SDL로 촬영했다. 주 에이전트가39실 대표 overview4장과 전체206시점의 contact sheet18장을 직접 열어 지형·출구·적·보상·낙하/상승·휴식 구성을 검토했다. 모든 원본을 각각 전체 해상도로 열어본 것은 아니다. 각 방의 보존/변경 이유는 [분석](analysis.md)에 있다. 초기 변경5실·횡풍 폐기1실·보존33실로 선별했고, 이후 C07 팬도 사용자 지시로 폐기했다. 따라서 최종은 기믹 경로 수정4실·폐기2실·보존33실이다. 초기 선택에서, 변경된 방은 입구 접근부터 성공/실패·귀환까지 실제 입력으로 검사한다.
 
@@ -68,7 +68,7 @@ Windows 표시 창14실행의 최종 JSON 모두 passed=true. 두 크기에서 �
 
 별도 촬영도5조건 통과. C08→C07 실제 재진입으로 임시 전하를 정리한 뒤17프레임/640×360/12.5fps/1.36초 GIF를 만들었다. 표시 창의 실제 프레임이며 합성 모션이 아니다. 갤러리의 로컬 참조171개, JSON14개와 해당 캡처62개의 존재를 검사했고 누락0이었다. 갤러리 브라우저 미리보기 도구는 초기화 경로 오류로 열리지 않아 HTML 브라우저 조작은 미확인이다. 게임 화면 관찰과 입력 검사는 실제 SDL에서 완료했다. `git diff --check` 통과.
 
-## 최종 고장 팬 폐기와 최신 전하 통합
+## 이전 증분의 고장 팬 폐기와 전하 통합
 
 사용자는 고장 팬이 어울리지 않는다며 폐기를 지시했다. 이전 팬 검증·GIF는 당시 구현의 기록이며 현행 채택/실행 근거가 아니다. 기믹 수를 채우는 대체물을 추가하지 않았다. 제거 후 C07의 일반 교전과 출구 연결을 양폭으로 재확인했다.
 
@@ -86,6 +86,49 @@ Windows 표시 창14실행의 최종 JSON 모두 passed=true. 두 크기에서 �
 제거 후 표적5개/2.457초 통과. C07 지형 분리 검사는 적 없이 중앙5초 대기→걸어서 양쪽 출구, 실제 SDL은 정상 적을 유지해 C06 걸쇠→C07 접근·무피해 후퇴·검격 처치→C08→C07→C06을 확인했다. 두 폭 각각 동작2·설치1, PNG3장, 포커스 상실0. 열린 걸쇠와 처치 상태가 왕복 후 유지됐다. 주 에이전트도 두 폭의 교전/귀환 이미지를 직접 열어 팬 전용 외형이 사라지고 일반 방열핀 배경·바닥·적이 드러난 화면을 확인했다.
 
 최신 전하를 합친 sump는 동작5·설치1, PNG5장 통과. 포커스 상실3.429/17.333초에 유지 키를 재전달했으며 모든 소비·귀환 단언을 통과했다. 잔류 전하의 새 흰 코너 표식을 직접 관찰했다. 변경 없는 다른 경로는 앞선 결과를 재사용했다. 현재 갤러리는 팬 제거 후 C07 양폭과 최신 sump1280을 선택해 동작40·설치14건을 제시한다. 이전 팬 동작/영상은 현행 갤러리에서 제외했다. 전체 지형/능력 검사를 다시 반복하지 않았다. 최종 갤러리 로컬 참조145개·현행 JSON14개·명세 링크를 검사해 누락0, 모든 현행 실행 passed=true를 확인했다. 최종 작업/스테이징 공백 검사도 통과했다.
+
+## 방전 홈 확장·기판 폐기·핀 추가 배치
+
+양쪽 실장대의 상면은 −1260이고, 그 사이 x1660~1980에는 −1400부터 −1360까지 활성 방전이 있다. 가운데 x1798~1842의 윗면은 −1220이다. 양끝 단자 폭은 약 20으로 유지하고 그 사이 방전 시트를 실제 길이에 맞췄다. S06에서는 머무르는 시간에 따라 충돌이 사라지던 기판과 전용 자산 3개를 걷고 같은 높이 350에 고정 판금 발판을 넣었다. 기존 S04 핀과 같은 네 리드의 피해 판정을 S07, S08에도 적용했다.
+
+제작기 `scripts/bake-gimmick-art.py`를 임시 폴더에 다시 실행해 남은 4개 PNG(`terminals`, `discharge`, `spring`, `solder-pins`) 모두 게임 자산과 바이트가 일치함을 확인했다. `$env:SDL_VIDEODRIVER='dummy'; .\.venv\Scripts\python.exe -m unittest tests.integration.test_level_pits.LevelPitTests.test_s06_sheet_metal_platform_supports_player_after_prolonged_standing` 1개 통과. 시작점을 발판 위에 지정한 뒤 게임 시간 4초간 위치·체력·접지면을 유지했다.
+
+아래 표적 검사 9개가 3.443초에 통과했다. 양안 횡단·탈출·방전 위상과 잔류 전하, 출현 위치, 세 방의 핀에 걸쳐 확인했다. S07에는 정상 적을 유지했고 S08의 피해 원인 검사에서는 적을 제거했다. 적 생성 원본 검사에서 73개 배치가 일치했다.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -B -m unittest -v `
+  tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_wide_contact_bed_has_a_short_landing_between_both_banks `
+  tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_contact_bed_catches_a_missed_landing_and_allows_return_to_either_bank `
+  tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_contacts_warn_then_damage_once_and_grounding_disables_arc `
+  tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_contacts_clear_the_air_above_both_outside_leads `
+  tests.integration.test_power_supply_flow.PowerSupplyFlowTests.test_residual_charge_is_clickable_once_per_recovery_and_cleared_on_exit `
+  tests.integration.test_power_supply_enemies.PowerSupplyEnemyTests.test_spawns_clear_terrain_and_controls_and_reset `
+  tests.integration.test_level_pits.LevelPitTests.test_pins_can_be_jumped_in_both_directions_but_walking_hurts `
+  tests.integration.test_level_pits.LevelPitTests.test_distribution_pins_limit_retreat_and_can_be_jumped_from_the_right `
+  tests.integration.test_level_pits.LevelPitTests.test_harness_upper_jump_clears_the_pins_and_a_missed_jump_has_a_low_exit
+.\.venv\Scripts\python.exe -X utf8 -B scripts/build-field-encounters.py --check
+```
+
+Windows 실제 창에서 sump는 1280×720·1024×720 각각 동작 6건과 설치 관찰 1건, PNG 6장을 기록했다. 설치에는 정상 적을 유지했다. braid/earth에서 접근해 양방향 중앙 착지와 횡단을 확인했고, 실패 검사는 중앙 발판에서 시작해 걸어 떨어지는 입력을 따로 넣었다. 1280에서 중앙 착지 x1816.86/−1220(HP5), 낙하 x1918.98/약 −1300(HP5), 홈 바닥 −1400(HP4), 오른쪽 탈출 x2008.99/−1260, 잔류 전하 사용 x2040/−1260을 기록했다. 접지 복구와 재시작도 검사했다. 두 폭의 설치·중앙 착지·피격 그림에서 양 단자와 연결된 방전, 그 위의 좁은 안전면과 워든의 발을 확인했다.
+
+실제 SDL 명령은 다음과 같다. 폭 1280의 내부 버퍼는 640×360, 폭 1024는 512×360이었다. 두 폭에서 최종 8회 모두 통과했다. 실제 동작 24건, 설치 관찰 8건, PNG 36장이다.
+
+```powershell
+foreach ($width in 1280, 1024) {
+  .\.venv\Scripts\python.exe tests/smoke/psu_gimmicks_smoke.py --output docs/figures/psu-discharge-placement --area sump --width $width
+  foreach ($area in 'S06', 'S07', 'S08') {
+    .\.venv\Scripts\python.exe tests/smoke/psu_gimmicks_smoke.py --output docs/figures/psu-gimmick-feedback --area $area --width $width
+  }
+}
+```
+
+| 방 | 실제 입력과 관찰 조건 |
+|---|---|
+| S06 | S02에서 진입해 고정 판금에 1.1초 계속 선 뒤 450층 착지, S06→S02→S06 왕복과 걸쇠 유지. 설치 화면은 정상 적, 이동 구간은 적을 제거했다. |
+| S07 | S05에서 걸쇠를 열고 S06 출구 앞에서 시작해 S07로 걸었다. 정상 적 앞에서 핀 열을 넘고 무피해 착지했다. 적을 분리한 뒤 후퇴 보행으로 핀에 1피해, 보호 종료 뒤 왼쪽 기본 점프로 탈출했다. |
+| S08 | S07에서 걸어서 진입한 뒤 정상 적 배치를 관찰했다. 적을 분리해 265→395 상부 무피해 착지, 상단에서 아래 핀으로 낙하해 1피해, 낮은 안전 바닥에서 199층까지 탈출을 확인했다. |
+
+S06 폭 1280의 첫 시도는 OS 포커스 이탈 때 점프 입력이 끊겨 재실행했다. 최종 JSON에는 포커스 이탈 시각도 남겼다. S04 지형·핀 형상과 기존 S02·C03·C07 경로는 앞선 실제 화면 결과를 재사용했다. S04에는 이번 표적 자동 검사도 실행했다. 39실 전체 재촬영·전체 회귀는 이번 배치 수정의 검사 범위에서 제외했다.
 
 ## 한계
 

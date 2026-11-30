@@ -1,7 +1,5 @@
 """PSU 부품의 접지면과 실제 작동 범위에 맞춘 픽셀 시트 재생."""
 
-from math import cos, radians, sin
-
 import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
@@ -13,18 +11,17 @@ class GimmickArt:
         self.images = images
         self.textures = {}
 
-    def _draw(self, name, transform, opacity, bounds, *, frame=0, frames=1,
-              angle=0, folder='gimmicks', source=None):
-        key = (folder, name)
-        if key not in self.textures:
-            image = self.images.load(f'levels/environment/{folder}/{name}.png')._borrow()
+    def _draw(self, name, transform, opacity, bounds, *, frame=0, frames=1):
+        if name not in self.textures:
+            image = self.images.load(f'levels/environment/gimmicks/{name}.png')._borrow()
             _sdl(pico.SDL_SetTextureScaleMode(image.texture, pico.SDL_ScaleModeNearest))
-            self.textures[key] = image
-        image = self.textures[key]
+            self.textures[name] = image
+        image = self.textures[name]
+        source = None
         if frames > 1:
             height = image.h // frames
             source = (0, height * frame, image.w, height)
-        draw_image(image, transform, bounds, opacity, source=source, angle=angle)
+        draw_image(image, transform, bounds, opacity, source=source)
 
     def draw_contacts(self, transform, opacity, bounds, phase, elapsed):
         left, floor, right, top = bounds
@@ -45,22 +42,3 @@ class GimmickArt:
     def draw_pins(self, transform, opacity, bounds):
         left, floor, right, top = bounds
         self._draw('solder-pins', transform, opacity, (left-10, floor-12, right+12, top+3))
-
-    def draw_board(self, transform, opacity, bounds, fraction, warning):
-        left, _, right, top = bounds
-        width, height = right-left, 40
-        angle = 76*fraction + (1.3 if warning else 0)
-        theta = radians(angle)
-        # 가장 왼쪽 PCB 소켓에 물린 단면은 처져도 제자리에 남는다.
-        dx, dy = width/2-4, -height/2+4
-        cx = left+4 + dx*cos(theta) + dy*sin(theta)
-        cy = top + dy*cos(theta) - dx*sin(theta)
-        # 기존 PCB 실장대의 단차·금속 기둥을 왼쪽 지형에 그대로 묻는다.
-        self._draw('board-seat', transform, opacity, (left-50,top-62,left+4,top-12),
-                   folder='structure', source=(33,15,98,123))
-        self._draw('board-catch', transform, opacity, (right-7,top-21,right+67,top+65))
-        stock = (cx-width/2,cy-height/2,cx+width/2,cy+height/2)
-        self._draw('ledge', transform, opacity, stock, angle=angle,
-                   folder='structure', source=(121,2,269,64))
-        self._draw('carbon-board', transform, opacity, stock, frame=int(warning), frames=2, angle=angle)
-        self._draw('board-socket', transform, opacity, (left-33,top-32,left+23,top+6))

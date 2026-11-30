@@ -6,12 +6,10 @@ from game_framework.collision import blocking_contact, overlaps
 CONTACT_CYCLE = (1.2, 2.0, 2.55, 4.2)
 SPRING_BOUNDS = (973, 85, 1023, 110)
 SPRING_SPEED = 1060
-PIN_BOUNDS = (1056, 140, 1144, 175)
-PINS = ((1064, 1058, 162), (1084, 1088, 174), (1114, 1110, 170), (1134, 1142, 164))
-BOARD_BOUNDS = (835, 310, 1000, 350)
-BOARD_DELAY = .6
-BOARD_SWING = .24
-BOARD_REST = 2.
+PIN_BOUNDS = {'S04': (1056, 140, 1144, 175), 'S07': (420, 148, 508, 183),
+              'S08': (620, 126, 708, 161)}
+# 각 납땜 핀의 발판 좌측 기준 뿌리·끝 x좌표와 노출 높이.
+PINS = ((8, 2, 22), (28, 32, 34), (58, 54, 30), (78, 86, 24))
 
 
 def cycle_phase(elapsed, cycle):
@@ -34,10 +32,12 @@ def hits_spring(sweep):
     return overlaps(bounds, SPRING_BOUNDS) or blocking_contact(bounds, SPRING_BOUNDS, motion) is not None
 
 
-def pin_contact(box):
-    floor = PIN_BOUNDS[1]
+def pin_contact(box, bounds):
+    if not overlaps(box, bounds):
+        return False
+    left, floor, _, _ = bounds
     for base, tip, height in PINS:
-        root = (base - 3, floor, base + 3, floor + 3)
-        if overlaps(root, box) or blocking_contact(root, box, (tip - base, height - floor - 3)) is not None:
+        root = (left + base - 3, floor, left + base + 3, floor + 3)
+        if overlaps(root, box) or blocking_contact(root, box, (tip - base, height - 3)) is not None:
             return True
     return False

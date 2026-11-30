@@ -1,4 +1,4 @@
-"""접점, 판스프링, 기판 고정구와 땜면의 픽셀 시트를 굽는다."""
+"""접점, 판스프링과 땜면의 픽셀 시트를 굽는다."""
 
 from math import pi, sin
 from pathlib import Path
@@ -8,6 +8,8 @@ from PIL import Image, ImageDraw
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / 'assets/levels/environment/gimmicks'
+CONTACT_WIDTH = 320
+LUG_WIDTH = 20
 
 
 def blank(size):
@@ -65,24 +67,25 @@ def terminal():
 
 
 def contacts():
-    image = blank((120, 27))
+    image = blank((CONTACT_WIDTH, 27))
     d = ImageDraw.Draw(image)
     rng = Random(58)
-    for _ in range(190):
-        x, y = rng.randint(17, 103), rng.choice((19, 19, 20, 20, 20, 21, 22))
+    for _ in range(CONTACT_WIDTH * 2):
+        x, y = rng.randint(LUG_WIDTH // 2, CONTACT_WIDTH - LUG_WIDTH // 2), rng.choice((19, 19, 20, 20, 20, 21, 22))
         d.line((x, y, x+rng.randint(0, 4), y),
                fill=rng.choice(('#191a1c99', '#292425b0', '#443c38b0', '#302b29a0')))
-    left = terminal().resize((25, 25), Image.Resampling.NEAREST)
+    left = terminal().resize((LUG_WIDTH, 25), Image.Resampling.NEAREST)
     image.alpha_composite(left, (0, 2))
-    image.alpha_composite(left.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (95, 2))
+    image.alpha_composite(left.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (CONTACT_WIDTH - LUG_WIDTH, 2))
     return image
 
 
 def arcs(frame, warning=False):
     rng = Random(963+frame)
-    image = blank((120, 27))
+    image = blank((CONTACT_WIDTH, 27))
     d = ImageDraw.Draw(image)
-    ends = [(23, 6), (96, 6)]
+    tip = LUG_WIDTH - 2
+    ends = [(tip, 6), (CONTACT_WIDTH - 1 - tip, 6)]
     # 매 프레임 같은 전극에서 시작한다. 움직이는 것은 그 사이의 이온화 경로다.
     if warning:
         for (x, y), sign in zip(ends, (1, -1)):
@@ -96,17 +99,17 @@ def arcs(frame, warning=False):
         return image
 
     path = [ends[0]]
-    for x in range(28, 95, 5):
-        path.append((x+rng.randint(-1, 1), rng.randint(2, 13)))
+    for x in range(tip + 7, ends[1][0] - 4, 8):
+        path.append((x+rng.randint(-2, 2), rng.randint(2, 13)))
     path.append(ends[1])
     # 접점이 달린 금속 브래킷으로도 누전되어 지면의 탄화 흔적을 타고 흐른다.
-    for x, direction in ((0, 1), (119, -1)):
+    for x, direction in ((0, 1), (CONTACT_WIDTH-1, -1)):
         lower = [(x, 20), (x+3*direction, 18), (x+6*direction, 19),
                  (x+9*direction, 15), (x+10*direction, 11), (x+13*direction, 10),
-                 (x+12*direction, 7), (x+15*direction, 6), (x+23*direction, 6)]
+                 (x+12*direction, 7), (x+15*direction, 6), (x+tip*direction, 6)]
         d.line(lower, fill='#b4aedb')
     d.line(path, fill='#a1a0e735', width=5)
-    for i in (2, 5, 7):
+    for i in range(3 + frame % 3, len(path)-2, 6):
         x, y = path[i]
         dy = rng.choice((-1, 1))
         branch = [(x, y), (x-2, max(0, min(17, y+dy*4))),
@@ -166,74 +169,12 @@ def pins():
     return image
 
 
-def board_trim(warning):
-    """판금 바탕 위에 붙는 PCB 앞면의 패드·층간 단면·접촉자만 그린다."""
-    image = blank((83, 20))
-    d = ImageDraw.Draw(image)
-    # 상판은 단면 끝까지 같은 두께를 유지한다. 앞면 금속 접점들은 수평으로 절단돼 있다.
-    d.polygon([(1, 13), (81, 13), (81, 16), (77, 17), (4, 17)], fill='#292c30')
-    d.line((3, 14, 80, 14), fill='#5a5651')
-    d.line((7, 16, 75, 16), fill='#3c3938')
-    for x in (10, 13, 16, 20, 23):
-        d.line((x, 15, x, 17), fill='#918069')
-    # 주석 버스와 두 개의 납땜 패드. 탄화는 고정 나사를 당긴 자리만 남긴다.
-    d.line([(18, 9), (22, 9), (26, 7), (34, 7)], fill='#747672')
-    d.line([(33, 7), (37, 7), (41, 10), (52, 10)], fill='#535754')
-    for x,y in ((17,9),(35,7),(53,10)):
-        d.ellipse((x-2,y-1,x+2,y+1),fill='#45494b')
-        d.line((x-1,y-1,x,y-1),fill='#96968c')
-    d.polygon([(65, 5), (70, 4), (75, 5), (80, 4), (81, 9), (77, 11),
-               (69, 10)], fill='#22272b')
-    d.ellipse((72, 4, 78, 8),fill='#716b5f')
-    d.ellipse((73, 5, 77, 8),fill='#202429')
-    fissure = [(75,7),(73,9),(75,10),(74,12),(77,14)]
-    d.line(fissure, fill='#a18c70' if warning else '#554d45')
-    if warning:
-        for x, y in ((75, 17), (71,18), (78,19)):
-            d.point((x, y), fill='#9e9280')
-    return image
-
-
-def board_jaw():
-    image = blank((28, 19))
-    d = ImageDraw.Draw(image)
-    # 왼쪽 케이스 단면에서 나온 고정 소켓. 두 턱 사이의 슬롯에 판 끝이 물린다.
-    d.polygon([(0, 5), (5, 2), (15, 2), (18, 4), (26, 4), (27, 6), (17, 7),
-               (15, 9), (15, 12), (25, 12), (25, 14), (15, 15), (10, 18),
-               (2, 16)], fill='#353d44')
-    d.line([(1, 5),(6, 3),(15, 3),(18, 5),(25, 5)],fill='#70787b')
-    d.line([(2, 14),(9, 16),(13, 14),(22, 13)],fill='#222a30',width=2)
-    d.line([(14, 10),(15, 8),(24, 7)], fill='#151d24', width=2)
-    screw(d, 8, 9)
-    stipple(image, 55, .12)
-    return image
-
-
-def board_catch():
-    image = blank((37, 43))
-    d = ImageDraw.Draw(image)
-    # 우측 높은 빔 아랫면에서 내려오는 프레스 브래킷과 빠져나온 고정 나사.
-    d.polygon([(21, 0),(36, 0),(36, 4),(32, 6),(31, 26),(28, 30),
-               (9, 37),(5, 38),(1, 36),(2, 34),(7, 34),(25, 27),(27, 24),
-               (27, 6),(22, 5)], fill='#333b44')
-    d.line([(23, 4),(28, 5),(28, 24),(26, 28),(8, 35),(2, 35)],fill='#6e7679')
-    d.line([(30, 7),(30, 25),(27, 29),(12, 35)],fill='#232b34')
-    d.polygon([(0, 34),(1, 31),(3, 31),(4, 35),(7, 35),(7, 37),(1, 37)],
-              fill='#585b58')
-    d.line((1,32,3,32),fill='#978c74')
-    screw(d, 31, 4)
-    stipple(image, 75, .14)
-    return image
-
-
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for name, image in [('terminals', contacts()), ('solder-pins', pins()), ('board-socket', board_jaw()),
-                        ('board-catch', board_catch())]:
+    for name, image in [('terminals', contacts()), ('solder-pins', pins())]:
         image.save(OUTPUT / (name+'.png'), optimize=True)
     save_sheet('discharge', [arcs(i, True) for i in range(8)] + [arcs(i) for i in range(8)])
     save_sheet('spring', [spring(i) for i in range(9)])
-    save_sheet('carbon-board', [board_trim(warning) for warning in (False,True)])
 
 
 if __name__ == '__main__':
