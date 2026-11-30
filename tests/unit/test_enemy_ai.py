@@ -136,10 +136,10 @@ class EnemyAITests(unittest.TestCase):
     def test_dust_patrol_turns_at_supported_edge_and_stays_on_floor(self):
         level, enemy = self.make_enemy(Enemy, floor=(-105, -20, 105, 0))
         self.place_target(level, 1000)
-        self.assertEqual(enemy.x_limits, (-63, 63))
+        self.assertEqual(enemy.x_limits, (-71, 71))
         self.wait_for_state(enemy, 'turn')
         x, facing = enemy.x, enemy.facing
-        self.assertAlmostEqual(abs(x), 63)
+        self.assertAlmostEqual(abs(x), 71)
         enemy.update(.05)
         self.assertEqual((enemy.state, enemy.x), ('turn', x))
         self.wait_for_state(enemy, 'patrol')
@@ -152,7 +152,7 @@ class EnemyAITests(unittest.TestCase):
             self.assertEqual(feet, 0)
 
     def test_dust_does_not_patrol_without_space_on_its_support(self):
-        for floor in ((-400, -40, 400, -20), (-42, -20, 42, 0), (-30, -20, 30, 0)):
+        for floor in ((-400, -40, 400, -20), (-34, -20, 34, 0), (-30, -20, 30, 0)):
             with self.subTest(floor=floor):
                 level, enemy = self.make_enemy(Enemy, floor=floor)
                 self.place_target(level, 1000)

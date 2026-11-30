@@ -503,10 +503,18 @@ class RegionSceneTests(unittest.TestCase):
         target = mouth.x+70, actor.center[1]
         self.assertTrue(actor.can_place_center(target))
         self.assertTrue(level.layout.blocks_teleport(actor, *target))
-        level.cast_charge(target)
-        self.assertIsNone(level.skill_charge)
+        level.cast_charge()
+        charges = tuple(level.skill_charges)
+        self.assertTrue(charges)
+        self.assertTrue(all(actor.can_teleport(charge.position) for charge in charges))
+        self.assertNotIn(target, (charge.position for charge in charges))
         level.layout.opened.add('cooling')
         level.layout.set_colliders()
         self.assertFalse(level.layout.blocks_teleport(actor, *target))
-        level.cast_charge(target)
-        self.assertIsNone(level.skill_charge)  # 열린 출구도 화면 바깥으로 전하를 만들지 않는다.
+        cooldown = level._cast_cooldown
+        level.enter_room('C06', 'C02')
+        self.assertTrue(all(charge.level is None for charge in charges))
+        self.assertFalse(level.skill_charges)
+        self.assertEqual(level._cast_cooldown, cooldown)
+        level.cast_charge()
+        self.assertFalse(level.skill_charges)

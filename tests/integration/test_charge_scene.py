@@ -1,15 +1,17 @@
 import json
 import unittest
 import weakref
+from itertools import combinations
+from math import dist
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pico2d.pico2d as pico
 
-from game.charge import ASSETS
+from game.charge import ACTIVATION_DISTANCE, ASSETS
 from game.character import BODY_HEIGHT, GROUND_Y
-from game.scene import CAST_COOLDOWN, ENVIRONMENT_RECHARGE, CharacterScene
+from game.scene import CAST_COOLDOWN, CAST_LIFETIME, CAST_LIMIT, CAST_SPACING, ENVIRONMENT_RECHARGE, CharacterScene
 from game.teleport_link import DURATION, TeleportLink
 from tests.integration import test_character_scene as fixtures
 
@@ -28,127 +30,158 @@ class ChargeSceneTests(unittest.TestCase):
         self.scene.handle_event(SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN,
                                                 button=button, x=x, y=y))
 
-    def key(self, key, kind=pico.SDL_KEYDOWN):
-        self.scene.handle_event(SimpleNamespace(type=kind, key=key))
+    def key(self, key, kind=pico.SDL_KEYDOWN, *, repeat=False):
+        self.scene.handle_event(SimpleNamespace(type=kind, key=key, repeat=repeat))
 
     def test_capacitor_extends_cast_and_selection_and_travels_to_standby(self):
         scene = self.open_scene(CharacterScene(power_supply=True))
         level, actor = scene.level, scene.character
-        x, y = actor.center
-        aim = (x + 420, y)
-        level.mode.cursor_to_world = lambda: aim
-        self.key(pico.SDLK_r)
-        self.assertIsNone(level.skill_charge)
-        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.assertTrue(all(dist(actor.center, point) <= ACTIVATION_DISTANCE for point in level._cast_positions()))
         level.layout.buffer_cell = True
-        aim = (x + 421, y)
         self.key(pico.SDLK_r)
-        self.assertIsNone(level.skill_charge)
-        self.key(pico.SDLK_r, pico.SDL_KEYUP)
-        aim = (x + 420, y)
-        self.key(pico.SDLK_r)
-        self.assertIsNotNone(level.skill_charge)
-        self.assertTrue(level.skill_charge.active)
-        self.click(aim)
-        self.assertEqual(actor.center, aim)
-        scene.update(0)
-        scene.update(DURATION)
-
+        charges = tuple(level.skill_charges)
+        target = max(charges, key=lambda charge: dist(actor.center, charge.position))
+        self.assertGreater(dist(actor.center, target.position), ACTIVATION_DISTANCE)
+        self.assertLessEqual(dist(actor.center, target.position), 420)
+        self.assertTrue(target.active)
         scene._service_transfer('standby')
+
         standby = self.open_scene(self.app.change_scene.call_args.args[0])
+        self.assertFalse(standby.level.skill_charges)
+        self.assertEqual(standby.level._cast_cooldown, CAST_COOLDOWN)
+        scene.exit()
+        self.assertTrue(all(charge.level is None for charge in charges))
+        self.assertFalse(level.skill_charges)
         charge = standby.level.charges[0]
         cx, cy = charge.position
         self.assertTrue(charge.in_range((cx - 420, cy)))
         self.assertFalse(charge.in_range((cx - 421, cy)))
 
-    def test_skill_cast_preserves_air_action_and_is_spent_once(self):
+    def test_skill_cast_preserves_air_action_and_each_charge_is_spent_once(self):
         scene = self.open_scene()
         actor, level = scene.character, scene.level
-        level.enemy.destroy()
         self.key(pico.SDLK_SPACE)
         scene.update(.18)
         self.assertFalse(actor.grounded)
         before = actor.center, actor.state
-        aim = (-100, -25)
-        level.mode.cursor_to_world = lambda: aim
 
         self.key(pico.SDLK_r)
-        charge = level.skill_charge
-        self.assertEqual((charge.position, charge.active), (aim, True))
-        self.assertIs(charge.art, level.charges[0].art)
+        charges = tuple(level.skill_charges)
+        self.assertEqual(len(charges), CAST_LIMIT)
         self.assertEqual((actor.center, actor.state), before)
+        for charge in charges:
+            self.assertTrue(charge.active)
+            self.assertTrue(actor.can_teleport(charge.position))
+            self.assertIs(charge.art, level.charges[0].art)
+        for first, second in combinations(level.charges, 2):
+            if first in charges or second in charges:
+                self.assertGreaterEqual(dist(first.position, second.position), CAST_SPACING)
 
-        self.click((0, 0), pico.SDL_BUTTON_RIGHT)
-        self.assertEqual(actor.center, aim)
+        charge = charges[0]
+        self.click(charge.position)
+        self.assertEqual(actor.center, charge.position)
         self.assertTrue(charge.spent)
         self.assertIsNone(charge.level)
         self.assertNotIn(charge, level.charges)
-        aim = (75, -10)
-        scene.update(CAST_COOLDOWN - .001)
-        self.key(pico.SDLK_r, pico.SDL_KEYUP)
-        self.key(pico.SDLK_r)
-        self.assertIsNone(level.skill_charge)
-        scene.update(.001)
-        self.key(pico.SDLK_r)
-        self.assertIsNone(level.skill_charge, '키 반복은 재사용 대기가 끝나도 새 입력이 아니다.')
-        self.key(pico.SDLK_r, pico.SDL_KEYUP)
-        self.key(pico.SDLK_r)
-        second = level.skill_charge
-        self.assertEqual(second.position, aim)
+        self.assertEqual(level.skill_charges, list(charges[1:]))
 
-        aim = (65, 75)
+    def test_skill_lifetime_cooldown_repeated_input_pause_and_restart(self):
+        scene = self.open_scene()
+        level = scene.level
+        for enemy in level.enemies:
+            enemy.destroy()
+        self.key(pico.SDLK_r)
+        first = tuple(level.skill_charges)
+        self.assertEqual(len(first), CAST_LIMIT)
+        scene.handle_escape()
+        self.assertTrue(scene.pause_menu.visible)
         scene.update(CAST_COOLDOWN)
-        self.key(pico.SDLK_r, pico.SDL_KEYUP)
-        self.key(pico.SDLK_r)
-        self.assertIs(level.skill_charge, second)
-        self.scene.restart_from_pause()
-        self.assertIsNone(second.level)
-        self.assertIsNone(level.skill_charge)
-        self.key(pico.SDLK_r, pico.SDL_KEYUP)
-        self.key(pico.SDLK_r)
-        self.assertEqual(level.skill_charge.position, aim)
+        self.assertEqual((level._cast_lifetime, level._cast_cooldown), (CAST_LIFETIME, CAST_COOLDOWN))
+        scene.pause_menu.hide()
 
-    def test_skill_rejects_unusable_aim_without_charging_cooldown(self):
+        scene.update(CAST_LIFETIME - .001)
+        self.assertEqual(tuple(level.skill_charges), first)
+        level.mode.pending_charge = first[-1]
+        scene.update(.001)
+        self.assertFalse(level.skill_charges)
+        self.assertIsNone(level.mode.pending_charge)
+        self.assertTrue(all(charge.level is None and charge not in level.charges for charge in first))
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
+        self.assertFalse(level.skill_charges)
+        scene.update(CAST_COOLDOWN - CAST_LIFETIME)
+        self.key(pico.SDLK_r)
+        self.assertFalse(level.skill_charges, '키 반복은 재사용 대기가 끝나도 새 입력이 아니다.')
+        level.mode.clear_input()
+        self.key(pico.SDLK_r, repeat=True)
+        self.assertFalse(level.skill_charges, '입력 정리 이후에도 SDL 반복 이벤트는 새 입력이 아니다.')
+        self.key(pico.SDLK_r)
+        second = tuple(level.skill_charges)
+        self.assertEqual(len(second), CAST_LIMIT)
+
+        self.scene.restart_from_pause()
+        self.assertTrue(all(charge.level is None for charge in second))
+        self.assertFalse(level.skill_charges)
+        self.assertEqual((level._cast_lifetime, level._cast_cooldown), (0., 0.))
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
+        self.assertTrue(level.skill_charges)
+
+    def test_skill_skips_blocked_or_invalid_output_and_ignores_cursor(self):
         scene = self.open_scene()
         actor, level = scene.character, scene.level
-        for aim in (None, actor.center, (0, 205), (50, -220),
-                    level.charges[2].position, (level.enemy.x, actor.center[1])):
-            with self.subTest(aim=aim):
-                level.mode.cursor_to_world = lambda: aim
-                self.key(pico.SDLK_r)
-                self.key(pico.SDLK_r, pico.SDL_KEYUP)
-                self.assertIsNone(level.skill_charge)
+        with patch.object(actor, 'can_teleport', return_value=False):
+            self.key(pico.SDLK_r)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.assertFalse(level.skill_charges)
+        self.assertEqual(level._cast_cooldown, 0.)
 
-        low, high = (-100, -20), (100, -20)
-        level.mode.cursor_to_world = lambda: low
         self.app.output_valid = False
         self.key(pico.SDLK_r)
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
-        self.assertIsNone(level.skill_charge)
+        self.assertFalse(level.skill_charges)
+        self.assertEqual(level._cast_cooldown, 0.)
         self.app.output_valid = True
-        level.mode.cursor_to_world = lambda: high
-        self.key(pico.SDLK_r)
-        self.assertEqual(level.skill_charge.position, high)
+        with patch.object(pico, 'SDL_GetMouseState', side_effect=AssertionError('R queried the cursor')):
+            self.key(pico.SDLK_r)
+        self.assertEqual(len(level.skill_charges), CAST_LIMIT)
 
-    def test_skill_cursor_uses_current_window_to_output_mapping(self):
+    def test_skill_finds_two_clear_positions_when_near_candidate_would_block_both(self):
         scene = self.open_scene()
-        self.app.viewport = (20, 10, 1280, 720)
-        aim = (-100, -25)
-        x, y = scene.transform.point(*aim)
-        self.app.window_to_output.side_effect = lambda wx, wy: (wx * 2, wy * 2)
-
-        def mouse_state(wx, wy):
-            wx._obj.value, wy._obj.value = round(x / 2), round(y / 2)
-
-        with (patch.object(pico, 'SDL_GetWindowFlags', return_value=0) as flags,
-              patch.object(pico, 'SDL_GetMouseState', side_effect=mouse_state)):
+        actor, level = scene.character, scene.level
+        x, y = actor.center
+        left, near, right = (x - 48, y + 72), (x, y + 72), (x + 48, y + 72)
+        with patch.object(level, '_can_place_skill_charge', side_effect={left, near, right}.__contains__):
             self.key(pico.SDLK_r)
-            self.assertIsNone(scene.level.skill_charge)
-            self.key(pico.SDLK_r, pico.SDL_KEYUP)
-            flags.return_value = pico.SDL_WINDOW_MOUSE_FOCUS
-            self.key(pico.SDLK_r)
-            for actual, expected in zip(scene.level.skill_charge.position, aim):
-                self.assertAlmostEqual(actual, expected, delta=1)
+        self.assertEqual({charge.position for charge in level.skill_charges}, {left, right})
+
+    def test_death_discards_skill_charges_and_blocks_casting(self):
+        scene = self.open_scene()
+        level = scene.level
+        self.key(pico.SDLK_r)
+        charges = tuple(level.skill_charges)
+        self.assertTrue(charges)
+        scene.character.hp = 0
+        scene.update(0)
+        self.assertFalse(level.skill_charges)
+        self.assertTrue(all(charge.level is None for charge in charges))
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
+        self.assertFalse(level.skill_charges)
+
+    def test_power_room_change_discards_skill_charges_and_keeps_cooldown(self):
+        scene = self.open_scene(CharacterScene(power_supply=True))
+        level, actor = scene.level, scene.character
+        self.key(pico.SDLK_r)
+        charges = tuple(level.skill_charges)
+        self.assertTrue(charges)
+        self.assertEqual(level.layout._visible_room(), level.layout.start_room)
+        actor.x, actor.y = level.layout.stations['coil-tap'][1]
+        scene.update(0)
+        self.assertNotEqual(level.layout._visible_room(), level.layout.start_room)
+        self.assertFalse(level.skill_charges)
+        self.assertEqual(level._cast_cooldown, CAST_COOLDOWN)
+        self.assertTrue(all(charge.level is None for charge in charges))
 
     def test_environment_replaces_consumed_charge_after_delay_even_after_enemy_defeat(self):
         scene = self.open_scene()
@@ -345,6 +378,7 @@ class ChargeSceneTests(unittest.TestCase):
         scene.update(0)
         scene.update(.1)
         actor.teleport((0, GROUND_Y + 83 / 2))
+        scene.update(actor.attack_cooldown_remaining)
         far = scene.level.charges[-1]
         self.assertFalse(far.in_range(actor.center))
         self.click(far.position)

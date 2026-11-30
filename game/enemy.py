@@ -17,8 +17,8 @@ from .combat_feedback import REFERENCE_SCALE
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'enemies'
 FLASH_ASSETS = ASSETS.parent / 'combat' / 'flash'
-BODY_HEIGHT = 78
-HURT_HALF_WIDTH = 42
+BODY_HEIGHT = 62
+HURT_HALF_WIDTH = 34
 SPAWN_X = 220.0
 IDLE_SECONDS = .18
 APPROACH_SPEED = 100
@@ -76,7 +76,7 @@ class Enemy(GameObject):
     MAX_HP = 3
     CHARGE_SPEED = CHARGE_SPEED
     HITS_WHILE_BLOCKED = True
-    DRAW_SCALE = 1
+    DRAW_SCALE = .8
     HIT_RECOIL_SECONDS = .15
     TIMINGS = {'idle': IDLE_SECONDS, 'approach': 0, 'windup': WINDUP_SECONDS,
                'charge': CHARGE_SECONDS, 'recover': RECOVER_SECONDS}

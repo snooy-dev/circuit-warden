@@ -18,7 +18,6 @@ class GameplayMode(GameMode):
     def __init__(self):
         super().__init__()
         self.event_to_world = None
-        self.cursor_to_world = None
         self.teleport_link = None
         self.pending_charge = None
 
@@ -69,6 +68,7 @@ class GameplayMode(GameMode):
             candidate.active = candidate.can_activate(self.activation_origin)
 
     def on_end(self):
+        self.level._clear_skill_charges()
         self.level.charge_art = None
         self.level.link_art = None
         self.level.combat_clips.clear()
@@ -96,10 +96,11 @@ class GameplayMode(GameMode):
             if player.view_bounds is None:
                 self.pending_charge = None
             if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_r:
-                if not self.cast_held and self.cursor_to_world is not None:
+                if not self.cast_held and not getattr(event, 'repeat', False):
                     self.cast_held = True
-                    self.level.cast_charge(self.cursor_to_world())
+                    self.level.cast_charge()
                 return
+            attack_point = None
             if (event.type == pico.SDL_MOUSEBUTTONDOWN
                     and event.button in (pico.SDL_BUTTON_LEFT, pico.SDL_BUTTON_RIGHT)
                     and player.view_bounds is not None):
@@ -108,6 +109,8 @@ class GameplayMode(GameMode):
                 point = origin if automatic else (
                     self.event_to_world(event) if self.event_to_world is not None else None)
                 if point is not None:
+                    if not automatic:
+                        attack_point = point
                     candidates = ((hypot(point[0] - charge.position[0], point[1] - charge.position[1]),
                                    index, charge) for index, charge in enumerate(self.level.charges)
                                   if charge.level is self.level and charge.can_activate(origin))
@@ -121,4 +124,6 @@ class GameplayMode(GameMode):
                             else:
                                 self._teleport(charge, origin)
                             return
-            player.control(event)
+                if not automatic and point is None:
+                    return
+            player.control(event, attack_point=attack_point)

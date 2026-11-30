@@ -64,7 +64,7 @@ PC용 ATX 전원공급장치 안에서 본 부품의 실루엣을 방의 표지�
 
 2026-11-15 사용자 요청으로 `Circuit_Warden_GameDesign.pptx` 19쪽의 원화를 기본 적 1종의 기준으로 사용한다. 짙은 먼지 몸체, 녹슨 구리 띠와 각진 다리, 작은 금속 구슬을 유지한다. 사용자 후속 지시에 따라 원화 기반 hibit 처리를 적용한다.
 
-정지 디자인 기준은 [metal_dust.png](../assets/enemies/metal_dust.png), 규격·출처·해시는 [metal_dust.json](../assets/enemies/metal_dust.json)에 보관한다. 사용자 후속 요청으로 적의 디테일 수준과 픽셀 크기를 워든에 맞춘다. 원화를 단순화했던55px 자산을 대체해, ImageGen으로 먼지층·구리 녹·금속 구슬을 살린 투명 배경 파생본을 만들고 Agent Sprite Forge의 hibit 다수결 축소·16색 팔레트·1px 외곽선 처리를 적용했다. 128×104 셀, 보이는 높이78px·폭115px, 피벗(64,92), 좌측은 반전이다. 워든과 같은 원본1px=1월드 단위이며 완성 스프라이트를 확대하지 않는다. 이진 알파·팔레트 밖 색0·잘림 없음을 검사하고 실제 SDL에서 크기·접지·양방향 표시를 확인했다. 기존 자산과 [동일 배율 비교](../art/enemies/metal-dust-detail-v2/comparison.png)는 로컬에 보존한다.
+정지 디자인 기준은 [metal_dust.png](../assets/enemies/metal_dust.png), 규격·출처·해시는 [metal_dust.json](../assets/enemies/metal_dust.json)에 보관한다. 사용자 후속 요청으로 적의 디테일 수준과 픽셀 크기를 워든에 맞춘다. 원화를 단순화했던55px 자산을 대체해, ImageGen으로 먼지층·구리 녹·금속 구슬을 살린 투명 배경 파생본을 만들고 Agent Sprite Forge의 hibit 다수결 축소·16색 팔레트·1px 외곽선 처리를 적용했다. 128×104 셀, 보이는 높이78px·폭115px, 피벗(64,92), 좌측은 반전이다. 현재 런타임은 원본을 0.8배로 표시해 idle 가시 크기를92×62.4월드 단위로 줄인다. 발 피벗·좌우 반전·흰 섬광·사체에도 같은 배율을 적용하고 몸통 판정은68×62로 맞춘다. 원본 PNG는 보존한다. [크기 비교 근거](research/encounter-density.md#현재-크기밀도-대조-2026-11-30). 이진 알파·팔레트 밖 색0·잘림 없음을 검사하고 실제 SDL에서 크기·접지·양방향 표시를 확인했다. 기존 자산과 [동일 배율 비교](../art/enemies/metal-dust-detail-v2/comparison.png)는 로컬에 보존한다.
 
 사용자의 이동·공격 모션 요청에 따라 로컬 generate2dsprite로 처리·클립 구성·엔진 내보내기를 수행한 [동작 시트](../assets/enemies/metal_dust_motion.png)와 [클립 설정](../assets/enemies/animations.json)을 게임에 적용했다. 원본 리깅의 큰 보행 변형은 다리 왜곡으로 채택하지 않았고, 사용자 지시대로 내장 ImageGen의 이동·공격 포즈로 전환했다. 원본을 소폭 움직인 중간 포즈2장을 함께 쓴다. 영상 생성은 사용하지 않았다.
 

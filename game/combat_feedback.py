@@ -17,8 +17,8 @@ class ImpactShake:
         self.elapsed = self.duration = self.extent = self.sample = 0.
         self.offset = (0., 0.)
 
-    def trigger(self, hurt=False):
-        extent, duration = (.15, 1.) if hurt else (.105, .5)
+    def trigger(self, hurt=False, *, attack=False):
+        extent, duration = (.15, 1.) if hurt else (.025, .10) if attack else (.105, .5)
         if extent >= self.extent or self.elapsed >= self.duration:
             self.extent, self.duration = extent, duration
             self.elapsed = self.sample = 0.
