@@ -123,3 +123,53 @@ class CombatCameraTests(unittest.TestCase):
         self.assertEqual(scene.camera_center, center)
         self.assertEqual(scene.transform.bounds, bounds)
         self.assertEqual(scene.event_to_world(event), point)
+
+
+class AttackReachTests(unittest.TestCase):
+    setUp = test_character_scene.CharacterSceneTests.setUp
+
+    def test_visible_swing_reaches_enemy_and_stops_outside_edge(self):
+        for airborne in (False, True):
+            for side in (-1, 1):
+                for distance, expected_hp in ((120, 2), (166, 2), (170, 3)):
+                    with self.subTest(airborne=airborne, side=side, distance=distance):
+                        scene = CharacterScene()
+                        scene.enter(self.app)
+                        try:
+                            actor, enemy = scene.character, scene.level.enemy
+                            for other in scene.level.enemies:
+                                if other is not enemy:
+                                    other.destroy()
+                            actor.x, actor.facing = 0, side
+                            if airborne:
+                                actor.y += 120
+                                actor._begin_fall()
+                            enemy.x, enemy.y = side * distance, actor.y
+                            enemy.x_limits = (-500, 500)
+                            enemy.state, enemy.state_remaining = 'recover', 10
+                            scene.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
+                            scene.level.update(.03)
+                            self.assertEqual(enemy.hp, expected_hp)
+                            if expected_hp == 2:
+                                self.assertGreater(side * (enemy.x - side * distance), 0)
+                                self.assertEqual(scene.level.impact_shake.duration, .16)
+                            scene.level.handle_event(SimpleNamespace(type=pico.SDL_KEYUP, key=pico.SDLK_j))
+                            scene.level.update(.12)
+                            self.assertEqual(enemy.hp, expected_hp)
+                        finally:
+                            scene.exit()
+
+    def test_upper_slash_reaches_above_old_hitbox(self):
+        scene = CharacterScene()
+        scene.enter(self.app)
+        try:
+            actor, enemy = scene.character, scene.level.enemy
+            actor.x = 0
+            enemy.x, enemy.y = 120, actor.y + 82
+            enemy.x_limits = (-500, 500)
+            enemy.state, enemy.state_remaining = 'recover', 10
+            scene.level.handle_event(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_j))
+            scene.level.update(.03)
+            self.assertEqual(enemy.hp, 2)
+        finally:
+            scene.exit()

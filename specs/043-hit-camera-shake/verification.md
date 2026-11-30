@@ -26,3 +26,22 @@ PY -B -m tests.smoke.mouse_combat_smoke --output-dir art/verification/hit-shake-
 ## 문서와 한계
 
 basic-enemy·architecture·progress와042 FR-002의 후속 적용 범위를 동기화했다. 관련 문서 링크 대상 존재·git diff --check를 확인했다. 전체 회귀는 요청 범위 밖으로 실행하지 않았다. 사용자 직접 플레이에 따른 흔들림 강도·시간 선호는 미확인이다.
+
+
+## 검광 범위 일치 증분
+
+2026-11-30, FR-004. `git fetch origin` 후 차이 없음, `git merge --no-commit origin/main`은 Already up to date.
+
+제작 환경 `D:/GitHub/circuit-warden/.local-tools/python/Scripts/python.exe`의 Pillow로 `assets/warden-fx/ground.png`, `air.png`를512×448 셀·피벗(256,272)로 분할하고 알파64 이상 외곽을 측정했다. 주 검광 F3는 지상(0,0,134,90), 공중(-2,-2,128,90). 전방 판정은 몸 중심부터 앞쪽134·높이-2~90의 공통 사각형으로 적용했다. 공중의 뒤쪽2단위는 전방 판정에 넣지 않고 앞쪽에6단위 여유를 둔다. 정밀 곡선 판정이나 매 프레임 외형 변경을 의미하지 않는다. 게임 환경에 Pillow를 추가하지 않았다. 최초 측정은 게임 환경에 Pillow가 없어 실패했고 제작 환경 사용 시 UTF-8을 명시하여 해결했다.
+
+```powershell
+PY -B -m unittest tests.integration.test_combat_impact.AttackReachTests -v
+PY -B art/verification/hitboxes-expanded/probe.py
+PY -B -m tests.smoke.combat_impact_smoke --output-dir art/verification/hitboxes-expanded/combat
+```
+
+자동2개 통과: 좌우×지상/공중×3거리의12사례에서 이전 재현 거리120·새 끝 안쪽166은 적중, 끝 바깥170은 빗나감. 적 피격 반동 방향·적중 쉐이크·공격당1회 피해 확인. 추가로 이전 높이 밖인 발+82의 적에게 적중한다.
+
+실제 SDL 진단3장 생성과 기존 combat smoke 통과. 이전 실패 위치에서 HP3→2, 새 경계 안쪽 HP3→2, 바깥 HP3→3. 이전 실패 위치와 바깥 캡처를 직접 열어 노랑 검 판정·빨강 적 피격 판정·검광을 대조했다. 진단 화면·좌표 JSON·스크립트는 `art/verification/hitboxes-expanded/`에 로컬 보존하며 이전 재현 화면은 `art/verification/hitboxes/`에 보존했다. 기존 smoke의 좌우·처치·피격·아래 베기도 통과했다.
+
+basic-enemy와 progress, 명세·계획·tasks를 동기화했다. `git diff --check` 통과. 전체 회귀는 요청하지 않아 미실행이며 사용자 직접 난이도·조작감 평가는 미확인이다. 타이밍·피해량·아래 베기는 변경하지 않았다.

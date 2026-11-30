@@ -50,7 +50,8 @@ ATTACK_SECONDS = .35
 ATTACK_ACTIVE_START = .02
 ATTACK_ACTIVE_END = .10
 ATTACK_COOLDOWN_SECONDS = .41
-ATTACK_REACH = 85
+# 지상·공중 전방 검광의 선명한 외곽을 감싸는 공통 판정.
+ATTACK_REACH = 134
 INPUT_BUFFER_SECONDS = .1
 HURT_INPUT_BUFFER_SECONDS = .15
 AIR_JUMP_BUFFER_SECONDS = .12
@@ -186,8 +187,8 @@ class Character(GameObject):
     body = Collider((-24, 0, 24, BODY_HEIGHT), 'player', blocks={'terrain'}, overlaps={'enemy'})
     colliders = (body,)
     swords = {
-        -1: Collider((-ATTACK_REACH, 8, 0, 70), 'sword', overlaps={'enemy'}),
-        1: Collider((0, 8, ATTACK_REACH, 70), 'sword', overlaps={'enemy'}),
+        -1: Collider((-ATTACK_REACH, -2, 0, 90), 'sword', overlaps={'enemy'}),
+        1: Collider((0, -2, ATTACK_REACH, 90), 'sword', overlaps={'enemy'}),
     }
     down_blade = Collider((-downstrike.HALF_WIDTH, -downstrike.REACH, downstrike.HALF_WIDTH, 0),
                           'sword', overlaps={'enemy'})
