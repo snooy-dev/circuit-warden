@@ -100,6 +100,7 @@ class GameplayLevel(Level):
         self.impact_clock = ImpactClock()
         self.impact_shake = ImpactShake()
         self.charges = []
+        self.residual_charge = None
         self.charge_art = None
         self.skill_charges = []
         self.cast_charges = MAX_CAST_CHARGES
@@ -218,6 +219,7 @@ class GameplayLevel(Level):
         self.spawn(SpriteEffect(self.combat_clips[name], position, facing, 1))
 
     def _reset_environment(self):
+        self._clear_residual_charge()
         previous = tuple(charge.position for charge in self.charges)
         for charge in self.charges:
             charge.destroy()
@@ -237,6 +239,22 @@ class GameplayLevel(Level):
             if positions:
                 self.charges[index] = self.spawn(Charge(self.charge_art, choice(positions)))
                 charge.destroy()
+        if self.power_supply:
+            if self.layout.contact_phase == 'recovery' and self.layout._visible_room() == 'sump':
+                if self.residual_charge is None:
+                    self.residual_charge = self.spawn(Charge(self.charge_art, self.layout.residual_position))
+                    self.charges.append(self.residual_charge)
+            else:
+                self._clear_residual_charge()
+
+    def _clear_residual_charge(self):
+        charge = self.residual_charge
+        if charge is not None:
+            if self.mode.pending_charge is charge:
+                self.mode.pending_charge = None
+            self.charges.remove(charge)
+            charge.destroy()
+            self.residual_charge = None
 
     def _clear_of_charges(self, position):
         return all(
@@ -428,6 +446,8 @@ class GameplayLevel(Level):
         if self.power_entry_effect is not None:
             self._update_power_entry()
         self._update_environment()
+        if not self.player.hp:
+            return
         damage_candidates = []
         if dt:
             velocity = ((self.player.x - player_position[0]) / dt,
@@ -469,9 +489,9 @@ class GameplayLevel(Level):
         if self.power_supply:
             if self.boss.hp == 0 and not self.layout.boss_defeated:
                 self.layout.defeat_boss()
-            busbar_direction = self.layout.damage_on_busbar(self.player)
-            if busbar_direction is not None:
-                self._show_player_hit(self.player.center, busbar_direction)
+            direction = self.layout.damage_on_contacts(self.player)
+            if direction is not None:
+                self._show_player_hit(self.player.center, direction)
         for obj in self.objects:
             if isinstance(obj, DashEffect):
                 obj.synchronize(dt)

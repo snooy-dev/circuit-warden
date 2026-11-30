@@ -106,10 +106,18 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         self.assertFalse(self.scene.map_open)
         self.assertFalse(layout.buffer_cell or layout.induction or self.scene.character.induction_jump)
 
-    def test_busbar_damage_uses_player_spark_once(self):
+    def test_contacts_warn_then_damage_once_and_grounding_disables_arc(self):
         actor, layout = self.scene.character, self.level.layout
-        left, bottom, right, _ = layout.busbar
+        left, bottom, right, _ = layout.contact_bounds
         actor.x, actor.y = (left + right) / 2, bottom
+        layout.contact_elapsed = 1.5
+        self.level.update(0)
+        self.assertEqual((layout.contact_phase, actor.hp), ('warning', actor.MAX_HP))
+        layout.contact_elapsed = 2.1
+        actor.teleport_guard_remaining = .1
+        self.level.update(0)
+        self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.teleport_guard_remaining = 0
         self.level.update(0)
         self.assertEqual(actor.hp, actor.MAX_HP - 1)
         spark, = (obj for obj in self.level.objects if isinstance(obj, SpriteEffect))
@@ -117,6 +125,118 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         self.level.update(0)
         self.assertEqual(actor.hp, actor.MAX_HP - 1)
         self.assertEqual([obj for obj in self.level.objects if isinstance(obj, SpriteEffect)], [spark])
+        actor.invulnerability_remaining = 0
+        layout.power_restored = True
+        self.level.update(0)
+        self.assertEqual((layout.contact_phase, actor.hp), ('grounded', actor.MAX_HP - 1))
+
+    def test_residual_charge_is_clickable_once_per_recovery_and_cleared_on_exit(self):
+        actor, layout = self.scene.character, self.level.layout
+        actor.x, actor.y = 1800, -1400
+        actor.view_bounds = layout.rooms['sump']
+        layout.contact_elapsed = 2.8
+        self.level.update(0)
+        charge = self.level.residual_charge
+        self.assertTrue(charge.can_activate(actor.center))
+        layout.contact_elapsed = 4.18
+        self.level.cast_charge()
+        skill_charges = tuple(self.level.skill_charges)
+        self.assertTrue(skill_charges)
+        sites = tuple(self.level.charges[:len(layout.charge_sites)])
+        self.level.mode._teleport(charge, actor.center)
+        self.assertEqual(actor.center, layout.residual_position)
+        self.assertTrue(charge.spent)
+        self.level.update(.01)
+        self.assertIs(self.level.residual_charge, charge)
+        self.level.update(.03)
+        self.assertIsNone(self.level.residual_charge)
+        self.assertNotIn(charge, self.level.charges)
+        self.assertIsNotNone(self.level.mode.teleport_link.level)
+        self.level.update(.12)
+        self.level.mode.after_update()
+        self.assertIsNone(self.level.mode.teleport_link)
+        self.assertEqual(tuple(self.level.charges), sites + skill_charges)
+        layout.contact_elapsed = 2.8
+        self.level.update(0)
+        self.assertIsNotNone(self.level.residual_charge)
+        self.level.mode.pending_charge = self.level.residual_charge
+        layout.power_restored = True
+        self.level.update(0)
+        self.assertIsNone(self.level.residual_charge)
+        self.assertIsNone(self.level.mode.pending_charge)
+        layout.power_restored = False
+        layout.contact_elapsed = 2.8
+        self.level.update(0)
+        actor.x, actor.y = layout.player_start
+        self.level.update(0)
+        self.assertIsNone(self.level.residual_charge)
+        self.assertEqual(tuple(self.level.charges), sites)
+
+    def test_contacts_clear_the_air_above_both_outside_leads(self):
+        actor, layout = self.scene.character, self.level.layout
+        left, floor, right, _ = layout.contact_bounds
+        layout.contact_elapsed = 2.2
+        actor.y = floor + 16
+        for x in (left - actor.body.bounds[2] + 4, right - actor.body.bounds[0] - 4):
+            actor.x = x
+            self.level.update(0)
+            self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.x = (left + right) / 2
+        self.level.update(0)
+        self.assertEqual(actor.hp, actor.MAX_HP - 1)
+
+    def cross_to_landing(self, x, feet):
+        actor = self.scene.character
+        actor.clear_input()
+        key = pico.SDLK_d if x > actor.x else pico.SDLK_a
+        step = 1 if key == pico.SDLK_d else -1
+        actor.control(SimpleNamespace(type=pico.SDL_KEYDOWN, key=pico.SDLK_SPACE))
+        actor.pressed.add(key)
+        for _ in range(130):
+            self.level.update(.01)
+            if step * (actor.x - x) >= 0:
+                actor.pressed.discard(key)
+            if actor.grounded and key not in actor.pressed:
+                break
+        self.assertAlmostEqual(actor.x, x, delta=3)
+        self.assertTrue(actor.grounded)
+        self.assertAlmostEqual(actor.y, feet)
+
+    def test_wide_contact_bed_has_a_short_landing_between_both_banks(self):
+        actor, layout = self.scene.character, self.level.layout
+        actor.view_bounds = layout.rooms['sump']
+        left, floor, right, _ = layout.contact_bounds
+        self.assertEqual((right-left, floor), (320, -1400))
+        self.assertIn((1798, -1238, 1842, -1220), layout.raw_terrain)
+        for start, end in ((1636, 2004), (2004, 1636)):
+            with self.subTest(start=start):
+                actor.arrive_at_charge((start, -1260 + BODY_HEIGHT/2))
+                layout.contact_elapsed = 1.83
+                self.cross_to_landing(1820, -1220)
+                self.cross_to_landing(end, -1260)
+                self.assertEqual(actor.hp, actor.MAX_HP)
+
+    def test_contact_bed_catches_a_missed_landing_and_allows_return_to_either_bank(self):
+        actor, layout = self.scene.character, self.level.layout
+        actor.view_bounds = layout.rooms['sump']
+        for key, bank in ((pico.SDLK_a, 1636), (pico.SDLK_d, 2004)):
+            with self.subTest(bank=bank):
+                actor.arrive_at_charge((1820, -1220 + BODY_HEIGHT/2))
+                actor.clear_input()
+                actor.invulnerability_remaining = 0.
+                hp = actor.hp
+                layout.contact_elapsed = 1.6
+                actor.pressed.add(key)
+                for _ in range(44):
+                    self.level.update(.01)
+                actor.pressed.discard(key)
+                for _ in range(150):
+                    self.level.update(.01)
+                    if actor.grounded and actor.y == -1400 and actor.state == 'idle':
+                        break
+                self.assertEqual((actor.y, actor.hp), (-1400, hp - 1))
+                self.cross_to_landing(bank, -1260)
+                self.assertEqual(actor.hp, hp - 1)
 
     def start_opening(self):
         self.level.reset_combat()

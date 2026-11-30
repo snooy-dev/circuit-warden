@@ -1,0 +1,118 @@
+{
+  "area": "S07",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        377.3985759988427,
+        148.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "DiodeHopper"
+      ],
+      "shutters": []
+    },
+    {
+      "check": "S06 출구에서 S07 평지 핀을 점프로 넘고 적 앞 안전면에 도착",
+      "position": [
+        569.9522559981094,
+        148.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "S06",
+        "S07"
+      ],
+      "wardens_stays_clear": 61.95225599810942
+    },
+    {
+      "check": "핀 위를 후퇴 보행하면 1피해, 보호 종료 뒤 반대 방향 점프로 탈출",
+      "position": [
+        383.1701273800013,
+        148.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "S07-installed-1280.png",
+      "stage": "installed",
+      "time": 1.843,
+      "position": [
+        377.3985759988427,
+        148.0
+      ],
+      "camera": [
+        706.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S07-pins-safe-1280.png",
+      "stage": "pins-safe",
+      "time": 2.828,
+      "position": [
+        569.9522559981094,
+        148.0
+      ],
+      "camera": [
+        706.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S07-pins-hit-1280.png",
+      "stage": "pins-hit",
+      "time": 3.016,
+      "position": [
+        530.7091599971523,
+        148.0
+      ],
+      "camera": [
+        706.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "S07-pins-escape-1280.png",
+      "stage": "pins-escape",
+      "time": 5.452,
+      "position": [
+        383.1701273800013,
+        148.0
+      ],
+      "camera": [
+        706.0,
+        360.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}

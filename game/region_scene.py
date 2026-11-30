@@ -11,7 +11,9 @@ from .charge import MAX_CAST_CHARGES, ChargeArt
 from .effects import SpriteEffect, TransientEffect
 from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
+from .gimmick_art import GimmickArt
 from .layered_environment import LayeredEnvironment
+from .level_gimmicks import (PIN_BOUNDS, SPRING_BOUNDS, SPRING_SPEED, hits_spring, pin_contact)
 from .level_pits import LevelPits
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
@@ -28,6 +30,7 @@ class RegionMap(GameObject):
     def __init__(self, images, buffer_cell):
         super().__init__()
         self.images = images
+        self.gimmick_art = GimmickArt(images)
         self.exit_sensor = images.load('levels/environment/components/service-sensor.png')._borrow()
         self.shutter = images.load('levels/environment/structure/shutter.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.exit_sensor.texture, pico.SDL_ScaleModeNearest))
@@ -39,6 +42,9 @@ class RegionMap(GameObject):
 
     def load(self, room_id):
         self.room_id = room_id
+        self.pin_bounds = PIN_BOUNDS.get(room_id)
+        self.spring_fraction = 0.
+        self.spring_attack = None
         region = region_of(room_id)
         rooms = REGIONS[region]
         self.rooms = {key: (0, 0, *room.size) for key, room in rooms.items()}
@@ -49,10 +55,10 @@ class RegionMap(GameObject):
                 lambda: self.room.terrain, lambda: self.room_id)
         self.scenery = self.environments[region]
         self.mouths = region_mouths(room_id, self.room)
-        self.physical_terrain = self.room.terrain
         self.set_colliders()
 
     def set_colliders(self):
+        self.physical_terrain = self.room.terrain
         shutters = []
         for m in self.mouths:
             if self.locked(self.gate(m.destination)):
@@ -64,6 +70,25 @@ class RegionMap(GameObject):
 
     def update(self, dt):
         self.scenery.update(dt)
+        if self.room_id == 'S02':
+            self.spring_fraction = max(0., self.spring_fraction - dt / .4)
+
+    def resolve_gimmicks(self, player):
+        if self.room_id == 'S02':
+            for sweep in player.attack_sweeps:
+                if (sweep.sword is player.down_blade and sweep.attack_id != self.spring_attack
+                        and hits_spring(sweep)):
+                    self.spring_attack = sweep.attack_id
+                    self.spring_fraction = 1.
+                    player.rebound_from_downstrike(player.y, speed=SPRING_SPEED)
+                    break
+            return
+        if (self.pin_bounds is None or player.teleport_guard_remaining or player.invulnerability_remaining
+                or not pin_contact(player.hurt_box, self.pin_bounds)):
+            return
+        direction = -1 if player.x < (self.pin_bounds[0] + self.pin_bounds[2]) / 2 else 1
+        if player.take_hit(direction):
+            self.level._show_player_hit(player.center, direction)
 
     def on_destroy(self):
         for scenery in self.environments.values():
@@ -139,7 +164,17 @@ class RegionMap(GameObject):
             draw_image(image, transform, bounds, opacity, source=(width * locked, 0, width, height))
 
     def render_items(self):
-        return (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))
+        items = (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))
+        if self.room_id == 'S02' or self.pin_bounds is not None:
+            return (*items, RenderItem(self._draw_gimmick, draw_order=-1))
+        return items
+
+    def _draw_gimmick(self, transform, opacity):
+        art = self.gimmick_art
+        if self.room_id == 'S02':
+            art.draw_spring(transform, opacity, SPRING_BOUNDS, self.spring_fraction)
+        elif self.pin_bounds is not None:
+            art.draw_pins(transform, opacity, self.pin_bounds)
 
 
 class RegionLevel(GameplayLevel):
@@ -169,6 +204,10 @@ class RegionLevel(GameplayLevel):
         self.player = self.spawn(Character(clips, self._show_motion_fx))
         self.player.hp = self.entry_hp
         self.player.induction_jump = self.entry_induction
+
+    def _update_environment(self):
+        super()._update_environment()
+        self.layout.resolve_gimmicks(self.player)
 
     def enter_room(self, room_id, previous=None):
         self.save_enemies()

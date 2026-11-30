@@ -1,0 +1,124 @@
+{
+  "area": "C03",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "기존 배치 화면 및 적을 제거한 동작 검사",
+      "position": [
+        352.0,
+        305.0
+      ],
+      "hp": 5,
+      "installed_enemies": [
+        "CoilSentry",
+        "LeakingCapacitor",
+        "CoolingFan"
+      ]
+    },
+    {
+      "check": "그친 바람에서 같은 출발점 기본 점프는 아래턱에 복귀",
+      "position": [
+        498.0,
+        305.0
+      ],
+      "hp": 5
+    },
+    {
+      "check": "같은 출발점에서 횡풍을 타고 다음 핀 턱 착지",
+      "position": [
+        529.0406664996772,
+        435.0
+      ],
+      "hp": 5,
+      "origin": [
+        352,
+        305
+      ],
+      "landing": 435
+    },
+    {
+      "check": "역방향 보행 낙하로 아래턱 복귀",
+      "position": [
+        449.023118500768,
+        305.0
+      ],
+      "hp": 5
+    }
+  ],
+  "captures": [
+    {
+      "file": "C03-installed-1280.png",
+      "stage": "installed",
+      "time": 0.037,
+      "position": [
+        352.0,
+        305.0
+      ],
+      "camera": [
+        731.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "C03-wind-quiet-1280.png",
+      "stage": "wind-quiet",
+      "time": 0.475,
+      "position": [
+        449.9067279989365,
+        470.9345148073052
+      ],
+      "camera": [
+        731.0,
+        445.22677987209306
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C03-wind-ascending-1280.png",
+      "stage": "wind-ascending",
+      "time": 2.847,
+      "position": [
+        465.9569785007261,
+        470.8467962725952
+      ],
+      "camera": [
+        731.0,
+        445.76252616509487
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C03-wind-landed-1280.png",
+      "stage": "wind-landed",
+      "time": 3.042,
+      "position": [
+        529.0406664996772,
+        435.0
+      ],
+      "camera": [
+        731.0,
+        475.0899750830369
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": []
+}

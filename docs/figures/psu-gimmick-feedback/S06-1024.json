@@ -1,0 +1,125 @@
+{
+  "area": "S06",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        413.63667999964673,
+        90.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "LeakingCapacitor",
+        "Enemy",
+        "CoilSentry"
+      ],
+      "shutters": [
+        [
+          1626,
+          90,
+          1638,
+          216
+        ],
+        [
+          1626,
+          344,
+          1638,
+          470
+        ]
+      ]
+    },
+    {
+      "check": "S02에서 고정 발판에 1.1초 서도 지지되어 높은 턱에 도착",
+      "position": [
+        1059.3686319991941,
+        450.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "S02",
+        "S06"
+      ],
+      "stood_y": 350
+    },
+    {
+      "check": "고정 발판과 걸쇠를 유지하며 S06→S02→S06 실제 왕복",
+      "position": [
+        67.0,
+        165.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "S06",
+        "S02",
+        "S06"
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "S06-installed-1024.png",
+      "stage": "installed",
+      "time": 1.964,
+      "position": [
+        413.63667999964673,
+        90.0
+      ],
+      "camera": [
+        578.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S06-fixed-platform-1024.png",
+      "stage": "fixed-platform",
+      "time": 5.994,
+      "position": [
+        915.4172319996866,
+        350.0
+      ],
+      "camera": [
+        915.4172319996866,
+        391.4387737908292
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S06-upper-landing-1024.png",
+      "stage": "upper-landing",
+      "time": 6.707,
+      "position": [
+        1059.3686319991941,
+        450.0
+      ],
+      "camera": [
+        1039.7841379797476,
+        443.29642408901816
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [
+    6.624
+  ]
+}

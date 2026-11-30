@@ -1,0 +1,183 @@
+{
+  "area": "sump",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적 배치 화면 및 적을 제거한 동작 검사",
+      "position": [
+        1698.0,
+        -1400.0
+      ],
+      "hp": 5,
+      "installed_enemies": [
+        "CoolingFan",
+        "CoilSentry"
+      ]
+    },
+    {
+      "check": "방전 경계 위 기본 점프와 반대편 착지",
+      "position": [
+        1858.3392719992678,
+        -1400.0
+      ],
+      "hp": 5,
+      "side": "left",
+      "minimum_crossing_feet": -1334.2
+    },
+    {
+      "check": "방전 경계 위 기본 점프와 반대편 착지",
+      "position": [
+        1696.2484240010842,
+        -1400.0
+      ],
+      "hp": 5,
+      "side": "right",
+      "minimum_crossing_feet": -1334.1
+    },
+    {
+      "check": "경보에서는 안전하고 통전 중 도보는 1피해",
+      "position": [
+        1783.5470399995102,
+        -1400.0
+      ],
+      "hp": 4
+    },
+    {
+      "check": "잔류 전하 클릭과 안전 턱 이동",
+      "position": [
+        2000.0,
+        -1260.0
+      ],
+      "hp": 4,
+      "destination": [
+        2000.0,
+        -1218.5
+      ]
+    },
+    {
+      "check": "접지 복구 뒤 한 주기 무피해와 보스 셔터 보존",
+      "position": [
+        1776.0,
+        -1400.0
+      ],
+      "hp": 4
+    },
+    {
+      "check": "재시작 뒤 접지 및 방전 주기 초기화",
+      "position": [
+        -6440.0,
+        44.0
+      ],
+      "hp": 5
+    }
+  ],
+  "captures": [
+    {
+      "file": "sump-installed-1024.png",
+      "stage": "installed",
+      "time": 2.016,
+      "position": [
+        1698.0,
+        -1400.0
+      ],
+      "camera": [
+        1698.0,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "sump-jump-left-1024.png",
+      "stage": "jump-left",
+      "time": 6.618,
+      "position": [
+        1788.8335199990076,
+        -1235.0940097023042
+      ],
+      "camera": [
+        1756.0420861051605,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-jump-right-1024.png",
+      "stage": "jump-right",
+      "time": 10.822,
+      "position": [
+        1763.9721760005225,
+        -1235.110680927761
+      ],
+      "camera": [
+        1796.7735987799726,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-warning-1024.png",
+      "stage": "warning",
+      "time": 14.182,
+      "position": [
+        1783.5470399995102,
+        -1400.0
+      ],
+      "camera": [
+        1754.6968596436136,
+        -1164.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "sump-active-hit-1024.png",
+      "stage": "active-hit",
+      "time": 14.6,
+      "position": [
+        1783.5470399995102,
+        -1400.0
+      ],
+      "camera": [
+        1782.0973657335214,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    },
+    {
+      "file": "sump-recovery-1024.png",
+      "stage": "recovery",
+      "time": 15.597,
+      "position": [
+        1896.0,
+        -1400.0
+      ],
+      "camera": [
+        1894.328162236119,
+        -1164.0
+      ],
+      "hp": 4,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [
+    19.589,
+    21.157
+  ]
+}

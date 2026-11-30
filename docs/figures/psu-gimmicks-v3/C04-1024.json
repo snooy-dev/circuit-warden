@@ -1,0 +1,58 @@
+{
+  "area": "C04",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        423.0,
+        178.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [],
+      "shutters": []
+    },
+    {
+      "check": "C04 복원한 160폭 갭 기본 점프로 왕복",
+      "position": [
+        430.64798400050483,
+        178.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "C04-installed-1024.png",
+      "stage": "installed",
+      "time": 0.076,
+      "position": [
+        423.0,
+        178.0
+      ],
+      "camera": [
+        578.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    }
+  ],
+  "focus_losses": [],
+  "motion_frames": 0
+}

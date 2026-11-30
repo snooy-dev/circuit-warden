@@ -1,0 +1,220 @@
+{
+  "area": "C07",
+  "driver": "windows",
+  "window": [
+    1024,
+    720
+  ],
+  "output": [
+    1024,
+    720
+  ],
+  "world_buffer": [
+    512,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        965.0889759998536,
+        167.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "DiodeHopper"
+      ],
+      "shutters": []
+    },
+    {
+      "check": "C06 셔터 개방→차폐 대기→정지 통과→C08→역방향 통과",
+      "position": [
+        952.8260480011813,
+        167.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "C06",
+        "C07",
+        "C08",
+        "C07"
+      ],
+      "safe_retreat_from_active_enemy": true
+    },
+    {
+      "check": "강풍 중 안전 반대편에 전하 이동, 재고 감소",
+      "position": [
+        1212.359072000836,
+        247.0302633393089
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "destination": [
+        1212.359072000836,
+        280.5
+      ]
+    },
+    {
+      "check": "정면 분출 즉사와 일시정지·재개·화면 완전 이탈",
+      "position": [
+        1053.525776002789,
+        167.0
+      ],
+      "hp": 0,
+      "observation_only": false,
+      "camera_fixed": true,
+      "ejection_seconds": 0.75
+    },
+    {
+      "check": "재시작으로 체력·낙하·팬·걸쇠 초기화",
+      "position": [
+        160.0,
+        177
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "C07-installed-1024.png",
+      "stage": "installed",
+      "time": 4.366,
+      "position": [
+        965.0889759998536,
+        167.0
+      ],
+      "camera": [
+        933.8071176905624,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "C07-fan-warning-1024.png",
+      "stage": "fan-warning",
+      "time": 7.387,
+      "position": [
+        965.0889759998536,
+        167.0
+      ],
+      "camera": [
+        965.0889759998536,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-shield-1024.png",
+      "stage": "fan-shield",
+      "time": 8.129,
+      "position": [
+        965.0889759998536,
+        167.0
+      ],
+      "camera": [
+        965.0889759998536,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-safe-cross-1024.png",
+      "stage": "fan-safe-cross",
+      "time": 11.4,
+      "position": [
+        1156.4007520005107,
+        167.0
+      ],
+      "camera": [
+        1122.8900881494121,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-right-approach-1024.png",
+      "stage": "fan-right-approach",
+      "time": 11.6,
+      "position": [
+        1200.367648000713,
+        167.0
+      ],
+      "camera": [
+        1146.2029530964585,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-caught-1024.png",
+      "stage": "fan-caught",
+      "time": 27.413,
+      "position": [
+        1053.525776002789,
+        167.0
+      ],
+      "camera": [
+        1056.9116068021601,
+        360.0
+      ],
+      "hp": 0,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-foreground-1024.png",
+      "stage": "fan-foreground",
+      "time": 27.937,
+      "position": [
+        1053.525776002789,
+        167.0
+      ],
+      "camera": [
+        1056.9116068021601,
+        360.0
+      ],
+      "hp": 0,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-fall-1024.png",
+      "stage": "fan-fall",
+      "time": 28.108,
+      "position": [
+        1053.525776002789,
+        167.0
+      ],
+      "camera": [
+        1056.9116068021601,
+        360.0
+      ],
+      "hp": 0,
+      "observation_only": false
+    },
+    {
+      "file": "C07-fan-exited-1024.png",
+      "stage": "fan-exited",
+      "time": 28.309,
+      "position": [
+        1053.525776002789,
+        167.0
+      ],
+      "camera": [
+        1056.9116068021601,
+        360.0
+      ],
+      "hp": 0,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [],
+  "motion_frames": 0
+}

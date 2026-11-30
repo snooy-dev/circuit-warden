@@ -1,0 +1,88 @@
+{
+  "area": "C04",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "횡풍 가장자리 정지 및 보행 통과",
+      "from_side": "left",
+      "active_speed": 345.0,
+      "samples": 38,
+      "hp": 5,
+      "position": [
+        773.9783085003771,
+        178.0
+      ]
+    },
+    {
+      "check": "횡풍 가장자리 정지 및 보행 통과",
+      "from_side": "right",
+      "active_speed": -135.0,
+      "samples": 55,
+      "hp": 5,
+      "position": [
+        358.2364820001386,
+        178.0
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "C04-warning-left-1280.png",
+      "stage": "warning-left",
+      "time": 0.903,
+      "position": [
+        360.0,
+        178.0
+      ],
+      "camera": [
+        706.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C04-active-crossing-1280.png",
+      "stage": "active-crossing",
+      "time": 1.97,
+      "position": [
+        450.6751829986388,
+        178.0
+      ],
+      "camera": [
+        706.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "C04-active-right-1280.png",
+      "stage": "active-right",
+      "time": 4.627,
+      "position": [
+        770.0,
+        178.0
+      ],
+      "camera": [
+        770.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ]
+}

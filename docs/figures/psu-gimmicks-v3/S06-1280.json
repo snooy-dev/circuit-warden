@@ -1,0 +1,171 @@
+{
+  "area": "S06",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "정상 적과 현재 잠금 상태의 설치 화면",
+      "position": [
+        413.50959999940824,
+        90.0
+      ],
+      "hp": 5,
+      "observation_only": true,
+      "installed_enemies": [
+        "LeakingCapacitor",
+        "Enemy",
+        "CoilSentry"
+      ],
+      "shutters": [
+        [
+          1626,
+          90,
+          1638,
+          216
+        ],
+        [
+          1626,
+          344,
+          1638,
+          470
+        ]
+      ]
+    },
+    {
+      "check": "기판에 오래 머문 뒤 아래 90층에서 왼쪽 회수 경로",
+      "position": [
+        917.0657920018537,
+        350.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "backtrack": 506.7,
+      "distance": 1014.6,
+      "jumps": 4
+    },
+    {
+      "check": "기판을 짧게 딛고 다음 높이 450 선반에 착지",
+      "position": [
+        1075.1371840028557,
+        450.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "check": "기판 실패 뒤 오른쪽 하부 계단으로 210→344→450 귀환",
+      "position": [
+        1435.9311039998427,
+        450.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "jumps": 3
+    },
+    {
+      "check": "S06→S02→S06 실제 출구 왕복 후 기판 정상",
+      "position": [
+        67.0,
+        165.0
+      ],
+      "hp": 5,
+      "observation_only": false,
+      "route": [
+        "S06",
+        "S02",
+        "S06"
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "S06-installed-1280.png",
+      "stage": "installed",
+      "time": 1.987,
+      "position": [
+        413.50959999940824,
+        90.0
+      ],
+      "camera": [
+        706.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": true
+    },
+    {
+      "file": "S06-board-warning-1280.png",
+      "stage": "board-warning",
+      "time": 5.3,
+      "position": [
+        915.7786240011916,
+        350.0
+      ],
+      "camera": [
+        915.4119424779416,
+        388.68959817700215
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S06-board-falling-1280.png",
+      "stage": "board-falling",
+      "time": 5.541,
+      "position": [
+        915.7786240011916,
+        347.2950668849274
+      ],
+      "camera": [
+        915.7199423928427,
+        390.55649924620025
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S06-board-below-1280.png",
+      "stage": "board-below",
+      "time": 6.004,
+      "position": [
+        915.7786240011916,
+        90.0
+      ],
+      "camera": [
+        915.7786240011916,
+        360.7960425123435
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S06-board-upper-exit-1280.png",
+      "stage": "board-upper-exit",
+      "time": 11.777,
+      "position": [
+        1075.1371840028557,
+        450.0
+      ],
+      "camera": [
+        1010.5094715677362,
+        442.44445615291824
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ],
+  "focus_losses": [],
+  "motion_frames": 0
+}

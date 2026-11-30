@@ -1,0 +1,190 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>파워 서플라이어 · 기믹 6종 배치</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10161d;color:#dbe3e8;font:16px/1.65 system-ui,sans-serif}main{max-width:1460px;margin:auto;padding:36px 24px 80px}h1,h2{line-height:1.25;color:#f0f4f5}h1{font-size:clamp(28px,4vw,46px);margin:12px 0}h2{margin:0 0 12px;font-size:26px}p{max-width:1050px}a{color:#9ed3e1}nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}nav a,button{padding:8px 13px;background:#222d37;border:1px solid #45505a;border-radius:4px;color:#dbe3e8;text-decoration:none;font:inherit}button{cursor:pointer}button[aria-pressed=true]{background:#9ed3e1;color:#10161d}.tools{position:sticky;top:0;padding:12px;background:#10161df5;z-index:2;display:flex;gap:8px;align-items:center;border-bottom:1px solid #34414e}.tools span{margin-right:auto}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}figure{margin:0;background:#1a242e}img{display:block;width:100%;image-rendering:pixelated}figcaption{padding:10px 12px;color:#c3cfd9;font-size:14px}section{padding-top:40px;scroll-margin-top:80px;border-top:1px solid #34414e;margin-top:28px}summary{cursor:pointer;padding:14px 0;color:#9ed3e1}ul{padding-left:24px}.note{color:#a6b6c4}.tag{font-size:13px;letter-spacing:.12em;color:#a9c2ca}[hidden]{display:none!important}@media(max-width:760px){main{padding:20px 12px}.grid{grid-template-columns:1fr}.tools{flex-wrap:wrap}.tools span{width:100%}}@media print{.tools{position:static}details{display:block}}
+</style></head><body><main><aside class="route" style="padding:16px;border:1px solid #9ed3e1"><strong>이 페이지는 이전 배치 기록입니다.</strong> 사용자 후속 피드백에 따라 횡풍과 고장 팬을 폐기하고 전체 경로를 재설계했습니다. <a href="../psu-gimmicks-v3/index.html">현재 전체 검토·배치 화면 보기 →</a></aside><div class="tag">CIRCUIT WARDEN / POWER SUPPLIER</div><h1>기믹 6종 · 실제 레벨 배치</h1><p>방전은 점프 장애물로, 횡풍은 상하 발판 사이로 옮겼습니다. 절연 덮개는 폐기했습니다. 추가한 네 종류도 PSU의 실장 부품과 이동 경로에 맞춰 배치했습니다.</p><p class="note">Windows SDL 표시 창에서 실제 키·마우스 입력 검사 50건, 설치 관찰 14건을 통과했습니다. 시작 위치·주기 설정은 검사 조건이며, 기믹 단독 검사에서는 적을 분리했습니다. S02 반동 착지는 정상 적을 유지했습니다. 사용자 직접 플레이 평가는 별도입니다.</p><p><a href="../../systems/level-gimmicks.md">설계·출처</a> · <a href="../../../specs/045-gimmick-traversal/verification.md">검증 명령·수정 과정·한계</a></p><nav>
+<a href="#sump">접점 방전과 잔류전하</a>
+<a href="#C03">상하 발판의 팬 횡풍</a>
+<a href="#S02">EMI 판스프링</a>
+<a href="#S06">헐거운 기판</a>
+<a href="#S04">노출 납땜 핀</a>
+<a href="#C07">고장 난 팬</a>
+<a href="#C04">점프 갭 복원</a>
+</nav><div class="tools"><span>실제 창 크기</span><button type="button" aria-pressed="true" data-size="1280">1280 × 720</button><button type="button" aria-pressed="false" data-size="1024">1024 × 720</button></div>
+<section id="sump"><h2>01 · 접점 방전과 잔류전하</h2><p>짧은 방전면을 기본 점프로 넘거나 휴지기를 기다린다. 잔류전하로도 이동할 수 있다. 도착 턱 앞에 여유를 확보했다.</p>
+<div data-width="1280"><div class="grid">
+<figure><a href="sump-installed-1280.png"><img src="sump-installed-1280.png" alt="01 · 접점 방전과 잔류전하 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="sump-jump-left-1280.png"><img src="sump-jump-left-1280.png" alt="01 · 접점 방전과 잔류전하 — 왼쪽에서 오른쪽으로 도약" loading="lazy"></a><figcaption>왼쪽에서 오른쪽으로 도약 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="sump-jump-right-1280.png"><img src="sump-jump-right-1280.png" alt="01 · 접점 방전과 잔류전하 — 오른쪽에서 왼쪽으로 도약" loading="lazy"></a><figcaption>오른쪽에서 왼쪽으로 도약 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="sump-warning-1280.png"><img src="sump-warning-1280.png" alt="01 · 접점 방전과 잔류전하 — 방전 예고" loading="lazy"></a><figcaption>방전 예고 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="sump-active-hit-1280.png"><img src="sump-active-hit-1280.png" alt="01 · 접점 방전과 잔류전하 — 방전 접촉 피해" loading="lazy"></a><figcaption>방전 접촉 피해 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="sump-recovery-1280.png"><img src="sump-recovery-1280.png" alt="01 · 접점 방전과 잔류전하 — 방전 휴지와 잔류전하" loading="lazy"></a><figcaption>방전 휴지와 잔류전하 · 입력 검사 · 1280×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 7개</summary><ul>
+<li>정상 적 배치 화면 및 적을 제거한 동작 검사</li>
+<li>방전 경계 위 기본 점프와 반대편 착지</li>
+<li>방전 경계 위 기본 점프와 반대편 착지</li>
+<li>경보에서는 안전하고 통전 중 도보는 1피해</li>
+<li>잔류 전하 클릭과 안전 턱 이동</li>
+<li>접지 복구 뒤 한 주기 무피해와 보스 셔터 보존</li>
+<li>재시작 뒤 접지 및 방전 주기 초기화</li>
+</ul><a href="sump-1280.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+<div data-width="1024" hidden><div class="grid">
+<figure><a href="sump-installed-1024.png"><img src="sump-installed-1024.png" alt="01 · 접점 방전과 잔류전하 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1024×720</figcaption></figure>
+<figure><a href="sump-jump-left-1024.png"><img src="sump-jump-left-1024.png" alt="01 · 접점 방전과 잔류전하 — 왼쪽에서 오른쪽으로 도약" loading="lazy"></a><figcaption>왼쪽에서 오른쪽으로 도약 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="sump-jump-right-1024.png"><img src="sump-jump-right-1024.png" alt="01 · 접점 방전과 잔류전하 — 오른쪽에서 왼쪽으로 도약" loading="lazy"></a><figcaption>오른쪽에서 왼쪽으로 도약 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="sump-warning-1024.png"><img src="sump-warning-1024.png" alt="01 · 접점 방전과 잔류전하 — 방전 예고" loading="lazy"></a><figcaption>방전 예고 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="sump-active-hit-1024.png"><img src="sump-active-hit-1024.png" alt="01 · 접점 방전과 잔류전하 — 방전 접촉 피해" loading="lazy"></a><figcaption>방전 접촉 피해 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="sump-recovery-1024.png"><img src="sump-recovery-1024.png" alt="01 · 접점 방전과 잔류전하 — 방전 휴지와 잔류전하" loading="lazy"></a><figcaption>방전 휴지와 잔류전하 · 입력 검사 · 1024×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 7개</summary><ul>
+<li>정상 적 배치 화면 및 적을 제거한 동작 검사</li>
+<li>방전 경계 위 기본 점프와 반대편 착지</li>
+<li>방전 경계 위 기본 점프와 반대편 착지</li>
+<li>경보에서는 안전하고 통전 중 도보는 1피해</li>
+<li>잔류 전하 클릭과 안전 턱 이동</li>
+<li>접지 복구 뒤 한 주기 무피해와 보스 셔터 보존</li>
+<li>재시작 뒤 접지 및 방전 주기 초기화</li>
+</ul><a href="sump-1024.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+</section>
+<section id="C03"><h2>02 · 상하 발판의 팬 횡풍</h2><p>낮은 방열핀에서 위 핀으로 도약하는 동안 흐름을 이용한다. 덕트와 유선으로 바람의 방향을 표시했다.</p>
+<div data-width="1280"><div class="grid">
+<figure><a href="C03-installed-1280.png"><img src="C03-installed-1280.png" alt="02 · 상하 발판의 팬 횡풍 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="C03-wind-quiet-1280.png"><img src="C03-wind-quiet-1280.png" alt="02 · 상하 발판의 팬 횡풍 — 바람 없는 도약" loading="lazy"></a><figcaption>바람 없는 도약 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="C03-wind-ascending-1280.png"><img src="C03-wind-ascending-1280.png" alt="02 · 상하 발판의 팬 횡풍 — 바람을 이용한 상승" loading="lazy"></a><figcaption>바람을 이용한 상승 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="C03-wind-landed-1280.png"><img src="C03-wind-landed-1280.png" alt="02 · 상하 발판의 팬 횡풍 — 위 방열핀 착지" loading="lazy"></a><figcaption>위 방열핀 착지 · 입력 검사 · 1280×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>그친 바람에서 같은 출발점 기본 점프는 아래턱에 복귀</li>
+<li>같은 출발점에서 횡풍을 타고 다음 핀 턱 착지</li>
+<li>역방향 보행 낙하로 아래턱 복귀</li>
+</ul><a href="C03-1280.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+<div data-width="1024" hidden><div class="grid">
+<figure><a href="C03-installed-1024.png"><img src="C03-installed-1024.png" alt="02 · 상하 발판의 팬 횡풍 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1024×720</figcaption></figure>
+<figure><a href="C03-wind-quiet-1024.png"><img src="C03-wind-quiet-1024.png" alt="02 · 상하 발판의 팬 횡풍 — 바람 없는 도약" loading="lazy"></a><figcaption>바람 없는 도약 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="C03-wind-ascending-1024.png"><img src="C03-wind-ascending-1024.png" alt="02 · 상하 발판의 팬 횡풍 — 바람을 이용한 상승" loading="lazy"></a><figcaption>바람을 이용한 상승 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="C03-wind-landed-1024.png"><img src="C03-wind-landed-1024.png" alt="02 · 상하 발판의 팬 횡풍 — 위 방열핀 착지" loading="lazy"></a><figcaption>위 방열핀 착지 · 입력 검사 · 1024×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>그친 바람에서 같은 출발점 기본 점프는 아래턱에 복귀</li>
+<li>같은 출발점에서 횡풍을 타고 다음 핀 턱 착지</li>
+<li>역방향 보행 낙하로 아래턱 복귀</li>
+</ul><a href="C03-1024.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+</section>
+<section id="S02"><h2>03 · EMI 판스프링</h2><p>케이스에 고정된 휜 금속 접점을 아래 베기해 높은 선반으로 오른다. 실패하면 아래 평지에서 다시 시도한다.</p>
+<div data-width="1280"><div class="grid">
+<figure><a href="S02-installed-1280.png"><img src="S02-installed-1280.png" alt="03 · EMI 판스프링 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="S02-spring-rebound-1280.png"><img src="S02-spring-rebound-1280.png" alt="03 · EMI 판스프링 — 아래 베기 반발" loading="lazy"></a><figcaption>아래 베기 반발 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="S02-spring-landed-1280.png"><img src="S02-spring-landed-1280.png" alt="03 · EMI 판스프링 — 정상 적 배치에서 높은 선반 착지" loading="lazy"></a><figcaption>정상 적 배치에서 높은 선반 착지 · 입력 검사 · 1280×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>일반 점프만으로는 312 높이 턱 도달 실패</li>
+<li>정상 적 배치에서 공중 S+J 반동 후 오른쪽 312 높이 턱 착지</li>
+<li>재시작 뒤 스프링 상태 초기화</li>
+</ul><a href="S02-1280.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+<div data-width="1024" hidden><div class="grid">
+<figure><a href="S02-installed-1024.png"><img src="S02-installed-1024.png" alt="03 · EMI 판스프링 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1024×720</figcaption></figure>
+<figure><a href="S02-spring-rebound-1024.png"><img src="S02-spring-rebound-1024.png" alt="03 · EMI 판스프링 — 아래 베기 반발" loading="lazy"></a><figcaption>아래 베기 반발 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="S02-spring-landed-1024.png"><img src="S02-spring-landed-1024.png" alt="03 · EMI 판스프링 — 정상 적 배치에서 높은 선반 착지" loading="lazy"></a><figcaption>정상 적 배치에서 높은 선반 착지 · 입력 검사 · 1024×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>일반 점프만으로는 312 높이 턱 도달 실패</li>
+<li>정상 적 배치에서 공중 S+J 반동 후 오른쪽 312 높이 턱 착지</li>
+<li>재시작 뒤 스프링 상태 초기화</li>
+</ul><a href="S02-1024.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+</section>
+<section id="S06"><h2>04 · 헐거운 기판</h2><p>오래 서면 판이 기울어진다. 짧게 딛고 위 턱으로 가거나, 아래 받침에서 회수한다. 아래에 있는 동안 판이 복귀해 길을 막지 않는다.</p>
+<div data-width="1280"><div class="grid">
+<figure><a href="S06-installed-1280.png"><img src="S06-installed-1280.png" alt="04 · 헐거운 기판 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="S06-board-warning-1280.png"><img src="S06-board-warning-1280.png" alt="04 · 헐거운 기판 — 하중 예고" loading="lazy"></a><figcaption>하중 예고 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="S06-board-falling-1280.png"><img src="S06-board-falling-1280.png" alt="04 · 헐거운 기판 — 고정부에 매달린 채 기울기" loading="lazy"></a><figcaption>고정부에 매달린 채 기울기 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="S06-board-below-1280.png"><img src="S06-board-below-1280.png" alt="04 · 헐거운 기판 — 아래 회수 발판 착지" loading="lazy"></a><figcaption>아래 회수 발판 착지 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="S06-board-upper-exit-1280.png"><img src="S06-board-upper-exit-1280.png" alt="04 · 헐거운 기판 — 다시 딛고 위 선반 착지" loading="lazy"></a><figcaption>다시 딛고 위 선반 착지 · 입력 검사 · 1280×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>하중 예고·붕괴·아래층 무피해 및 점유 중 복귀 유예</li>
+<li>안전층에서 복귀하고 기판을 짧게 딛어 450 높이 턱 도달</li>
+<li>리셋 없이 방 왕복 후 기판과 출구 정상</li>
+</ul><a href="S06-1280.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+<div data-width="1024" hidden><div class="grid">
+<figure><a href="S06-installed-1024.png"><img src="S06-installed-1024.png" alt="04 · 헐거운 기판 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1024×720</figcaption></figure>
+<figure><a href="S06-board-warning-1024.png"><img src="S06-board-warning-1024.png" alt="04 · 헐거운 기판 — 하중 예고" loading="lazy"></a><figcaption>하중 예고 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="S06-board-falling-1024.png"><img src="S06-board-falling-1024.png" alt="04 · 헐거운 기판 — 고정부에 매달린 채 기울기" loading="lazy"></a><figcaption>고정부에 매달린 채 기울기 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="S06-board-below-1024.png"><img src="S06-board-below-1024.png" alt="04 · 헐거운 기판 — 아래 회수 발판 착지" loading="lazy"></a><figcaption>아래 회수 발판 착지 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="S06-board-upper-exit-1024.png"><img src="S06-board-upper-exit-1024.png" alt="04 · 헐거운 기판 — 다시 딛고 위 선반 착지" loading="lazy"></a><figcaption>다시 딛고 위 선반 착지 · 입력 검사 · 1024×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>하중 예고·붕괴·아래층 무피해 및 점유 중 복귀 유예</li>
+<li>안전층에서 복귀하고 기판을 짧게 딛어 450 높이 턱 도달</li>
+<li>리셋 없이 방 왕복 후 기판과 출구 정상</li>
+</ul><a href="S06-1024.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+</section>
+<section id="S04"><h2>05 · 노출 납땜 핀</h2><p>실장면의 휜 리드를 미리 보고 기본 점프로 넘는다. 절연 덮개는 폐기했고 첫 번째 점프 갭은 남겼다.</p>
+<div data-width="1280"><div class="grid">
+<figure><a href="S04-installed-1280.png"><img src="S04-installed-1280.png" alt="05 · 노출 납땜 핀 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="S04-pins-jump-left-1280.png"><img src="S04-pins-jump-left-1280.png" alt="05 · 노출 납땜 핀 — 핀 위 오른쪽 도약" loading="lazy"></a><figcaption>핀 위 오른쪽 도약 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="S04-pins-jump-right-1280.png"><img src="S04-pins-jump-right-1280.png" alt="05 · 노출 납땜 핀 — 핀 위 왼쪽 도약" loading="lazy"></a><figcaption>핀 위 왼쪽 도약 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="S04-pins-hit-1280.png"><img src="S04-pins-hit-1280.png" alt="05 · 노출 납땜 핀 — 핀 접촉 피해" loading="lazy"></a><figcaption>핀 접촉 피해 · 입력 검사 · 1280×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>노출 핀을 기본 점프로 넘어 반대편 평지 착지</li>
+<li>노출 핀을 기본 점프로 넘어 반대편 평지 착지</li>
+<li>노출 핀 도보 접촉 1피해와 낙하 없음</li>
+</ul><a href="S04-1280.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+<div data-width="1024" hidden><div class="grid">
+<figure><a href="S04-installed-1024.png"><img src="S04-installed-1024.png" alt="05 · 노출 납땜 핀 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1024×720</figcaption></figure>
+<figure><a href="S04-pins-jump-left-1024.png"><img src="S04-pins-jump-left-1024.png" alt="05 · 노출 납땜 핀 — 핀 위 오른쪽 도약" loading="lazy"></a><figcaption>핀 위 오른쪽 도약 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="S04-pins-jump-right-1024.png"><img src="S04-pins-jump-right-1024.png" alt="05 · 노출 납땜 핀 — 핀 위 왼쪽 도약" loading="lazy"></a><figcaption>핀 위 왼쪽 도약 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="S04-pins-hit-1024.png"><img src="S04-pins-hit-1024.png" alt="05 · 노출 납땜 핀 — 핀 접촉 피해" loading="lazy"></a><figcaption>핀 접촉 피해 · 입력 검사 · 1024×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 4개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>노출 핀을 기본 점프로 넘어 반대편 평지 착지</li>
+<li>노출 핀을 기본 점프로 넘어 반대편 평지 착지</li>
+<li>노출 핀 도보 접촉 1피해와 낙하 없음</li>
+</ul><a href="S04-1024.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+</section>
+<section id="C07"><h2>06 · 고장 난 팬</h2><p>하부 파손 가드는 정지했을 때 통과한다. 회전 중에는 위 고정 프레임으로 우회한다. 팬 크기는 기존 부품 기준을 유지했다.</p>
+<div data-width="1280"><div class="grid">
+<figure><a href="C07-installed-1280.png"><img src="C07-installed-1280.png" alt="06 · 고장 난 팬 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1280×720</figcaption></figure>
+<figure><a href="C07-fan-stopped-1280.png"><img src="C07-fan-stopped-1280.png" alt="06 · 고장 난 팬 — 정지한 날개 사이 통과" loading="lazy"></a><figcaption>정지한 날개 사이 통과 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="C07-fan-warning-1280.png"><img src="C07-fan-warning-1280.png" alt="06 · 고장 난 팬 — 재가동 예고" loading="lazy"></a><figcaption>재가동 예고 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="C07-fan-hit-1280.png"><img src="C07-fan-hit-1280.png" alt="06 · 고장 난 팬 — 회전 날개 접촉 피해" loading="lazy"></a><figcaption>회전 날개 접촉 피해 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="C07-fan-bypass-1280.png"><img src="C07-fan-bypass-1280.png" alt="06 · 고장 난 팬 — 회전 중 위 고정 프레임 우회" loading="lazy"></a><figcaption>회전 중 위 고정 프레임 우회 · 입력 검사 · 1280×720</figcaption></figure>
+<figure><a href="C07-fan-bypass-landing-1280.png"><img src="C07-fan-bypass-landing-1280.png" alt="06 · 고장 난 팬 — 우회 후 오른쪽 발판 착지" loading="lazy"></a><figcaption>우회 후 오른쪽 발판 착지 · 입력 검사 · 1280×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 6개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>팬 정지 틈을 양쪽에서 도보 통과</li>
+<li>팬 정지 틈을 양쪽에서 도보 통과</li>
+<li>회전 중 아래 창은 1피해</li>
+<li>회전 중 고정 프레임 280→375→280을 지나 평지 무피해 착지</li>
+<li>재시작 뒤 날개 주기 초기화</li>
+</ul><a href="C07-1280.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+<div data-width="1024" hidden><div class="grid">
+<figure><a href="C07-installed-1024.png"><img src="C07-installed-1024.png" alt="06 · 고장 난 팬 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1024×720</figcaption></figure>
+<figure><a href="C07-fan-stopped-1024.png"><img src="C07-fan-stopped-1024.png" alt="06 · 고장 난 팬 — 정지한 날개 사이 통과" loading="lazy"></a><figcaption>정지한 날개 사이 통과 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="C07-fan-warning-1024.png"><img src="C07-fan-warning-1024.png" alt="06 · 고장 난 팬 — 재가동 예고" loading="lazy"></a><figcaption>재가동 예고 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="C07-fan-hit-1024.png"><img src="C07-fan-hit-1024.png" alt="06 · 고장 난 팬 — 회전 날개 접촉 피해" loading="lazy"></a><figcaption>회전 날개 접촉 피해 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="C07-fan-bypass-1024.png"><img src="C07-fan-bypass-1024.png" alt="06 · 고장 난 팬 — 회전 중 위 고정 프레임 우회" loading="lazy"></a><figcaption>회전 중 위 고정 프레임 우회 · 입력 검사 · 1024×720</figcaption></figure>
+<figure><a href="C07-fan-bypass-landing-1024.png"><img src="C07-fan-bypass-landing-1024.png" alt="06 · 고장 난 팬 — 우회 후 오른쪽 발판 착지" loading="lazy"></a><figcaption>우회 후 오른쪽 발판 착지 · 입력 검사 · 1024×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 6개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>팬 정지 틈을 양쪽에서 도보 통과</li>
+<li>팬 정지 틈을 양쪽에서 도보 통과</li>
+<li>회전 중 아래 창은 1피해</li>
+<li>회전 중 고정 프레임 280→375→280을 지나 평지 무피해 착지</li>
+<li>재시작 뒤 날개 주기 초기화</li>
+</ul><a href="C07-1024.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+</section>
+<section id="C04"><h2>피드백 반영 · 점프 갭 복원</h2><p>평지 횡풍을 제거하고 원래 160폭 갭을 복원했다. 양방향 기본 점프로 다시 확인했다.</p>
+<div data-width="1280"><div class="grid">
+<figure><a href="C04-installed-1280.png"><img src="C04-installed-1280.png" alt="피드백 반영 · 점프 갭 복원 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1280×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 3개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>C04에 복원한 160폭 갭 기본 점프로 무피해 통과</li>
+<li>C04에 복원한 160폭 갭 기본 점프로 무피해 통과</li>
+</ul><a href="C04-1280.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+<div data-width="1024" hidden><div class="grid">
+<figure><a href="C04-installed-1024.png"><img src="C04-installed-1024.png" alt="피드백 반영 · 점프 갭 복원 — 정상 배치와 주변 적" loading="lazy"></a><figcaption>정상 배치와 주변 적 · 설치 관찰 · 1024×720</figcaption></figure>
+</div><details><summary>이 방의 검사 결과 3개</summary><ul>
+<li>기존 배치 화면 및 적을 제거한 동작 검사</li>
+<li>C04에 복원한 160폭 갭 기본 점프로 무피해 통과</li>
+<li>C04에 복원한 160폭 갭 기본 점프로 무피해 통과</li>
+</ul><a href="C04-1024.json">위치·체력·화면·포커스 기록 JSON</a></details></div>
+</section>
+<script>document.querySelectorAll('[data-size]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));document.querySelectorAll('[data-width]').forEach(panel=>panel.hidden=panel.dataset.width!==button.dataset.size)}));</script></main></body></html>
