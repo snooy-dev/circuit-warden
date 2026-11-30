@@ -18,7 +18,7 @@ def build():
     subprocess.run(['node', str(Path(__file__).with_name('warden-slash-four-styles.mjs'))], cwd=ROOT, check=True)
     sheets = {m: {s: Image.open(SOURCE / 'game-source' / f'{m}.png' if s == 'original' else OUT / f'{s}-{m}.png').convert('RGBA') for s in STYLES} for m in MOTIONS}
     payload = {m: {s: 'data:image/png;base64,' + base64.b64encode((SOURCE / 'game-source' / f'{m}.png' if s == 'original' else OUT / f'{s}-{m}.png').read_bytes()).decode() for s in STYLES} for m in MOTIONS}
-    actors_root = ROOT / 'art/game-ready/warden'
+    actors_root = ROOT / 'assets/warden'
     clips = json.loads((actors_root / 'animations.json').read_text(encoding='utf-8'))['clips']
     actors = {}
     for m, name in zip(MOTIONS, ['ground-attack', 'air-attack', 'downstrike']):

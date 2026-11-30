@@ -316,7 +316,7 @@ N=월드 객체 수, U=UI 노드 수, R=검사할 월드 렌더 항목 수, V=�
 
 ## 캐릭터 이동 검사
 
-`game/character.py`와 `game/scene.py`가 LevelScene·GameObject·SpritePlayer를 연결한다. `main.py`는 게임 진입점이다. 두 플레이 장면 공통 로더는 `__file__` 기준으로 `art/game-ready/warden/animations.json`과 상대 경로의 PNG 시트를 읽는다. 훈련장 배치와 카메라는 게임 계층이 소유한다.
+`game/character.py`와 `game/scene.py`가 LevelScene·GameObject·SpritePlayer를 연결한다. `main.py`는 게임 진입점이다. 두 플레이 장면 공통 로더는 `__file__` 기준으로 `assets/warden/animations.json`과 상대 경로의 PNG 시트를 읽는다. 훈련장 배치와 카메라는 게임 계층이 소유한다.
 
 게임 기본 창은 1280×720(16:9)이며 시험값은 `view_height=600`, 시트 1배, 기본 지상·공중·공격 이동 속도 240 월드 단위/초, 바닥선 `y=-180`이다. 키 set은 양 방향을 상쇄하며 포커스 상실·최소화에 비운다. 기본 이동은 실제 변위와 방향으로 idle·Run을 선택한다. 훈련장 이동·대시·반동은 지형과 월드 경계를 사용한다. `view_bounds`는 출력 유효성과 전하 도착 시야를 검증하며 독립 캐릭터 검사에서는 이동 경계의 기본값이다. F6/F11은 화면 설정을 바꾸고 Esc는 장면의 일시정지 메뉴에서 처리한다.
 

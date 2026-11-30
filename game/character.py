@@ -97,7 +97,7 @@ def _load_clip(images, animation, root=None):
     return SpriteClip(frames, tuple(ms / 1000 for ms in durations), loop=animation['loop'])
 
 
-WARDEN_ART = Path(__file__).resolve().parents[1] / 'art/game-ready/warden'
+WARDEN_ART = Path(__file__).resolve().parents[1] / 'assets/warden'
 WARDEN_FX = Path(__file__).resolve().parents[1] / 'assets/warden-fx'
 WARDEN_HURT_FLASH = WARDEN_FX.parent / 'combat' / 'flash' / 'warden-hurt.png'
 ATTACK_FX = {'ground-attack': 'ground', 'air-attack': 'air', 'downstrike': 'down'}

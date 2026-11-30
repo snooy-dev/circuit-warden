@@ -61,7 +61,7 @@ def build():
     subprocess.run([sys.executable,str(Path(__file__).with_name('extract-hk-slash.py'))],check=True,cwd=ROOT)
     prepare_frames()
     subprocess.run(['node',str(Path(__file__).with_name('warden-energy-slash.mjs'))],cwd=ROOT,check=True)
-    character=ROOT/'art/game-ready/warden'
+    character=ROOT/'assets/warden'
     clips=json.loads((character/'animations.json').read_text(encoding='utf-8'))['clips']
     sheets={}
     actors={}

@@ -50,3 +50,5 @@ Python + Pico2D 게임 프로젝트다. 사용자는 기획·게임 설계·범�
 - 기존 기능 브랜치를 재사용하기 전에는 [기존 브랜치 동기화](docs/workflow.md#기존-브랜치-동기화)에 따라 사용자 변경을 보존하고 최신 `origin/main`을 merge한다. 장기 작업·PR 준비 때 다시 확인하며 rebase는 이력 재작성에 합의한 개인 작업 브랜치에서만 선택한다.
 - 완료 specs도 docs 반영·검증 근거의 커밋 보존·다른 문서의 참조 없음이 확인된 뒤 후속 정리 변경에서만 제거한다. 미커밋 근거를 먼저 삭제하지 않는다. 과거 맥락은 `git log -- <path>`, `git show <commit>:<path>`로 확인한다.
 - 로컬 스킬 `.agents/skills/`와 도구 `.local-tools/`는 `.git/info/exclude`로만 제외한다. docs·specs·정책·템플릿은 숨기지 않는다. 계정·키는 docs나 Git에 기록하지 않는다.
+
+- `art/` 전체는 로컬 제작 공간이며 Git에 추가하지 않는다(`git add -f` 금지). 게임 실행에 필요한 자산은 `assets/`에 두고 추적한다. 공유 `.gitignore`의 `/art/`를 유지한다. 로컬 art 파일과 과거 자료는 별도 요청 없이 삭제하지 않는다.
