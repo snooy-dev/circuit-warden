@@ -106,10 +106,18 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         self.assertFalse(self.scene.map_open)
         self.assertFalse(layout.buffer_cell or layout.induction or self.scene.character.induction_jump)
 
-    def test_busbar_damage_uses_player_spark_once(self):
+    def test_contacts_warn_then_damage_once_and_grounding_disables_arc(self):
         actor, layout = self.scene.character, self.level.layout
         left, bottom, right, _ = layout.busbar
         actor.x, actor.y = (left + right) / 2, bottom
+        layout.contact_elapsed = 1.5
+        self.level.update(0)
+        self.assertEqual((layout.contact_phase, actor.hp), ('warning', actor.MAX_HP))
+        layout.contact_elapsed = 2.1
+        actor.teleport_guard_remaining = .1
+        self.level.update(0)
+        self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.teleport_guard_remaining = 0
         self.level.update(0)
         self.assertEqual(actor.hp, actor.MAX_HP - 1)
         spark, = (obj for obj in self.level.objects if isinstance(obj, SpriteEffect))
@@ -117,6 +125,65 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
         self.level.update(0)
         self.assertEqual(actor.hp, actor.MAX_HP - 1)
         self.assertEqual([obj for obj in self.level.objects if isinstance(obj, SpriteEffect)], [spark])
+        actor.invulnerability_remaining = 0
+        layout.power_restored = True
+        self.level.update(0)
+        self.assertEqual((layout.contact_phase, actor.hp), ('grounded', actor.MAX_HP - 1))
+
+    def test_residual_charge_is_clickable_once_per_recovery_and_cleared_on_exit(self):
+        actor, layout = self.scene.character, self.level.layout
+        actor.x, actor.y = 1770, -1400
+        actor.view_bounds = layout.rooms['sump']
+        layout.contact_elapsed = 2.8
+        self.level.update(0)
+        charge = self.level.residual_charge
+        self.assertTrue(charge.can_activate(actor.center))
+        layout.contact_elapsed = 4.18
+        self.level.cast_charge()
+        skill_charges = tuple(self.level.skill_charges)
+        self.assertTrue(skill_charges)
+        sites = tuple(self.level.charges[:len(layout.charge_sites)])
+        self.level.mode._teleport(charge, actor.center)
+        self.assertEqual(actor.center, layout.residual_position)
+        self.assertTrue(charge.spent)
+        self.level.update(.01)
+        self.assertIs(self.level.residual_charge, charge)
+        self.level.update(.03)
+        self.assertIsNone(self.level.residual_charge)
+        self.assertNotIn(charge, self.level.charges)
+        self.assertIsNotNone(self.level.mode.teleport_link.level)
+        self.level.update(.12)
+        self.level.mode.after_update()
+        self.assertIsNone(self.level.mode.teleport_link)
+        self.assertEqual(tuple(self.level.charges), sites + skill_charges)
+        layout.contact_elapsed = 2.8
+        self.level.update(0)
+        self.assertIsNotNone(self.level.residual_charge)
+        self.level.mode.pending_charge = self.level.residual_charge
+        layout.power_restored = True
+        self.level.update(0)
+        self.assertIsNone(self.level.residual_charge)
+        self.assertIsNone(self.level.mode.pending_charge)
+        layout.power_restored = False
+        layout.contact_elapsed = 2.8
+        self.level.update(0)
+        actor.x, actor.y = layout.player_start
+        self.level.update(0)
+        self.assertIsNone(self.level.residual_charge)
+        self.assertEqual(tuple(self.level.charges), sites)
+
+    def test_contacts_clear_the_air_above_both_outside_leads(self):
+        actor, layout = self.scene.character, self.level.layout
+        left, floor, right, _ = layout.contact_bounds
+        layout.contact_elapsed = 2.2
+        actor.y = floor + 16
+        for x in (left - actor.body.bounds[2] + 4, right - actor.body.bounds[0] - 4):
+            actor.x = x
+            self.level.update(0)
+            self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.x = (left + right) / 2
+        self.level.update(0)
+        self.assertEqual(actor.hp, actor.MAX_HP - 1)
 
     def start_opening(self):
         self.level.reset_combat()

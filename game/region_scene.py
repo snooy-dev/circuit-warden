@@ -4,14 +4,17 @@ import pico2d.pico2d as pico
 
 from engine.rendering.drawing import _sdl
 from game_framework import Canvas, Collider, GameObject, ImageStore, Label, LevelScene, RenderItem, draw_image
-from game_framework.collision import blocking_contact
+from game_framework.collision import blocking_contact, overlaps
 
 from .character import Character, load_clips
 from .charge import ChargeArt
 from .effects import SpriteEffect, TransientEffect
 from .encounters import ENCOUNTERS, room_encounters
 from .enemy import ENEMY_TYPES, load_enemy_clips
+from .gimmick_art import GimmickArt
 from .layered_environment import LayeredEnvironment
+from .level_gimmicks import (COVER_BOUNDS, COVER_DROP_SECONDS, COVER_KEY, WIND_BOUNDS,
+                             WIND_CYCLE, WIND_SPEED, cycle_phase, hits_fastener)
 from .level_pits import LevelPits
 from .region_rooms import REGIONS
 from .room_camera import CameraRig, CameraZone
@@ -28,6 +31,7 @@ class RegionMap(GameObject):
     def __init__(self, images, buffer_cell):
         super().__init__()
         self.images = images
+        self.gimmick_art = GimmickArt(images)
         self.exit_sensor = images.load('levels/environment/components/service-sensor.png')._borrow()
         self.shutter = images.load('levels/environment/structure/shutter.png')._borrow()
         _sdl(pico.SDL_SetTextureScaleMode(self.exit_sensor.texture, pico.SDL_ScaleModeNearest))
@@ -36,9 +40,13 @@ class RegionMap(GameObject):
         self.opened = set()
         self.completed = False
         self.room_id = None
+        self.wind_elapsed = 0.
+        self.cover_fraction = 0.
 
     def load(self, room_id):
         self.room_id = room_id
+        self.wind_elapsed = 0.
+        self.cover_fraction = float(COVER_KEY in self.opened) if room_id == 'S04' else 0.
         region = region_of(room_id)
         rooms = REGIONS[region]
         self.rooms = {key: (0, 0, *room.size) for key, room in rooms.items()}
@@ -49,10 +57,12 @@ class RegionMap(GameObject):
                 lambda: self.room.terrain, lambda: self.room_id)
         self.scenery = self.environments[region]
         self.mouths = region_mouths(room_id, self.room)
-        self.physical_terrain = self.room.terrain
         self.set_colliders()
 
     def set_colliders(self):
+        self.physical_terrain = self.room.terrain
+        if self.room_id == 'S04' and self.cover_fraction == 1:
+            self.physical_terrain += (COVER_BOUNDS,)
         shutters = []
         for m in self.mouths:
             if self.locked(self.gate(m.destination)):
@@ -64,6 +74,28 @@ class RegionMap(GameObject):
 
     def update(self, dt):
         self.scenery.update(dt)
+        player = self.level.player
+        if self.room_id == 'C04':
+            self.wind_elapsed += dt
+            if (self.wind_phase == 'active' and player.state not in ('dash', 'hurt')
+                    and not player.teleport_guard_remaining and overlaps(player.hurt_box, WIND_BOUNDS)):
+                player.x = player.clamped_horizontal_target(player.x + WIND_SPEED * dt)
+        elif self.room_id == 'S04' and COVER_KEY in self.opened and self.cover_fraction < 1:
+            progress = self.cover_fraction + dt / COVER_DROP_SECONDS
+            if progress >= 1 and not overlaps(player.hurt_box, COVER_BOUNDS):
+                self.cover_fraction = 1.
+                self.set_colliders()
+            else:
+                # 낙하 중인 워든의 몸통 안에 새 고체를 만들지 않는다.
+                self.cover_fraction = min(.99, progress)
+
+    @property
+    def wind_phase(self):
+        return cycle_phase(self.wind_elapsed, WIND_CYCLE)
+
+    def release_cover(self, sweeps):
+        if self.room_id == 'S04' and COVER_KEY not in self.opened and any(map(hits_fastener, sweeps)):
+            self.opened.add(COVER_KEY)
 
     def on_destroy(self):
         for scenery in self.environments.values():
@@ -139,7 +171,19 @@ class RegionMap(GameObject):
             draw_image(image, transform, bounds, opacity, source=(width * locked, 0, width, height))
 
     def render_items(self):
-        return (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))
+        items = (*self.scenery.items, RenderItem(self.draw_exits, draw_order=-2))
+        if self.room_id == 'S04':
+            # 같은 순서에서 맵이 워든보다 먼저 그려지며 덮개는 갭 암부 위에 놓인다.
+            return (*items, RenderItem(self._draw_cover, draw_order=0))
+        if self.room_id == 'C04':
+            return (*items, RenderItem(self._draw_wind, draw_order=-1))
+        return items
+
+    def _draw_cover(self, transform, opacity):
+        self.gimmick_art.draw_cover(transform, opacity, COVER_BOUNDS, self.cover_fraction)
+
+    def _draw_wind(self, transform, opacity):
+        self.gimmick_art.draw_wind(transform, opacity, WIND_BOUNDS, self.wind_phase, self.wind_elapsed)
 
 
 class RegionLevel(GameplayLevel):
@@ -169,6 +213,10 @@ class RegionLevel(GameplayLevel):
         self.player = self.spawn(Character(clips, self._show_motion_fx))
         self.player.hp = self.entry_hp
         self.player.induction_jump = self.entry_induction
+
+    def _update_environment(self):
+        super()._update_environment()
+        self.layout.release_cover(self.player.attack_sweeps)
 
     def enter_room(self, room_id, previous=None):
         self.save_enemies()

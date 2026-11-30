@@ -1,0 +1,110 @@
+{
+  "area": "S04",
+  "driver": "windows",
+  "window": [
+    1280,
+    720
+  ],
+  "output": [
+    1280,
+    720
+  ],
+  "world_buffer": [
+    640,
+    360
+  ],
+  "passed": true,
+  "results": [
+    {
+      "check": "고정쇠 공격 및 다리 통과",
+      "from_side": "left",
+      "position": [
+        1186.5503439992904,
+        172.0
+      ],
+      "hp": 5
+    },
+    {
+      "check": "SDL 보행 S04→S05→S04 열린 다리 보존"
+    },
+    {
+      "check": "Esc 재시작 뒤 덮개 초기화",
+      "from_side": "left"
+    },
+    {
+      "check": "고정쇠 공격 및 다리 통과",
+      "from_side": "right",
+      "position": [
+        1011.2079599993302,
+        172.0
+      ],
+      "hp": 5
+    },
+    {
+      "check": "Esc 재시작 뒤 덮개 초기화",
+      "from_side": "right"
+    }
+  ],
+  "captures": [
+    {
+      "file": "S04-closed-left-1280.png",
+      "stage": "closed-left",
+      "time": 0.058,
+      "position": [
+        967.0,
+        172.0
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-falling-1280.png",
+      "stage": "falling",
+      "time": 0.26,
+      "position": [
+        967.0,
+        172.0
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-bridge-1280.png",
+      "stage": "bridge",
+      "time": 1.041,
+      "position": [
+        1077.1723360002507,
+        172.0
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    },
+    {
+      "file": "S04-closed-right-1280.png",
+      "stage": "closed-right",
+      "time": 2.764,
+      "position": [
+        1177.9887599997455,
+        172.0
+      ],
+      "camera": [
+        818.0,
+        360.0
+      ],
+      "hp": 5,
+      "observation_only": false
+    }
+  ]
+}

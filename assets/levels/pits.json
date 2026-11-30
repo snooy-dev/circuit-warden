@@ -36,21 +36,6 @@
   "cooling": {
     "C04": [
       {
-        "id": "C04-wide",
-        "left": 460,
-        "right": 620,
-        "bottom": -80,
-        "top": 178,
-        "respawn_left": [
-          364,
-          178
-        ],
-        "respawn_right": [
-          716,
-          178
-        ]
-      },
-      {
         "id": "C04-medium",
         "left": 1060,
         "right": 1180,

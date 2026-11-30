@@ -1,6 +1,7 @@
 """실제 갭의 양방향 낙하·상태 정리·진행 보존을 SDL 자산으로 검사한다."""
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pico2d.pico2d as pico
@@ -8,6 +9,7 @@ import pico2d.pico2d as pico
 from game.character import BODY_HEIGHT
 from game.charge import Charge
 from game.enemy import Enemy
+from game.level_gimmicks import COVER_BOUNDS, COVER_KEY, WIND_SPEED
 from game.region_scene import RegionScene
 from game.teleport_link import TeleportLink
 from tests.integration import test_character_scene
@@ -116,8 +118,61 @@ class LevelPitTests(unittest.TestCase):
         self.assertEqual(level.pits.sides[pit['id']], 'left')
         level.enter_room('C04')
         level.pits.observe(level.player)
-        self.assertEqual({entry['id'] for entry in level.pits.pits}, {'C04-wide', 'C04-medium'})
+        self.assertEqual({entry['id'] for entry in level.pits.pits}, {'C04-medium'})
         self.assertNotIn(pit['id'], level.pits.sides)
+
+    def test_cover_requires_a_reaching_blade_and_restores_on_return(self):
+        level = self.scene.level
+        for x, facing in ((1000, 1), (1180, -1)):
+            with self.subTest(x=x):
+                level.enter_room('S04')
+                actor, layout = level.player, level.layout
+                actor.x, actor.y = x, 172
+                actor.view_bounds = (0, 0, 1490, 720)
+                actor.facing = -facing
+                strike = SimpleNamespace(type=pico.SDL_MOUSEBUTTONDOWN, button=pico.SDL_BUTTON_LEFT)
+                actor.control(strike)
+                level.update(.5)
+                self.assertNotIn(COVER_KEY, layout.opened)
+                actor.facing = facing
+                actor.control(strike)
+                level.update(.2)
+                self.assertIn(COVER_KEY, layout.opened)
+                self.assertLess(layout.cover_fraction, 1)
+                level.update(.6)
+                self.assertIn(COVER_BOUNDS, layout.physical_terrain)
+                actor.x, actor.y = 1100, 172
+                self.assertTrue(actor.grounded)
+                level.enter_room('S05')
+                level.enter_room('S04')
+                self.assertIn(COVER_BOUNDS, layout.physical_terrain)
+                level.reset_combat()
+                level.enter_room('S04')
+                self.assertNotIn(COVER_BOUNDS, layout.physical_terrain)
+                self.assertNotIn(COVER_KEY, layout.opened)
+
+    def test_fan_push_stays_on_ground_and_reverse_walk_and_guard_work(self):
+        level = self.scene.level
+        level.enter_room('C04')
+        actor, layout = level.player, level.layout
+        actor.x, actor.y = 500, 178
+        actor.view_bounds = (0, 0, 1610, 720)
+        layout.wind_elapsed = 1.6
+        level.update(.2)
+        self.assertAlmostEqual(actor.x, 500 + WIND_SPEED * .2)
+        self.assertTrue(actor.grounded)
+        actor.pressed.add(pico.SDLK_a)
+        level.update(.2)
+        self.assertLess(actor.x, 500)
+        actor.pressed.clear()
+        actor.teleport_guard_remaining = .25
+        x = actor.x
+        level.update(.2)
+        self.assertEqual(actor.x, x)
+        self.assertEqual(actor.hp, actor.MAX_HP)
+        actor.x = 800
+        level.update(.2)
+        self.assertEqual(actor.x, 800)
 
     def test_charge_escape_rearms_fall_from_new_safe_side(self):
         level = self.scene.level

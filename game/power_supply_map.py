@@ -11,7 +11,9 @@ from game_framework.collision import blocking_contact, overlaps
 from .character import BODY_HEIGHT, Character
 from .encounters import room_encounters
 from .environment_atmosphere import atmospheric_pass
+from .gimmick_art import GimmickArt
 from .layered_environment import LayeredEnvironment, intersects, parallax_bounds
+from .level_gimmicks import CONTACT_CYCLE, cycle_phase
 from .room_camera import EXIT_REVEAL, CameraZone, ExitView, vertical_spans
 
 
@@ -41,6 +43,14 @@ class PowerSupplyMap(GameObject):
                              for item in data['collision']['power_devices'])
         self.boss_gate = next(bounds for kind, bounds in self.devices if kind == 'boss-shutter')
         self.busbar = self._rect(*data['collision']['busbar'])
+        left, floor, right, _ = self.busbar
+        self.contact_bounds = (left, floor, right, floor + 40)
+        # 바닥의 누전선, 양쪽 금속 단자, 위로 튀는 중앙 방전의 외곽이다.
+        self.contact_damage_regions = ((left, floor, right, floor + 5),
+                                       (left + 15, floor, right - 15, floor + 29),
+                                       (left + 36, floor, right - 36, floor + 40))
+        self.residual_position = (right + 90, floor + 140 + BODY_HEIGHT / 2)
+        self.gimmick_art = GimmickArt(images)
         self.stations = {item['id']: (item, self._point(item['x'], item['y']))
                          for item in data['interactions']}
         self.room_names = {room['id']: room['name'] for room in data['camera']['rooms']}
@@ -130,7 +140,7 @@ class PowerSupplyMap(GameObject):
         self.power_inlet = images.load(MAP_FILE.parent / 'power-inlet-terminals.png')._borrow()
         self.items.append(RenderItem(partial(self.scenery.draw_in_room, self.start_room,
                                             self._draw_power_inlet), -3))
-        self.items.append(RenderItem(self._draw_busbar, -1, self.busbar))
+        self.items.append(RenderItem(self._draw_contacts, -1, self.contact_bounds))
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
         sizes = {'relay': (116, 88), 'latch': (76, 64), 'output': (152, 96),
@@ -197,10 +207,15 @@ class PowerSupplyMap(GameObject):
 
     def update(self, dt):
         self.scenery.update(dt)
+        if not self.power_restored and self._visible_room() == 'sump':
+            self.contact_elapsed += dt
+        else:
+            self.contact_elapsed = 0.
         self.notice_time = max(0, self.notice_time - dt)
         self.rotor_angle = (self.rotor_angle + self.rotor_speed * dt) % 360
 
     def reset(self):
+        self.contact_elapsed = 0.
         self.induction = self.buffer_cell = False
         self._last_room = self.start_room
         self.visited = {self.start_room}
@@ -274,9 +289,13 @@ class PowerSupplyMap(GameObject):
         self.notice_time = 4
         self._place_devices()
 
-    def damage_on_busbar(self, player):
-        if (not self.power_restored and not player.teleport_guard_remaining
-                and overlaps(player.hurt_box, self.busbar)):
+    @property
+    def contact_phase(self):
+        return 'grounded' if self.power_restored else cycle_phase(self.contact_elapsed, CONTACT_CYCLE)
+
+    def damage_on_contacts(self, player):
+        if (self.contact_phase == 'active' and not player.teleport_guard_remaining
+                and any(overlaps(player.hurt_box, area) for area in self.contact_damage_regions)):
             left, _, right, _ = self.busbar
             direction = -1 if player.x < (left + right) / 2 else 1
             if player.take_hit(direction):
@@ -342,13 +361,10 @@ class PowerSupplyMap(GameObject):
         return ('terrain' in self.scenery.visible_layers and intersects(bounds, transform.bounds)
                 and any(intersects(bounds, part) for part in self.footprints[self._visible_room()]))
 
-    def _draw_busbar(self, transform, opacity):
-        if not self._visible_device(self.busbar, transform):
-            return
-        self.scenery.draw_terrain(self.busbar, transform, opacity)
-        if not self.power_restored:
-            x, y, r, t = self.busbar
-            draw_rect(transform, (x, t-4, r, t), (255, 172, 56), opacity)
+    def _draw_contacts(self, transform, opacity):
+        if self._visible_device(self.contact_bounds, transform):
+            self.gimmick_art.draw_contacts(transform, opacity, self.contact_bounds,
+                                           self.contact_phase, self.contact_elapsed)
 
     def _draw_device(self, kind, bounds, transform, opacity):
         x, y, r, t = bounds
