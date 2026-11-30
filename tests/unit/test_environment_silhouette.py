@@ -1,6 +1,7 @@
 import unittest
 
 from game.environment_silhouette import darkness, playable_space, silhouette_mesh, subtract_openings
+from game.layered_environment import _case_mesh
 
 
 def contains(rects, x, y):
@@ -8,6 +9,19 @@ def contains(rects, x, y):
 
 
 class EnvironmentSilhouetteTests(unittest.TestCase):
+    def test_case_fragments_share_lighting_vertices_at_step_seams(self):
+        openings = ((20, 40, 500, 200), (400, 200, 750, 500))
+        vertices, indices = _case_mesh(openings, 0, 0, 0, 0)
+        points = {(x,y) for x,y,_,_ in vertices}
+        # 조각 공유변 중간에 한쪽만 갖는 정점이 있으면 조명 보간이 달라진다.
+        for i in range(0,len(indices),3):
+            triangle = [vertices[indices[i+j]][:2] for j in range(3)]
+            for (x,y),(a,b) in zip(triangle,triangle[1:]+triangle[:1]):
+                if x == a:
+                    self.assertFalse(any(px == x and min(y,b)<py<max(y,b) for px,py in points))
+                elif y == b:
+                    self.assertFalse(any(py == y and min(x,a)<px<max(x,a) for px,py in points))
+
     def test_overlapping_solids_and_door_openings_keep_exact_playable_union(self):
         rooms = ((0, 0, 500, 400), (500, 120, 560, 230))
         solids = ((0, 0, 260, 100), (200, 0, 400, 190), (0, 340, 500, 400))

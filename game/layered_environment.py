@@ -14,7 +14,7 @@ from .environment_atmosphere import AtmosphereTarget, airborne, distant, tinted,
 from .environment_assemblies import CLEAR_CORNERS, RECESSED_CORNERS, COMPONENTS, asset_path, assembly, component_width
 from .environment_compositions import COMPOSITIONS, walk_section_for
 from .environment_dust import deposits, draw_dust, draw_component_dust
-from .environment_edges import draw_sections, grounded_solids
+from .environment_edges import grounded_solids
 from .environment_platforms import WalkSection, draw_mounts, draw_walk_section
 from .environment_silhouette import draw_silhouette, playable_space
 from .room_camera import EXIT_REVEAL
@@ -74,13 +74,18 @@ def _case_mesh(openings, left, bottom, reverse_x, reverse_y, limits=None):
     clip_left, clip_right = (left, right) if limits is None else (max(left, limits[0]), min(right, limits[1]))
     if clip_left >= clip_right:
         return (), ()
-    for l, b, r, t in outside_rects((clip_left,bottom,clip_right,top), openings):
-        cols, rows = max(1, ceil((r-l)/80)), max(1, ceil((t-b)/80))
+    pieces = outside_rects((clip_left,bottom,clip_right,top), openings)
+    # 잘린 사각형마다 조명 격자를 재시작하지 않는다. 공유 변의 정점도 공유한다.
+    xs = sorted({clip_left,clip_right,*(left+i*80 for i in range(1,ceil(STOCK_WIDTH/80))),
+                 *(x for a,_,c,_ in pieces for x in (a,c))})
+    ys = sorted({bottom,top,*(bottom+i*80 for i in range(1,ceil(STOCK_HEIGHT/80))),
+                 *(y for _,b,_,t in pieces for y in (b,t))})
+    for l, b, r, t in pieces:
+        xx,yy = tuple(x for x in xs if l<=x<=r),tuple(y for y in ys if b<=y<=t)
+        cols,rows = len(xx)-1,len(yy)-1
         first = len(corners)
-        for row in range(rows+1):
-            y = b+(t-b)*row/rows
-            for col in range(cols+1):
-                x = l+(r-l)*col/cols
+        for row,y in enumerate(yy):
+            for col,x in enumerate(xx):
                 depth = min(hypot(max(a-x, 0, x-c), max(d-y, 0, y-e)) for a,d,c,e in openings)
                 light = exp(-depth/120)
                 # 지형 단면은 빛의 색만 바뀐다. 배경이 비치는 알파 음영은 쓰지 않는다.
@@ -243,13 +248,13 @@ class LayeredEnvironment:
                     elif not fixed:
                         self.draw_terrain(bounds, transform, opacity)
             doorways = self.doors.get(key, ())
-            draw_sections(solids, room, self.image, transform, opacity,
-                          rim=self.platform_faces.get(key, ()), footprint=self.platform_footprints.get(key, ()),
-                          doorways=doorways, region=self.region)
+            # 몸체는 _draw_case의 연속 재질로 한 번만 채운다. 얇은 충돌 림을
+            # 별도 단면으로 재도장하면 문과 단차에서 16px 직각 띠가 생긴다.
             for bounds, section, suspended in walk_faces:
                 if suspended and bounds[2]-bounds[0] < 480:
                     draw_mounts(bounds, transform, opacity)
-                draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids, doorways=doorways)
+                draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids,
+                                  doorways=doorways, blend_bottom=not suspended)
             if key in self.openings:
                 openings = playable_space(tuple(self.openings[key]), solids)
                 limits = None

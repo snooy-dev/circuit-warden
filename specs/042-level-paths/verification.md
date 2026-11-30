@@ -112,3 +112,18 @@ S05/S06/C01/C02/C06의 두 창 크기 화면10장을 포함해106PNG를 로컬 `
 ## 남은 사항
 
 트랩 수정 방향·재검토와 사용자 직접 재미·난이도 평가는 남아 있다. 자동 검사로 원작과의 프레임별 동일성이나 전체39실의 새 플레이 평가를 주장하지 않는다. 트랩 구현까지 포함한 전체 요청을 완료로 표시하지 않는다.
+
+## 첨부 화면의 지형 경계 수정
+
+사용자 첨부4장의 벽·천장 명암 띠, 단차 세로띠와 고정 바닥 캡 이음을 수정했다. 공통 금속 몸체 위에 별도 단면을 덧그리던 패스를 제거하고 조명 격자를 공유한다. 고정 지형 캡의 아래45%는 공통 몸체로 연결하며, 상면·먼지·공중 발판 하단은 유지한다. 충돌·방 연결·이동면 좌표는 변경하지 않았다.
+
+실제 Engine SDL 창의5시점(core 상층·가운데 팔, crown, S06, C04) 렌더에서 지형10,807표본의 배경 비침0을 확인했다. 같은 시점의 전후4쌍과 가운데 팔 최종 화면을 직접 열어 표시된 재질 띠·이음의 제거를 확인했다. [전후 비교](../../docs/figures/level-edge-fix/index.html). 논리 지형 자체의 작은 직각 단차는 유지한다.
+
+```powershell
+.\.venv\Scripts\python.exe art/level-design/edge-fix-capture.py after
+.\.venv\Scripts\python.exe -m tests.smoke.platform_surface_smoke
+.\.venv\Scripts\python.exe -m unittest tests.unit.test_environment_silhouette
+git diff --check
+```
+
+플랫폼 SDL 검사의 금속60표본·먼지12범위, 암부·공유 조명 정점 검사7개와 공백 검사를 통과했다. 첫 명령의 캡처 도구는 로컬 제작 공간에 보존했다. 변경이 없는 충돌·이동·낙하 검사는 이전 결과를 재사용했고 전체 회귀는 실행하지 않았다. 주요 기믹은 별도 로컬 검토 자료 `art/level-design/trap-review.html`로 정리했으며 게임 적용은 보류했다. 현재 렌더 규칙은 docs/level-environments.md에 반영했다.
