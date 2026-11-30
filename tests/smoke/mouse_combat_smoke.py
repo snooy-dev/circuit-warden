@@ -40,7 +40,7 @@ class MouseCombatSmoke(CombatSmoke):
             self.click((actor.x + 150 * side, actor.center[1]))
             yield from self.wait_until(lambda: actor.state == 'attack')
             assert actor.attack_facing == side and actor.move_direction == -side
-            assert self.level.impact_shake.extent == .025
+            assert self.level.impact_shake.extent == 0
             self.screenshot = f'mouse-{label}'
             yield .05
             push_key(move, pico.SDL_KEYUP)

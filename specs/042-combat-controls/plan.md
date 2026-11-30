@@ -4,7 +4,7 @@
 
 ## Summary
 
-기존 Character 입력 예약에 클릭 방향을 보관하고 GameplayMode에서 월드 좌표를 전달한다. GameplayLevel의 단일 기술 전하를 집합으로 바꾸고 기존 유효 도착·소비·초기화 경로를 공유한다. ImpactShake에 약한 공격 반응을 추가한다.
+기존 Character 입력 예약에 클릭 방향을 보관하고 GameplayMode에서 월드 좌표를 전달한다. GameplayLevel의 단일 기술 전하를 집합으로 바꾸고 기존 유효 도착·소비·초기화 경로를 공유한다. 최초 구현의 약한 공격 시작 반응은 후속 [043 계획](../043-hit-camera-shake/plan.md)에 따라 실제 적중 반응으로 대체한다.
 
 ## Technical Context
 
