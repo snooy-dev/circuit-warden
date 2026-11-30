@@ -1,10 +1,13 @@
 """공중 아래 베기의 타이밍과 판정 크기."""
 
+from .combat_feedback import REFERENCE_SCALE
+
 
 WINDUP = .030
 ACTIVE_END = .120
 DURATION = .210
 IMPACT_FRAME = 1
-BOUNCE_SPEED = 550
+BOUNCE_SECONDS = .25
+BOUNCE_SPEED = 12 * REFERENCE_SCALE
 REACH = 76
 HALF_WIDTH = 27
