@@ -193,9 +193,6 @@ PART_PLACEMENTS = {
 STATIONS = [
  ('output','output',570,632),('relay','relay',6550,2796),('hatch-release','latch',6850,2006),
  ('pickup','inductor',700,2428),('buffer','buffer',5500,350),
- ('intake-tap','conduit',1400,1352,'roof-tap'),('roof-tap','conduit',3630,632,'intake-tap'),
- ('coil-tap','conduit',470,2656,'blind-tap'),('blind-tap','conduit',1310,2040,'coil-tap'),
- ('window-tap','conduit',4700,1506,'crown-tap'),('crown-tap','conduit',4830,516,'window-tap'),
 ]
 # 일반 적의 배치 원본은 encounters.json이다. 맵에는 보스의 방·바닥만 남긴다.
 ENEMIES = [('power_assembly',2120,632,1750,2400)]
@@ -230,8 +227,8 @@ for room, left, right, floor, opens_right in (
 LEDGES = {room: [(x, y, w) for x, y, w, _ in pieces] for room, pieces in PLATFORMS.items()}
 PART_PLACEMENTS = {room: [(name, source_x(x), source_y(y, room), w, h) for name, x, y, w, h in pieces]
                    for room, pieces in PART_PLACEMENTS.items()}
-STATIONS = [(key, kind, source_x(x), source_y(y, 'porcelain' if key == 'buffer' else None), *links)
-            for key, kind, x, y, *links in STATIONS]
+STATIONS = [(key, kind, source_x(x), source_y(y, 'porcelain' if key == 'buffer' else None))
+            for key, kind, x, y in STATIONS]
 ENEMIES = [(kind, source_x(x), source_y(y), source_x(lo), source_x(hi)) for kind, x, y, lo, hi in ENEMIES]
 CHARGE_PADS = {room: [(source_x(x), source_y(y, room)) for x, y in pads] for room, pads in CHARGE_PADS.items()}
 

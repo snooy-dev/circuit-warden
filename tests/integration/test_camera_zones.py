@@ -229,26 +229,3 @@ class CameraZoneTests(PowerSupplyFixture):
                 self.assertEqual(visited, {'rift', 'catch'})
                 self.assertEqual(scene.active_room, 'catch')
                 self.assertTrue(actor.grounded)
-
-    def test_winding_contact_reframes_the_distant_destination_before_draw(self):
-        scene, layout, actor = self.scene, self.level.layout, self.scene.character
-        layout.induction = actor.induction_jump = True
-        for width in (1280, 1024):
-            for station_id in ('intake-tap', 'roof-tap'):
-                with self.subTest(width=width, station=station_id):
-                    scene.engine.viewport = (0, 0, width, 720)
-                    station, (x, y) = layout.stations[station_id]
-                    _, destination = layout.stations[station['to']]
-                    self.place_player(x, y-BODY_HEIGHT/2)
-                    origin = scene.active_room
-                    self.assertTrue(actor.grounded)
-                    self.assert_player_visible()
-                    self.key(pico.SDLK_w)
-                    self.assertEqual(actor.center, destination)
-                    self.assertNotEqual(scene.active_room, origin)
-                    self.assertEqual(scene.active_room, layout.room_at(destination))
-                    self.assertEqual(scene.camera_rig.velocity, (0, 0))
-                    self.assert_player_visible()
-                    scene.update(DT)
-                    self.key(pico.SDLK_w, down=False)
-                    self.assert_player_visible()

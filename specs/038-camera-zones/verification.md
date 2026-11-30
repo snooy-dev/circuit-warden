@@ -56,6 +56,28 @@ tests.smoke.camera_smoke --output-dir tmp/camera-zones/shaft-final --case rift-s
 
 최신 main의 적 크기·피격 밀침 때문에 기존 벽 점프 검사가 원래 카메라에서도 실패했다. 해당 카메라 검사와 샤프트 입력 검사에서 적을 제거해 피격을 분리했다. 게임의 적·전투 코드는 변경하지 않았다.
 
-추가로 실행한 카메라 통합 모듈의 기존 `test_winding_contact_reframes_the_distant_destination_before_draw`는 intake-tap→roof-tap에서 두 크기 모두 실패했다. 원래 카메라에서도 목적지 중심 (-1340,805.5)의 몸통이 고정 지형 (-1530,764,-1340,890)과 겹쳐 `can_place_center=False`였다. 카메라 변경과 독립적인 기존 배치 문제로 남기며 이번 통과 수에 포함하지 않는다.
+추가로 실행한 카메라 통합 모듈의 기존 `test_winding_contact_reframes_the_distant_destination_before_draw`는 intake-tap→roof-tap에서 두 크기 모두 실패했다. 원래 카메라에서도 목적지 중심 (-1340,805.5)의 몸통이 고정 지형 (-1530,764,-1340,890)과 겹쳐 `can_place_center=False`였다. 카메라 변경과 독립적인 기존 배치 문제이며 당시 통과 수에 포함하지 않았다. 후속 사용자 요청으로 접점 이동 기능 전체를 제거하여 해당 목적지와 검사는 더 이상 사용하지 않는다.
 
 전체 회귀·전체 탐험·사용자 직접 조작감 평가는 실행하지 않았다. 지정 위치 화면·자동 입력·사용자 직접 확인을 구분한다. architecture·progress와 038 spec·plan·tasks를 갱신했으며 README·아트·의존성은 수정하지 않았다. 관련 변경·화면 근거를 로컬 커밋한다.
+
+## 고정 권선 접점 이동 제거
+
+2026-11-30 사용자 요청으로 FR-010 적용. 세 쌍의 conduit 배치와 생성 원본, W 순간이동·표시·안내, 해당 이동 전용 카메라 초기화를 제거했다. 코어 획득 안내는 공중 점프만 안내한다. 기존 목적지 지형 겹침은 이동 기능과 목적지 데이터가 제거되어 더 이상 적용되지 않는다. 보조 권선의 추가 점프·전하 클릭 이동·접지·클램프·선택 보상은 유지한다.
+
+게임 Python `D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B -m unittest` 뒤에 아래 목록 실행: **22개, 9.074초, OK**.
+
+```text
+tests.integration.test_power_supply_flow
+tests.integration.test_camera_zones
+tests.integration.test_charge_scene.ChargeSceneTests.test_power_room_change_discards_skill_charges_and_keeps_cooldown
+tests.integration.test_charge_scene.ChargeSceneTests.test_skill_cast_preserves_air_action_and_each_charge_is_spent_once
+tests.integration.test_downstrike.DownstrikeTests.test_strike_restores_one_use_of_the_winding_core
+```
+
+실제 Windows SDL 1280×720에서 `D:/GitHub/circuit-warden/.venv/Scripts/python.exe -B art/verify-winding-removal/verify.py`를 실행했다. 여섯 기존 접점 위치에 지정 배치해 실제 W 입력 직전/직후 좌표·방 동일, 이동 안내 없음, 보조 권선 W 획득·Space 추가 공중 점프·좌클릭 전하 도착·Tab 지도 표시를 확인했다. 전투와 분리하기 위해 적을 제거했으며 시작점부터 탐험한 검사는 아니다. 화면 10장을 직접 관찰했다. [화면 모음](../../docs/figures/winding-removal/overview.jpg). 검증 도구는 출력 경로를 인자로 받도록 `tests.smoke.winding_removal_smoke --output-dir <경로>`에 보존했다.
+
+맵과 배치 생성 원본의 남은 상호작용 5개 ID 일치, conduit와 연결 목적지 부재를 확인했다. 최초 확인 명령에서 JSON 키를 stations로 잘못 지정해 실패했고 실제 interactions 키로 정정하여 통과했다. 접점 전용 PNG는 기존 아트 기록으로 남지만 게임에서 로드·표시하지 않는다.
+
+추가로 실행한 관련 3모듈 45검사 중 43개 통과, 훈련장 `test_link_endpoints_same_position_and_rapid_chain_lifetime`와 `test_real_art_shared_phase_draw_and_cleanup` 2개 실패였다. 변경 전 `58c401d`의 scene 코드를 메모리에 로드해 같은 실패(연쇄 이동 visual_center의 Y 차이, SDL_UpdateTexture mock 기대)를 재현했다. 이번 제거의 필수 표적 검사와 독립적인 기존 문제로 남긴다. 전체 탐험 smoke는 완료하지 않았고 통과로 세지 않는다. 기존 탐험 도구에서 제거된 접점 사용 구간은 정리했으며 접지 이후 출력 필터의 지정 위치에서 지도·보스·출력을 검사하는 분할 검사임을 명시했다. 전체 회귀와 사용자 직접 플레이 평가는 실행하지 않았다.
+
+현재 게임 설계·방 배치·기본 조작·기술 구조·진행 상태와 038 spec/plan/tasks를 동기화했다. 기존 감사의 접점 설명도 현재 기준으로 정리했다. README·게임 의존성·다른 이동 규칙은 변경하지 않았으며 관련 변경과 화면 근거를 로컬 커밋한다.

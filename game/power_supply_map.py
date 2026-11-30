@@ -134,7 +134,7 @@ class PowerSupplyMap(GameObject):
         for kind, bounds in self.devices:
             self.items.append(RenderItem(partial(self._draw_device, kind, bounds), -1, bounds))
         sizes = {'relay': (116, 88), 'latch': (76, 64), 'output': (152, 96),
-                 'conduit': (92, 88), 'inductor': (80, 88), 'buffer': (48, 72)}
+                 'inductor': (80, 88), 'buffer': (48, 72)}
         for station, (info, (x, y)) in self.stations.items():
             prop = info['kind']
             w, h = sizes[prop]
@@ -240,8 +240,6 @@ class PowerSupplyMap(GameObject):
         key = self._interaction(player)
         if key is None:
             return None
-        if self.stations[key][0]['kind'] == 'conduit':
-            return 'W  RIDE WINDING' if self.induction else 'OPEN CIRCUIT  /  WINDING CORE MISSING'
         return {'relay': 'W  RESTORE EARTH BOND', 'hatch-release': 'W  UNLATCH RETURN',
                 'pickup': 'W  TAKE WINDING CORE', 'buffer': 'W  TAKE FILTER CAPACITOR'}[key]
 
@@ -261,11 +259,6 @@ class PowerSupplyMap(GameObject):
         key = self._interaction(player)
         if key is None:
             return
-        info = self.stations[key][0]
-        if info['kind'] == 'conduit':
-            if self.induction and player.can_place_center(self.stations[info['to']][1]):
-                player.arrive_at_charge(self.stations[info['to']][1])
-            return
         if key == 'relay':
             self.power_restored = True
             self.notice = 'EARTH BONDED  /  TEST INTERLOCK OPEN'
@@ -274,7 +267,7 @@ class PowerSupplyMap(GameObject):
             self.notice = 'RETURN SHUTTER OPEN'
         elif key == 'pickup':
             self.induction = player.induction_jump = True
-            self.notice = 'WINDING CORE  /  SPACE IN AIR  /  W AT CONTACTS'
+            self.notice = 'WINDING CORE  /  SPACE IN AIR'
         elif key == 'buffer':
             self.buffer_cell = True
             self.notice = 'FILTER CAPACITOR  /  EXTENDED CHARGE REACH'
@@ -380,7 +373,7 @@ class PowerSupplyMap(GameObject):
         if key == 'pickup' and self.induction or key == 'buffer' and self.buffer_cell:
             return
         draw_image(self.scenery.image('station-' + prop), transform, bounds, opacity)
-        on = (prop == 'conduit' and self.induction or key == 'relay' and self.power_restored
+        on = (key == 'relay' and self.power_restored
               or key == 'hatch-release' and self.hatch_released or key == 'output' and self.boss_defeated)
         if on:
             x, y, r, _ = bounds

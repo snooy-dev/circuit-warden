@@ -66,26 +66,34 @@ class PowerSupplyFlowTests(PowerSupplyFixture):
                                      for a,b,c,d in layout.teleport_barriers), (x,y))
         self.assertEqual(found, {'intake', 'rift', 'core', 'ring', 'sump', 'kiln', 'load-test-chamber'})
 
-    def test_winding_contacts_and_optional_capacitor_reset(self):
+    def test_former_winding_contact_locations_have_no_interaction(self):
+        scene, layout = self.scene, self.level.layout
+        actor = scene.character
+        former_contacts = ((2000, 1758.5), (5560, 1038.5), (470, 3062.5),
+                           (1910, 2446.5), (8380, 1912.5), (8510, 922.5))
+        self.assertFalse(any(info['kind'] == 'conduit' for info, _ in layout.stations.values()))
+        for induction in (False, True):
+            layout.induction = actor.induction_jump = induction
+            for x, y in former_contacts:
+                with self.subTest(induction=induction, x=x, y=y):
+                    center = layout._point(x, y)
+                    actor.x, actor.y = center[0], center[1] - BODY_HEIGHT / 2
+                    self.assertIsNone(layout.interaction_hint(actor))
+                    for event_type in (pico.SDL_KEYDOWN, pico.SDL_KEYUP):
+                        scene.handle_event(SimpleNamespace(type=event_type, key=pico.SDLK_w))
+                    self.assertEqual(actor.center, center)
+
+    def test_induction_jump_and_optional_capacitor_reset(self):
         actor, layout = self.scene.character, self.level.layout
 
         def stand_at(station):
             x, y = layout.stations[station][1]
             actor.x, actor.y = x, y - BODY_HEIGHT / 2
 
-        stand_at('intake-tap')
-        initial = actor.center
-        layout.interact(actor)
-        self.assertEqual(actor.center, initial)
         stand_at('pickup')
         layout.interact(actor)
         self.assertTrue(actor.induction_jump)
-        for key, (station, _) in layout.stations.items():
-            if station['kind'] == 'conduit':
-                with self.subTest(key=key):
-                    stand_at(key)
-                    layout.interact(actor)
-                    self.assertEqual(actor.center, layout.stations[station['to']][1])
+        self.assertEqual(layout.notice, 'WINDING CORE  /  SPACE IN AIR')
         stand_at('buffer')
         charge = self.level.charges[0]
         charge.position = actor.x + 350, actor.center[1]

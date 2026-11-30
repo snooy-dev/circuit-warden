@@ -43,3 +43,7 @@ Python + Pico2D를 유지하며 의존성을 추가하지 않는다. 현재 작�
 ## 방 내부 수직 구도 감사
 
 사용자 첨부 FAN BAFFLE 발판을 실제 좌표로 재현한다. 전 구역 접지 후보를 실제 CameraRig로 평가하고 극단 높이·대표 중앙·샤프트 발판 화면을 촬영한다. 과거 환경 survey의 직접 카메라 배치 함수는 이번 카메라 검증에 쓰지 않는다. 실제 방 바닥/천장 때문에 제한된 구도와 내부 영역이 끊겨 생긴 구도를 구분해 수정한다. 출구 고정·점프의 수평 안정성·즉시 전환 회귀와 실제 샤프트 점프/낙하를 확인하고 architecture·progress·verification을 동기화한다.
+
+## 고정 접점 이동 제거
+
+맵과 배치 생성 원본의 conduit 여섯 곳, 전용 W 처리와 카메라 재배치 코드를 제거한다. 접점 의존 검사를 정리하고 기존 위치의 W 입력·표시 부재, 코어/보상과 전하 이동의 독립성을 확인한다. game-design·basic-gameplay·level-room-layouts·architecture·progress를 현재 규칙으로 맞추고 실제 창과 표적 검사 결과를 verification에 기록한다.
