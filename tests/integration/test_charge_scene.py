@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pico2d.pico2d as pico
 
-from game.charge import ACTIVATION_DISTANCE, ASSETS
+from game.charge import ACTIVATION_DISTANCE, ASSETS, MAX_CAST_CHARGES
 from game.character import BODY_HEIGHT, GROUND_Y
 from game.scene import CAST_COOLDOWN, CAST_LIFETIME, CAST_LIMIT, CAST_SPACING, ENVIRONMENT_RECHARGE, CharacterScene
 from game.teleport_link import DURATION, TeleportLink
@@ -44,11 +44,14 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertGreater(dist(actor.center, target.position), ACTIVATION_DISTANCE)
         self.assertLessEqual(dist(actor.center, target.position), 420)
         self.assertTrue(target.active)
+        level.cast_charge()
+        scene.update(.25)
         scene._service_transfer('standby')
 
         standby = self.open_scene(self.app.change_scene.call_args.args[0])
         self.assertFalse(standby.level.skill_charges)
-        self.assertEqual(standby.level._cast_cooldown, CAST_COOLDOWN)
+        self.assertEqual(standby.level.cast_charges, 1)
+        self.assertAlmostEqual(standby.level._cast_cooldown, CAST_COOLDOWN - .25)
         scene.exit()
         self.assertTrue(all(charge.level is None for charge in charges))
         self.assertFalse(level.skill_charges)
@@ -85,7 +88,7 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertNotIn(charge, level.charges)
         self.assertEqual(level.skill_charges, list(charges[1:]))
 
-    def test_skill_lifetime_cooldown_repeated_input_pause_and_restart(self):
+    def test_skill_lifetime_pause_and_restart(self):
         scene = self.open_scene()
         level = scene.level
         for enemy in level.enemies:
@@ -93,10 +96,12 @@ class ChargeSceneTests(unittest.TestCase):
         self.key(pico.SDLK_r)
         first = tuple(level.skill_charges)
         self.assertEqual(len(first), CAST_LIMIT)
+        self.assertEqual(level.cast_charges, 2)
         scene.handle_escape()
         self.assertTrue(scene.pause_menu.visible)
         scene.update(CAST_COOLDOWN)
         self.assertEqual((level._cast_lifetime, level._cast_cooldown), (CAST_LIFETIME, CAST_COOLDOWN))
+        self.assertEqual(level.cast_charges, 2)
         scene.pause_menu.hide()
 
         scene.update(CAST_LIFETIME - .001)
@@ -108,24 +113,57 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertTrue(all(charge.level is None and charge not in level.charges for charge in first))
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.key(pico.SDLK_r)
-        self.assertFalse(level.skill_charges)
-        scene.update(CAST_COOLDOWN - CAST_LIFETIME)
-        self.key(pico.SDLK_r)
-        self.assertFalse(level.skill_charges, '키 반복은 재사용 대기가 끝나도 새 입력이 아니다.')
-        level.mode.clear_input()
-        self.key(pico.SDLK_r, repeat=True)
-        self.assertFalse(level.skill_charges, '입력 정리 이후에도 SDL 반복 이벤트는 새 입력이 아니다.')
-        self.key(pico.SDLK_r)
         second = tuple(level.skill_charges)
         self.assertEqual(len(second), CAST_LIMIT)
+        self.assertEqual(level.cast_charges, 1)
 
         self.scene.restart_from_pause()
         self.assertTrue(all(charge.level is None for charge in second))
         self.assertFalse(level.skill_charges)
         self.assertEqual((level._cast_lifetime, level._cast_cooldown), (0., 0.))
+        self.assertEqual(level.cast_charges, MAX_CAST_CHARGES)
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.key(pico.SDLK_r)
         self.assertTrue(level.skill_charges)
+
+    def test_three_casts_replace_groups_and_recover_one_by_one(self):
+        scene = self.open_scene()
+        level = scene.level
+        for enemy in level.enemies:
+            enemy.destroy()
+        environment = tuple(level.charges)
+        self.assertEqual(level.cast_charges, 3)
+        self.key(pico.SDLK_r)
+        scene.update(.25)
+        for remaining in (1, 0):
+            previous = tuple(level.skill_charges)
+            level.mode.pending_charge = previous[-1]
+            self.key(pico.SDLK_r, pico.SDL_KEYUP)
+            self.key(pico.SDLK_r)
+            self.assertEqual(level.cast_charges, remaining)
+            self.assertAlmostEqual(level._cast_cooldown, CAST_COOLDOWN - .25)
+            self.assertTrue(all(charge.level is None for charge in previous))
+            self.assertIsNone(level.mode.pending_charge)
+            self.assertEqual(len(level.skill_charges), CAST_LIMIT)
+            self.assertEqual(level.charges, [*environment, *level.skill_charges])
+        current = tuple(level.skill_charges)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        self.key(pico.SDLK_r)
+        self.assertEqual(tuple(level.skill_charges), current)
+        scene.update(CAST_COOLDOWN - .251)
+        self.assertEqual(level.cast_charges, 0)
+        scene.update(.001)
+        self.assertEqual(level.cast_charges, 1)
+        self.assertAlmostEqual(level._cast_cooldown, CAST_COOLDOWN)
+        self.key(pico.SDLK_r)
+        self.assertFalse(level.skill_charges, '누르고 있는 R은 재충전 후에도 시전하지 않는다.')
+        level.mode.clear_input()
+        self.key(pico.SDLK_r, repeat=True)
+        self.assertEqual(level.cast_charges, 1)
+        scene.update(CAST_COOLDOWN)
+        self.assertEqual(level.cast_charges, 2)
+        scene.update(CAST_COOLDOWN + .5)
+        self.assertEqual((level.cast_charges, level._cast_cooldown), (3, 0.))
 
     def test_skill_skips_blocked_or_invalid_output_and_ignores_cursor(self):
         scene = self.open_scene()
@@ -135,16 +173,29 @@ class ChargeSceneTests(unittest.TestCase):
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.assertFalse(level.skill_charges)
         self.assertEqual(level._cast_cooldown, 0.)
+        self.assertEqual(level.cast_charges, 3)
 
         self.app.output_valid = False
         self.key(pico.SDLK_r)
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.assertFalse(level.skill_charges)
         self.assertEqual(level._cast_cooldown, 0.)
+        self.assertEqual(level.cast_charges, 3)
         self.app.output_valid = True
         with patch.object(pico, 'SDL_GetMouseState', side_effect=AssertionError('R queried the cursor')):
             self.key(pico.SDLK_r)
         self.assertEqual(len(level.skill_charges), CAST_LIMIT)
+        self.key(pico.SDLK_r, pico.SDL_KEYUP)
+        previous = tuple(level.skill_charges)
+        scene.update(.125)
+        timers = level._cast_lifetime, level._cast_cooldown
+        level.mode.pending_charge = previous[-1]
+        with patch.object(actor, 'can_teleport', return_value=False):
+            self.key(pico.SDLK_r)
+        self.assertEqual(tuple(level.skill_charges), previous)
+        self.assertIs(level.mode.pending_charge, previous[-1])
+        self.assertEqual((level._cast_lifetime, level._cast_cooldown), timers)
+        self.assertEqual(level.cast_charges, 2)
 
     def test_skill_finds_two_clear_positions_when_near_candidate_would_block_both(self):
         scene = self.open_scene()
@@ -168,6 +219,8 @@ class ChargeSceneTests(unittest.TestCase):
         self.key(pico.SDLK_r, pico.SDL_KEYUP)
         self.key(pico.SDLK_r)
         self.assertFalse(level.skill_charges)
+        scene.update(CAST_COOLDOWN)
+        self.assertEqual((level.cast_charges, level._cast_cooldown), (2, CAST_COOLDOWN))
 
     def test_power_room_change_discards_skill_charges_and_keeps_cooldown(self):
         scene = self.open_scene(CharacterScene(power_supply=True))
@@ -182,7 +235,28 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertEqual(level.layout._visible_room(), 'rift')
         self.assertFalse(level.skill_charges)
         self.assertEqual(level._cast_cooldown, CAST_COOLDOWN)
+        self.assertEqual(level.cast_charges, 2)
         self.assertTrue(all(charge.level is None for charge in charges))
+
+    def test_stock_and_recharge_progress_survive_region_round_trip(self):
+        power = self.open_scene(CharacterScene(power_supply=True))
+        power.level.cast_charge()
+        power.update(.125)
+        power.level.layout.reached_output = True
+        power._service_transfer('S01')
+        power.exit()
+        region = self.open_scene(self.app.change_scene.call_args.args[0])
+        self.assertEqual(region.level.cast_charges, 2)
+        self.assertAlmostEqual(region.level._cast_cooldown, CAST_COOLDOWN - .125)
+        self.assertFalse(region.level.skill_charges)
+        region.level.cast_charge()
+        region.update(.25)
+        region._use_passage('power-output', interact=False)
+        region.exit()
+        power = self.open_scene(self.app.change_scene.call_args.args[0])
+        self.assertEqual(power.level.cast_charges, 1)
+        self.assertAlmostEqual(power.level._cast_cooldown, CAST_COOLDOWN - .375)
+        self.assertFalse(power.level.skill_charges)
 
     def test_environment_replaces_consumed_charge_after_delay_even_after_enemy_defeat(self):
         scene = self.open_scene()

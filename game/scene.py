@@ -22,8 +22,9 @@ from .impact_effects import ImpactBurst, FallenEnemy
 from .combat_feedback import ImpactClock, ImpactShake, KILL_FREEZE, HURT_FREEZE
 from .encounters import room_encounters
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
-from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, SIZE as CHARGE_SIZE, Charge, ChargeArt
+from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, MAX_CAST_CHARGES, SIZE as CHARGE_SIZE, Charge, ChargeArt
 from .mode import GameplayMode
+from .gameplay_hud import draw_gameplay_hud
 from .level_pits import LevelPits
 from .pause_menu import PauseMenu
 from .power_supply_map import PowerSupplyMap
@@ -101,6 +102,7 @@ class GameplayLevel(Level):
         self.charges = []
         self.charge_art = None
         self.skill_charges = []
+        self.cast_charges = MAX_CAST_CHARGES
         self._cast_lifetime = 0.0
         self._cast_cooldown = 0.0
         self.link_art = None
@@ -237,9 +239,9 @@ class GameplayLevel(Level):
                 self.charges[index] = self.spawn(Charge(self.charge_art, choice(positions)))
                 charge.destroy()
 
-    def _clear_of_charges(self, position, spacing=CLICK_RADIUS):
+    def _clear_of_charges(self, position):
         return all(
-            dist(position, charge.position) >= (CAST_SPACING if charge in self.skill_charges else spacing)
+            dist(position, charge.position) >= (CAST_SPACING if charge in self.skill_charges else CLICK_RADIUS)
             for charge in self.charges if charge.level is self and not charge.spent)
 
     def _cast_positions(self):
@@ -250,13 +252,15 @@ class GameplayLevel(Level):
         offsets = range(-extent, extent + 1, CAST_GRID_STEP)
         layout = getattr(self, 'layout', None)
         room = layout._visible_room() if layout is not None else None
+        occupied = [charge.position for charge in self.charges
+                    if charge.level is self and not charge.spent and charge not in self.skill_charges]
         candidates = []
         for dx in offsets:
             for dy in offsets:
                 position = x + dx, y + dy
                 if (CLICK_RADIUS <= hypot(dx, dy) <= radius
                         and (layout is None or layout.room_at(position) == room)
-                        and self._clear_of_charges(position, CAST_SPACING)):
+                        and all(dist(position, point) >= CAST_SPACING for point in occupied)):
                     candidates.append(position)
 
         can_place = cache(self._can_place_skill_charge)
@@ -289,16 +293,20 @@ class GameplayLevel(Level):
                 and not self.collision_overlaps(self.player, CAST_CLEARANCE, position))
 
     def cast_charge(self):
-        if (not self.player.hp or self.player.view_bounds is None or self.skill_charges
-                or self._cast_cooldown > TIME_EPSILON):
+        if not self.player.hp or self.player.view_bounds is None or not self.cast_charges:
             return
-        for position in self._cast_positions():
+        positions = self._cast_positions()
+        if not positions:
+            return
+        self._clear_skill_charges()
+        for position in positions:
             charge = self.spawn(Charge(self.charge_art, position))
             self.skill_charges.append(charge)
             self.charges.append(charge)
-        if self.skill_charges:
-            self._cast_lifetime = CAST_LIFETIME
+        self._cast_lifetime = CAST_LIFETIME
+        if self.cast_charges == MAX_CAST_CHARGES:
             self._cast_cooldown = CAST_COOLDOWN
+        self.cast_charges -= 1
 
     def spend_charge(self, charge):
         charge.spend()
@@ -331,6 +339,7 @@ class GameplayLevel(Level):
                 obj.destroy()
         self.mode.pending_charge = self.mode.teleport_link = None
         self._clear_skill_charges()
+        self.cast_charges = MAX_CAST_CHARGES
         self._cast_cooldown = 0.0
         self.player.destroy()
         for enemy in self.enemies:
@@ -380,7 +389,12 @@ class GameplayLevel(Level):
                 if isinstance(obj, TransientEffect):
                     obj.update(dt)
             return
-        self._cast_cooldown = max(0.0, self._cast_cooldown - dt)
+        if self.cast_charges < MAX_CAST_CHARGES:
+            self._cast_cooldown -= dt
+            if self._cast_cooldown <= TIME_EPSILON:
+                self.cast_charges += 1
+                self._cast_cooldown = (self._cast_cooldown + CAST_COOLDOWN
+                                       if self.cast_charges < MAX_CAST_CHARGES else 0.0)
         if self.skill_charges:
             self._cast_lifetime -= dt
             if self._cast_lifetime <= TIME_EPSILON:
@@ -751,6 +765,8 @@ class CharacterScene(LevelScene):
             canvas = self.opening.canvas
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
         else:
+            if not self.map_open:
+                draw_gameplay_hud(self.level, self.engine.viewport)
             self._draw_hud()
         if self.pause_menu.visible:
             self.pause_menu.draw(self.renderer)
@@ -838,8 +854,7 @@ class CharacterScene(LevelScene):
         mouth.land(self.character)
         self.level.passage.arrival = 1.
         self.arrival_guard = mouth
-        self.service_run.restore_player(self.character)
-        self.level._cast_cooldown = self.service_run.cast_cooldown
+        self.service_run.restore(self.level)
 
     def _set_title(self):
         name = b'Circuit Warden'
@@ -983,8 +998,7 @@ class CharacterScene(LevelScene):
             run.buffer = layout.buffer_cell
         else:
             run.standby_enemy_hp = tuple(enemy.hp for enemy in self.level.enemies)
-        run.leave(self.character)
-        run.cast_cooldown = self.level._cast_cooldown
+        run.leave(self.level)
         self._remember_passage_camera()
         if destination == 'S01':
             from .region_scene import RegionScene

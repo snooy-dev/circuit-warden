@@ -47,6 +47,7 @@ class PauseMenuTests(unittest.TestCase):
         self.keys(scene, pico.SDLK_d, pico.SDLK_TAB, pico.SDLK_SPACE)
         level.mode.cast_held = True
         level.mode.pending_charge = level.charges[0]
+        level.cast_charges = 2
         actor.invulnerability_remaining = level._cast_cooldown = .5
         enemy = level.enemies[0]
         frozen = (actor.collision_position, actor.player.elapsed, enemy.collision_position,
