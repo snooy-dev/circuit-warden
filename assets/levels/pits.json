@@ -1,0 +1,71 @@
+{
+  "storage": {
+    "S04": [
+      {
+        "id": "S04-short",
+        "left": 440,
+        "right": 520,
+        "bottom": -80,
+        "top": 172,
+        "respawn_left": [
+          344,
+          172
+        ],
+        "respawn_right": [
+          616,
+          172
+        ]
+      },
+      {
+        "id": "S04-medium",
+        "left": 1040,
+        "right": 1160,
+        "bottom": -80,
+        "top": 172,
+        "respawn_left": [
+          944,
+          172
+        ],
+        "respawn_right": [
+          1256,
+          172
+        ]
+      }
+    ]
+  },
+  "cooling": {
+    "C04": [
+      {
+        "id": "C04-wide",
+        "left": 460,
+        "right": 620,
+        "bottom": -80,
+        "top": 178,
+        "respawn_left": [
+          364,
+          178
+        ],
+        "respawn_right": [
+          716,
+          178
+        ]
+      },
+      {
+        "id": "C04-medium",
+        "left": 1060,
+        "right": 1180,
+        "bottom": -80,
+        "top": 178,
+        "respawn_left": [
+          964,
+          178
+        ],
+        "respawn_right": [
+          1276,
+          178
+        ]
+      }
+    ]
+  },
+  "power": {}
+}

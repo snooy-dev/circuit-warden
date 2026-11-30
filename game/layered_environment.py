@@ -14,7 +14,8 @@ from .environment_atmosphere import AtmosphereTarget, airborne, distant, tinted,
 from .environment_assemblies import CLEAR_CORNERS, RECESSED_CORNERS, COMPONENTS, asset_path, assembly, component_width
 from .environment_compositions import COMPOSITIONS, walk_section_for
 from .environment_dust import deposits, draw_dust, draw_component_dust
-from .environment_edges import draw_sections, grounded_solids
+from .environment_edges import grounded_solids
+from .environment_caseframe import draw_case_frame, draw_case_joints
 from .environment_platforms import WalkSection, draw_mounts, draw_walk_section
 from .environment_silhouette import draw_silhouette, playable_space
 from .room_camera import EXIT_REVEAL
@@ -58,7 +59,7 @@ def outside_rects(rect, openings):
 
 
 # 거리장과 재질 좌표는 카메라가 아닌 방의 강판 좌표에 고정한다.
-STOCK_WIDTH, STOCK_HEIGHT = 1220, 762
+STOCK_WIDTH, STOCK_HEIGHT = 640, 240
 
 
 @lru_cache(maxsize=64)
@@ -74,13 +75,18 @@ def _case_mesh(openings, left, bottom, reverse_x, reverse_y, limits=None):
     clip_left, clip_right = (left, right) if limits is None else (max(left, limits[0]), min(right, limits[1]))
     if clip_left >= clip_right:
         return (), ()
-    for l, b, r, t in outside_rects((clip_left,bottom,clip_right,top), openings):
-        cols, rows = max(1, ceil((r-l)/80)), max(1, ceil((t-b)/80))
+    pieces = outside_rects((clip_left,bottom,clip_right,top), openings)
+    # 잘린 사각형마다 조명 격자를 재시작하지 않는다. 공유 변의 정점도 공유한다.
+    xs = sorted({clip_left,clip_right,*(left+i*80 for i in range(1,ceil(STOCK_WIDTH/80))),
+                 *(x for a,_,c,_ in pieces for x in (a,c))})
+    ys = sorted({bottom,top,*(bottom+i*80 for i in range(1,ceil(STOCK_HEIGHT/80))),
+                 *(y for _,b,_,t in pieces for y in (b,t))})
+    for l, b, r, t in pieces:
+        xx,yy = tuple(x for x in xs if l<=x<=r),tuple(y for y in ys if b<=y<=t)
+        cols,rows = len(xx)-1,len(yy)-1
         first = len(corners)
-        for row in range(rows+1):
-            y = b+(t-b)*row/rows
-            for col in range(cols+1):
-                x = l+(r-l)*col/cols
+        for row,y in enumerate(yy):
+            for col,x in enumerate(xx):
                 depth = min(hypot(max(a-x, 0, x-c), max(d-y, 0, y-e)) for a,d,c,e in openings)
                 light = exp(-depth/120)
                 # 지형 단면은 빛의 색만 바뀐다. 배경이 비치는 알파 음영은 쓰지 않는다.
@@ -89,7 +95,7 @@ def _case_mesh(openings, left, bottom, reverse_x, reverse_y, limits=None):
                 u, v = (x-left)/STOCK_WIDTH, (top-y)/STOCK_HEIGHT
                 u, v = (1-u if reverse_x else u), (1-v if reverse_y else v)
                 # 단면 원화의 먼지·볼트·투명 가장자리를 제외한 금속면을 방 전체에 잇는다.
-                uv = pico.SDL_FPoint(.05+u*.43, .18+v*.52)
+                uv = pico.SDL_FPoint(.06+u*.88, .20+v*.68)
                 corners.append((x, y, color, uv))
                 if row < rows and col < cols:
                     i = first+row*(cols+1)+col
@@ -243,13 +249,13 @@ class LayeredEnvironment:
                     elif not fixed:
                         self.draw_terrain(bounds, transform, opacity)
             doorways = self.doors.get(key, ())
-            draw_sections(solids, room, self.image, transform, opacity,
-                          rim=self.platform_faces.get(key, ()), footprint=self.platform_footprints.get(key, ()),
-                          doorways=doorways, region=self.region)
+            # 몸체는 _draw_case의 연속 재질로 한 번만 채운다. 얇은 충돌 림을
+            # 별도 단면으로 재도장하면 문과 단차에서 16px 직각 띠가 생긴다.
             for bounds, section, suspended in walk_faces:
                 if suspended and bounds[2]-bounds[0] < 480:
                     draw_mounts(bounds, transform, opacity)
-                draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids, doorways=doorways)
+                draw_walk_section(bounds, section, self.image, transform, opacity, solids=solids,
+                                  doorways=doorways, blend_bottom=not suspended)
             if key in self.openings:
                 openings = playable_space(tuple(self.openings[key]), solids)
                 limits = None
@@ -257,6 +263,7 @@ class LayeredEnvironment:
                 rooms = tuple(self.rooms.values()) if self.region == 'training' else (room,)
                 openings = playable_space(rooms, solids)
                 limits = min(rect[0] for rect in rooms), max(rect[2] for rect in rooms)
+            draw_case_joints(openings, transform, opacity)
             draw_silhouette(openings, transform, opacity, horizontal_limits=limits)
             keys = self.rooms if self.region == 'training' else (key,)
             for room_key in keys:
@@ -326,7 +333,7 @@ class LayeredEnvironment:
             origin_x = min(room[0] for room in self.rooms.values())
             origin_y = min(room[1] for room in self.rooms.values())
         l, b, r, t = transform.bounds
-        image = self.image('section-roof')
+        image = self.image('wall')
         solids = tuple(getattr(rect, 'bounds', rect) for rect in self._terrain_for(key))
         if key in self.openings:
             openings = _playable_openings(tuple(self.openings[key]), solids)
@@ -335,6 +342,12 @@ class LayeredEnvironment:
             rooms = tuple(self.rooms.values()) if self.region == 'training' else (self.rooms[key],)
             openings = playable_space(rooms, solids)
             limits = min(rect[0] for rect in rooms), max(rect[2] for rect in rooms)
+        # wall 원화의 내부도 알파 252~254다. 실제 금속 몸체의 불투명도를
+        # 먼저 보장하고 그 위에 원화 결을 합성한다. 통로와 문은 그대로 비운다.
+        backing = (l,b,r,t) if limits is None else (max(l,limits[0]),b,min(r,limits[1]),t)
+        if backing[0] < backing[2]:
+            for piece in outside_rects(backing, openings):
+                draw_rect(transform, piece, (8,10,14), opacity)
         blend = c_int()
         _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
         try:
@@ -356,6 +369,10 @@ class LayeredEnvironment:
                                                  indices, len(indices)))
         finally:
             _sdl(pico.SDL_SetTextureBlendMode(image.texture, blend.value))
+        fixed = self.platform_faces.get(key) or grounded_solids(solids, self.rooms[key][1])
+        floors = [rect[3] for rect in fixed if rect[2]-rect[0] >= 180]
+        base = min(floors, default=self.rooms[key][1])
+        draw_case_frame(openings, self.image, transform, opacity, (origin_x, base))
 
     def _draw_shade(self, key, transform, opacity):
         l, b, r, t = self.rooms[key]

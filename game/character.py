@@ -435,6 +435,18 @@ class Character(GameObject):
                 self.player.play(self.clips['idle'])
         return step
 
+    def recover_from_fall(self, feet):
+        # 낙하는 전투 무적과 별개로 한 번 피해를 주고 기존 사망 상태를 유지한다.
+        self.invulnerability_remaining = 0.0
+        self.take_hit(direction=0)
+        self.clear_input()
+        self.teleport_guard_remaining = 0.0
+        self.impact_frozen = False
+        if self.hp:
+            self.arrive_at_charge((feet[0], feet[1] + BODY_HEIGHT / 2))
+            self.ground_motion_elapsed = 0.0
+            self.sprint_exit = False
+
     @property
     def center(self):
         return self.x, self.y + BODY_HEIGHT / 2

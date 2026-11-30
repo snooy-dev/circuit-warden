@@ -24,6 +24,7 @@ from .encounters import room_encounters
 from .enemy import ENEMY_TYPES, Enemy, PowerAssembly, load_enemy_clips
 from .charge import ACTIVATION_DISTANCE, CLICK_RADIUS, SIZE as CHARGE_SIZE, Charge, ChargeArt
 from .mode import GameplayMode
+from .level_pits import LevelPits
 from .pause_menu import PauseMenu
 from .power_supply_map import PowerSupplyMap
 from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
@@ -109,6 +110,7 @@ class GameplayLevel(Level):
         self.world_bounds = WORLD_BOUNDS
         self.environment_sites = ENVIRONMENT_SITES
         self.standby_buffer_cell = False
+        self.pits = None
 
     @property
     def charge_range(self):
@@ -133,6 +135,9 @@ class GameplayLevel(Level):
         shell = self.images.load('levels/layered/power/section-roof.png')._borrow()
         self.passage = self.spawn(PassageArt(self.service_mouths, self.images, material=lambda: shell, seams=seams))
         self._spawn_combatants(clips)
+        self.pits = self.spawn(LevelPits('power' if self.power_supply else 'standby',
+                              self.layout._visible_room if self.power_supply else lambda: 'standby'))
+        self.pits.observe(self.player)
 
         self.charge_art = ChargeArt(self.images)
         self.link_art = LinkArt(self.images)
@@ -339,6 +344,8 @@ class GameplayLevel(Level):
         self._reset_environment()
         self.impact_clock.clear()
         self.impact_shake.clear()
+        self.pits.reset()
+        self.pits.observe(self.player)
 
     def update(self, dt):
         if self.player is not None:
@@ -379,8 +386,13 @@ class GameplayLevel(Level):
             if self._cast_lifetime <= TIME_EPSILON:
                 self._clear_skill_charges()
         player_position = self.player.collision_position
+        if self.pits is not None:
+            self.pits.observe(self.player)
         protected_until = max(self.player.invulnerability_remaining, self.player.teleport_guard_remaining)
         super().update(dt)
+        if self.pits is not None and self.pits.resolve(self.player):
+            # 복귀 변위를 검격·적 접촉 sweep의 이동 경로로 취급하지 않는다.
+            return
         if self.power_entry_effect is not None:
             self._update_power_entry()
         self._update_environment()
@@ -403,6 +415,8 @@ class GameplayLevel(Level):
                 self._resolve_sword(enemy, downstrike_hits)
         strike = min(downstrike_hits, key=lambda hit: hit[0], default=None)
         self._resolve_enemy_contact(dt, player_position, protected_until, strike)
+        if self.pits is not None and self.pits.resolve(self.player):
+            return
         if self.power_supply:
             if self.boss.hp == 0 and not self.layout.boss_defeated:
                 self.layout.defeat_boss()
@@ -931,7 +945,11 @@ class CharacterScene(LevelScene):
             return
         self.character.view_bounds = self.transform.bounds
         previous_x = self.character.x
+        recovery_serial = self.level.pits.recovery_serial
         super().update(dt)
+        if self.level.pits.recovery_serial != recovery_serial:
+            self.active_room = None
+            previous_x = self.character.x
         self.level.mode.after_update()
         if self.level.power_supply and self.level.layout.check_output(self.character):
             self._set_title()

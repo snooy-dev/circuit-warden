@@ -66,7 +66,7 @@ def _strips(left, right, image, height, ends):
             (r_end, right, end-tail, end))
 
 
-def _draw_face(image, transform, quads, opacity, color=(255,255,255), *, v0=0.):
+def _draw_face(image, transform, quads, opacity, color=(255,255,255), *, v0=0., blend_bottom=False):
     """반해상도에서도 공유 모서리가 붙도록 세 조각을 같은 텍스처 메시로 합성한다."""
     if not quads:
         return
@@ -74,17 +74,23 @@ def _draw_face(image, transform, quads, opacity, color=(255,255,255), *, v0=0.):
     scale_x, scale_y = c_float(), c_float()
     pico.SDL_RenderGetScale(pico.renderer, byref(scale_x), byref(scale_y))
     sx, sy = scale_x.value, scale_y.value
-    color = pico.SDL_Color(*color, round(opacity*255))
     for left, bottom, right, top, u0, u1, v in quads:
         x0, y0 = transform.point(left, top)
         x1, y1 = transform.point(right, bottom)
         # 공통 모서리를 월드 렌더 타깃의 실제 픽셀에 한 번만 투영한다.
         x0, x1 = (floor(x*sx + .0001) for x in (x0, x1))
         y0, y1 = (floor(y*sy + .0001) for y in (y0, y1))
-        first = len(vertices)
-        vertices.extend(pico.SDL_Vertex(pico.SDL_FPoint(x, y), color, pico.SDL_FPoint(u, v))
-                        for x,y,u,v in ((x0,y0,u0,v0), (x1,y0,u1,v0), (x1,y1,u1,v), (x0,y1,u0,v)))
-        indices.extend((first, first+1, first+2, first, first+2, first+3))
+        # 고정 지형 뒤에는 불투명 케이스가 있다. 캡의 아래쪽만 그 재질로 연결한다.
+        bands = ((0.,1.),(.55,1.),(1.,0.)) if blend_bottom else ((0.,1.),(1.,1.))
+        for (start,alpha0),(end,alpha1) in zip(bands,bands[1:]):
+            first = len(vertices)
+            ya,yb = floor(y0+(y1-y0)*start),floor(y0+(y1-y0)*end)
+            va,vb = v0+(v-v0)*start,v0+(v-v0)*end
+            for x,y,u,ty,alpha in ((x0,ya,u0,va,alpha0),(x1,ya,u1,va,alpha0),
+                                    (x1,yb,u1,vb,alpha1),(x0,yb,u0,vb,alpha1)):
+                tint=pico.SDL_Color(*color,round(opacity*255*alpha))
+                vertices.append(pico.SDL_Vertex(pico.SDL_FPoint(x,y),tint,pico.SDL_FPoint(u,ty)))
+            indices.extend((first,first+1,first+2,first,first+2,first+3))
     blend = c_int()
     _sdl(pico.SDL_GetTextureBlendMode(image.texture, byref(blend)))
     try:
@@ -100,7 +106,7 @@ def _draw_face(image, transform, quads, opacity, color=(255,255,255), *, v0=0.):
             _sdl(pico.SDL_SetTextureBlendMode(image.texture, blend.value))
 
 
-def draw_walk_section(bounds, section, image_named, transform, opacity, *, solids=(), doorways=()):
+def draw_walk_section(bounds, section, image_named, transform, opacity, *, solids=(), doorways=(), blend_bottom=False):
     """금속 상면을 착지선에 맞추고 먼지는 그 위, 양끝은 한 번씩 배치한다."""
     left, bottom, right, top = bounds
     view = transform.bounds
@@ -130,7 +136,7 @@ def draw_walk_section(bounds, section, image_named, transform, opacity, *, solid
             quads.append((l, low, r, top, u0, u1, v1))
             dust.append((l, top, r, art_top, u0, u1, SURFACE_TOP))
     color = (148,170,187) if section.asset == 'walk-fin' else (177,192,205)
-    _draw_face(image, transform, quads, opacity, color, v0=SURFACE_TOP)
+    _draw_face(image, transform, quads, opacity, color, v0=SURFACE_TOP, blend_bottom=blend_bottom)
     _draw_face(image, transform, dust, opacity, color)
 
 

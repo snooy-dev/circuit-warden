@@ -79,7 +79,7 @@ class CameraZoneTests(PowerSupplyFixture):
         actor = scene.character
         for enemy in tuple(self.level.enemies):
             enemy.destroy()
-        positions = (('needle', 5912, 162, 286), ('intake', -5188, 44, 216),
+        positions = (('needle', 5912, 180, 286), ('intake', -5188, 44, 216),
                      ('rift', -4350, 44, 200), ('core', 1980, 380, 576), ('crown', -370, 892, 1006))
         for size in ((1280, 720), (1024, 720)):
             scene.engine.viewport = (0, 0, *size)
@@ -136,7 +136,7 @@ class CameraZoneTests(PowerSupplyFixture):
     def test_internal_shaft_platforms_follow_the_actor_through_zone_seams(self):
         scene = self.scene
         for room, x, platforms in (('rift', -4152, (-68, -296, -520)),
-                                   ('core', 1181, (-160, -392))):
+                                   ('core', 1181, (-154, -386))):
             for feet in platforms:
                 with self.subTest(room=room, x=x, feet=feet):
                     self.place_player(x, feet)
