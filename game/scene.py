@@ -703,6 +703,8 @@ class CharacterScene(LevelScene):
             stable_center = self.camera_center
             dx, dy = self.level.impact_shake.offset
             self.camera_center = stable_center[0] + dx, stable_center[1] + dy
+            self.level.automatic_charge_target = (self.level.mode.automatic_target
+                if self.opening is None and not self.map_open else None)
             super().draw()
             self.camera_center = stable_center
             if self.opening is not None:
