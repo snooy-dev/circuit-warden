@@ -12,7 +12,7 @@ from random import choice
 import pico2d.pico2d as pico
 
 from engine import Engine, HEIGHT
-from engine.rendering.drawing import _sdl, draw_image
+from engine.rendering.drawing import _sdl, draw_image, draw_rect as draw_screen_rect
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
@@ -27,6 +27,7 @@ from .mode import GameplayMode
 from .gameplay_hud import HudEffects, draw_gameplay_hud
 from .level_pits import LevelPits
 from .pause_menu import PauseMenu
+from .player_death import PlayerDeath, DEATH_SECONDS, RESPAWN_FADE_SECONDS
 from .power_supply_map import PowerSupplyMap
 from .service_passage import PassageArt, ServiceRun, power_mouths, power_seams, standby_mouth
 from .room_camera import CameraRig, CameraZone, clamp_camera
@@ -629,7 +630,8 @@ class GameplayLevel(Level):
 
 
 class CharacterScene(LevelScene):
-    def __init__(self, *, power_supply=False, story_intro=False, run=None, entry=None, boss_test=False):
+    def __init__(self, *, power_supply=False, story_intro=False, run=None, entry=None,
+                 boss_test=False, respawning=False):
         images = ImageStore(ASSETS)
         super().__init__(GameplayLevel(images, power_supply=power_supply),
                          view_height=DEFAULT_SIZE[1] if power_supply else HEIGHT, images=images)
@@ -650,12 +652,13 @@ class CharacterScene(LevelScene):
         self.service_entry = entry
         self.leaving = False
         self.arrival_guard = None
+        self.respawning = respawning
 
     def _update_power_hint(self):
         hint = None
         if self.opening is None:
             if self.character.hp == 0:
-                hint = 'WARDEN DOWN  /  ESC: PAUSE MENU'
+                hint = 'WARDEN DOWN  /  REBOOTING'
             elif not self.level.power_supply:
                 if standby_mouth().nearby(self.character):
                     hint = 'FAN INTAKE  >'
@@ -719,6 +722,8 @@ class CharacterScene(LevelScene):
             self.level.automatic_charge_target = (self.level.mode.automatic_target
                 if self.opening is None and not self.map_open else None)
             super().draw()
+            if self.death is not None:
+                self.death.draw(self.transform)
             self.camera_center = stable_center
             if self.opening is not None:
                 self.opening.draw(self.transform)
@@ -737,6 +742,10 @@ class CharacterScene(LevelScene):
             if not self.map_open:
                 draw_gameplay_hud(self.level, self.engine.viewport)
             self._draw_hud()
+        blackout = (self.death.blackout if self.death is not None
+                    else self.respawn_fade / RESPAWN_FADE_SECONDS)
+        if blackout:
+            draw_screen_rect(self.engine.viewport, (0, 0, 0), blackout)
         if self.pause_menu.visible:
             self.pause_menu.draw(self.renderer)
 
@@ -747,6 +756,7 @@ class CharacterScene(LevelScene):
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
 
     def exit(self):
+        self.death = None
         try:
             if self._pixel_target:
                 pico.SDL_DestroyTexture(self._pixel_target)
@@ -768,6 +778,8 @@ class CharacterScene(LevelScene):
         return self.level.player
 
     def enter(self, engine):
+        self.death = None
+        self.respawn_fade = RESPAWN_FADE_SECONDS if getattr(self, 'respawning', False) else 0.
         super().enter(engine)
         self.vignette = self.images.load('effects/vignette.png')
         _sdl(pico.SDL_SetTextureScaleMode(self.vignette._borrow().texture, pico.SDL_ScaleModeLinear))
@@ -777,6 +789,8 @@ class CharacterScene(LevelScene):
             self._restore_service_entry()
         if getattr(self, 'boss_test', False):
             self._place_boss_test()
+        elif self.respawn_fade:
+            self.level.finish_power_entry()
         self._follow_camera(0, self.character.x)
         if self.level.power_supply and self._story_intro:
             self.opening = PowerOpening(self.level, DEFAULT_SIZE)
@@ -858,6 +872,10 @@ class CharacterScene(LevelScene):
                 self.engine.set_display(fullscreen=False, window_size=size)
             elif event.key == pico.SDLK_F11:
                 self.engine.set_display(fullscreen=not self.engine.fullscreen)
+        if self.leaving or not self.character.hp or self.respawn_fade:
+            if event.type in (pico.SDL_RENDER_DEVICE_RESET, pico.SDL_RENDER_TARGETS_RESET):
+                super().handle_event(event)
+            return
         if self.opening is not None:
             if event.type in (pico.SDL_RENDER_DEVICE_RESET, pico.SDL_RENDER_TARGETS_RESET):
                 super().handle_event(event)
@@ -899,6 +917,14 @@ class CharacterScene(LevelScene):
         return True
 
     def restart_from_pause(self):
+        if not self.character.hp and not getattr(self, 'boss_test', False):
+            self._update_death(0)
+            self.death.elapsed = DEATH_SECONDS
+            self._respawn()
+            self.pause_menu.hide()
+            return
+        self.death = None
+        self.respawn_fade = 0.
         if self.opening is not None:
             self._finish_opening()
         self.level.reset_combat()
@@ -938,7 +964,13 @@ class CharacterScene(LevelScene):
         self.character.view_bounds = self.transform.bounds
 
     def update(self, dt):
-        if self.pause_menu.visible:
+        if self.pause_menu.visible or self.leaving:
+            return
+        if self.respawn_fade:
+            self.respawn_fade = max(0., self.respawn_fade - dt)
+            return
+        if not self.character.hp:
+            self._update_death(dt)
             return
         if self.opening is not None:
             self._follow_camera(0, self.character.x)
@@ -953,12 +985,34 @@ class CharacterScene(LevelScene):
             self.active_room = None
             previous_x = self.character.x
         self.level.mode.after_update()
+        if not self.character.hp:
+            self._update_death(0)
+            return
         if self.level.power_supply and self.level.layout.check_output(self.character):
             self._set_title()
         self._check_service_crossing()
         if not self.leaving:
             self._follow_camera(dt, previous_x)
         self.character.view_bounds = self.transform.bounds
+
+    def _update_death(self, dt):
+        if self.death is None:
+            self.death = PlayerDeath(self.character)
+            self.character.spawn_opacity = 0.
+            self.map_open = False
+            self.level.mode.clear_input()
+            self.level.mode.after_update()
+            self.level._clear_skill_charges()
+            self.level.impact_clock.clear()
+        self.level.update(dt)
+        self.death.elapsed = min(DEATH_SECONDS, self.death.elapsed + dt)
+        if self.death.elapsed >= DEATH_SECONDS:
+            self._respawn()
+
+    def _respawn(self):
+        self.leaving = True
+        self.engine.change_scene(CharacterScene(power_supply=True, respawning=True,
+                                               boss_test=getattr(self, 'boss_test', False)))
 
     def _check_service_crossing(self):
         if not self.map_open and self.level.mode.teleport_link is None:

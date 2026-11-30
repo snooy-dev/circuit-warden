@@ -300,7 +300,8 @@ class RegionScene(CharacterScene):
         self.service_run.restore(self.level)
 
     def handle_event(self, event):
-        if not self.pause_menu.visible and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w:
+        if (not self.pause_menu.visible and self.character.hp and not self.respawn_fade
+                and event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w):
             if not getattr(event, 'repeat', False):
                 self._use_passage()
                 self._follow_camera(0, self.character.x)
@@ -361,5 +362,5 @@ class RegionScene(CharacterScene):
         dest = layout.nearby_exit(self.character)
         self.exit_label.text = layout.hint(dest) if dest else ''
         if self.character.hp == 0:
-            self.exit_label.text = 'WARDEN DOWN  /  ESC: PAUSE MENU'
+            self.exit_label.text = 'WARDEN DOWN  /  REBOOTING'
         self.renderer.draw_ui(self.power_canvas, self.power_canvas.transform(self.engine.viewport))

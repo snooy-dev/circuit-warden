@@ -22,3 +22,12 @@
 호스트 고정 키 flags는0x1f2로 Shift 바로가기가 원래 비활성이다. 사용자 금지 조건을 지키기 위해 활성화하지 않았다. 따라서 **바로가기가 활성인 실제 Windows에서 팝업이 뜨지 않는지는 직접 미확인**이며 네이티브 훅·SDL 전달 검사와 구분한다. 훅 설치 실패는 경고한다. 고정 키를 이미 쓰는 경우 가로채지 않는다. 훅 사용 중 게임 전경의 Shift는 게임 이벤트로만 전달되므로 OS의 Shift 조합 기능을 합성하지 않는다. 사용자 직접 조작감·전체 회귀는 검사 범위 밖이다.
 
 docs/systems/basic-gameplay.md의 테스트 조작, docs/architecture.md의 장면·입력 수명, docs/progress.md의 상태를 동기화했다. README·아트·게임 전투 규칙은 변경하지 않았다. `git diff --check`로 공백을 확인했다.
+
+## PR 통합 검증
+
+최신 origin/main의 사망·리스폰과 하단 안내 제거를 병합했다. 보스 테스트의 자동 리스폰·메뉴 재시작은 보스 앞을 유지하고 일반 플레이는 원래 시작점 복귀를 보존한다.
+
+- `& $gamePython -m unittest tests.integration.test_boss_test_hotkey -v`:2검사 통과. 통합 중 보스 리스폰의 등장 효과 중복 해제 오류를 발견하고 분기를 배타적으로 고친 뒤 통과했다.
+- `tests.integration.test_player_death` 4검사와 위 기존 메뉴 재시작2검사는 통합 검사에서 통과했다.
+- `& $gamePython -m tests.smoke.boss_test_hotkey_smoke`:통합 후 실제 SDL F8 진입·반복 이동 통과.
+- Windows 관련 코드·환경은 바뀌지 않아 이전 결과와 미확인 제한을 유지한다.

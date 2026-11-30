@@ -13,6 +13,25 @@ from tests.integration import test_character_scene
 class BossTestHotkeyTests(unittest.TestCase):
     setUp = test_character_scene.CharacterSceneTests.setUp
 
+    def test_death_respawns_into_fresh_boss_test(self):
+        from game.player_death import DEATH_SECONDS
+        scene = CharacterScene(power_supply=True, boss_test=True)
+        scene.enter(self.app)
+        try:
+            scene.character.hp = 0
+            scene.update(DEATH_SECONDS)
+            fresh = self.app.change_scene.call_args.args[0]
+            self.assertTrue(fresh.boss_test and fresh.respawning)
+        finally:
+            scene.exit()
+        fresh.enter(self.app)
+        try:
+            self.assertEqual(fresh.level.layout.room_at(fresh.character.center), fresh.level.boss.room)
+            self.assertEqual(fresh.character.hp, fresh.character.MAX_HP)
+            self.assertEqual(fresh.level.boss.hp, fresh.level.boss.MAX_HP)
+        finally:
+            fresh.exit()
+
     def test_f8_from_all_areas_and_paused_or_dead_opening(self):
         self.assertEqual(pico.TTF_Init(), 0)
         self.addCleanup(pico.TTF_Quit)
