@@ -40,6 +40,7 @@
 | 전원 구역의 몬스터 전투와 실제 화면 | `.\.venv\Scripts\python.exe -B -m tests.smoke.power_supply_smoke --visible --encounters-only --output-dir $testOutput` |
 | 첫 보스 처치, 출력 셔터, 실제 화면 | `.\.venv\Scripts\python.exe -B -m tests.smoke.power_supply_smoke --visible --boss-only --output-dir $testOutput` |
 | 이동·공중 명중·돌진 회피·전하 생성과 소비·창 좌표 | `.\.venv\Scripts\python.exe tests/smoke/charge_smoke.py --output-dir $testOutput` |
+| 네 구역의 공중 R 생성·3회 누적·배터리 소비·좌클릭 공중 도착 | `.\.venv\Scripts\python.exe -B -m tests.smoke.aerial_charge_smoke --output-dir $testOutput --width 1280` |
 | 캐릭터 출력·입력 | `.\.venv\Scripts\python.exe -B tests/smoke/character_smoke.py --output-dir $testOutput` |
 | 월드·카메라·이미지 | `.\.venv\Scripts\python.exe -B tests/smoke/world_smoke.py $testOutput` |
 | 독립 UI·앵커·트리 | `.\.venv\Scripts\python.exe -B tests/smoke/ui_smoke.py $testOutput` |

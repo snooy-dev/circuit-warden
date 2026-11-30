@@ -64,7 +64,7 @@ class MouseCombatSmoke(CombatSmoke):
         push_key(pico.SDLK_r)
         yield .05
         charges = tuple(self.level.skill_charges)
-        assert 2 <= len(charges) <= 6
+        assert 2 <= len(charges) <= 3
         self.screenshot = 'ability-charges'
         push_key(pico.SDLK_r, pico.SDL_KEYUP)
         target = next(c for c in charges if c.active)
