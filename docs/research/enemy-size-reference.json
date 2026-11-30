@@ -1,0 +1,767 @@
+{
+  "기준일": "2026-11-30",
+  "Steam_build": 22529139,
+  "Unity": "6000.0.61f1",
+  "기사_idle_높이": 2.03125,
+  "측정": "tk2dSprite의 collection/spriteId로 boundsData를 찾고 부모·자체 배율을 곱한다. idle 프레임의 회전 전 전체 가시 경계이며 충돌 몸통과 구별한다.",
+  "주의": "Gulka는 벽면 표본의 회전 전 세로축, False Knight는 무기 포함 전체 자세. 저장 자세와 idle 클립의 프레임은 다를 수 있다.",
+  "종별": {
+    "Crawlid": {
+      "장면": "Assets/Scenes/Crossroads/Crossroads_03.unity",
+      "오브젝트": "Crawler",
+      "GameObject_ID": 233,
+      "저장_프레임": {
+        "collection": "sharedassets6.assets#1153",
+        "frame_id": 2,
+        "frame_name": "goomba_walk0000",
+        "world_width_height": [
+          1.71875,
+          1.296875
+        ],
+        "percent_of_knight_idle_height": [
+          84.62,
+          63.85
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets6.assets#1153",
+          "frame_id": 2,
+          "frame_name": "goomba_walk0000",
+          "world_width_height": [
+            1.71875,
+            1.296875
+          ],
+          "percent_of_knight_idle_height": [
+            84.62,
+            63.85
+          ]
+        },
+        {
+          "collection": "sharedassets6.assets#1153",
+          "frame_id": 3,
+          "frame_name": "goomba_walk0001",
+          "world_width_height": [
+            1.734375,
+            1.265625
+          ],
+          "percent_of_knight_idle_height": [
+            85.38,
+            62.31
+          ]
+        },
+        {
+          "collection": "sharedassets6.assets#1153",
+          "frame_id": 4,
+          "frame_name": "goomba_walk0002",
+          "world_width_height": [
+            1.8125,
+            1.28125
+          ],
+          "percent_of_knight_idle_height": [
+            89.23,
+            63.08
+          ]
+        },
+        {
+          "collection": "sharedassets6.assets#1153",
+          "frame_id": 5,
+          "frame_name": "goomba_walk0003",
+          "world_width_height": [
+            1.78125,
+            1.25
+          ],
+          "percent_of_knight_idle_height": [
+            87.69,
+            61.54
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        84.62,
+        89.23
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        61.54,
+        63.85
+      ]
+    },
+    "Vengefly": {
+      "장면": "Assets/Scenes/Crossroads/Crossroads_03.unity",
+      "오브젝트": "Buzzer",
+      "GameObject_ID": 266,
+      "저장_프레임": {
+        "collection": "sharedassets6.assets#1117",
+        "frame_id": 8,
+        "frame_name": "idle_01",
+        "world_width_height": [
+          1.734375,
+          1.609375
+        ],
+        "percent_of_knight_idle_height": [
+          85.38,
+          79.23
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets6.assets#1117",
+          "frame_id": 8,
+          "frame_name": "idle_01",
+          "world_width_height": [
+            1.734375,
+            1.609375
+          ],
+          "percent_of_knight_idle_height": [
+            85.38,
+            79.23
+          ]
+        },
+        {
+          "collection": "sharedassets6.assets#1117",
+          "frame_id": 9,
+          "frame_name": "idle_02",
+          "world_width_height": [
+            1.484375,
+            2.09375
+          ],
+          "percent_of_knight_idle_height": [
+            73.08,
+            103.08
+          ]
+        },
+        {
+          "collection": "sharedassets6.assets#1117",
+          "frame_id": 7,
+          "frame_name": "idle_03",
+          "world_width_height": [
+            1.6875,
+            2.125
+          ],
+          "percent_of_knight_idle_height": [
+            83.08,
+            104.62
+          ]
+        },
+        {
+          "collection": "sharedassets6.assets#1117",
+          "frame_id": 10,
+          "frame_name": "idle_05",
+          "world_width_height": [
+            1.765625,
+            1.328125
+          ],
+          "percent_of_knight_idle_height": [
+            86.92,
+            65.38
+          ]
+        },
+        {
+          "collection": "sharedassets6.assets#1117",
+          "frame_id": 18,
+          "frame_name": "idle_06",
+          "world_width_height": [
+            1.53125,
+            1.46875
+          ],
+          "percent_of_knight_idle_height": [
+            75.38,
+            72.31
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        73.08,
+        86.92
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        65.38,
+        104.62
+      ]
+    },
+    "Husk Bully": {
+      "장면": "Assets/Scenes/Crossroads/Crossroads_04.unity",
+      "오브젝트": "Zombie Barger",
+      "GameObject_ID": 899,
+      "저장_프레임": {
+        "collection": "sharedassets40.assets#210",
+        "frame_id": 21,
+        "frame_name": "idle0000",
+        "world_width_height": [
+          1.59375,
+          2.0
+        ],
+        "percent_of_knight_idle_height": [
+          78.46,
+          98.46
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets40.assets#210",
+          "frame_id": 21,
+          "frame_name": "idle0000",
+          "world_width_height": [
+            1.59375,
+            2.0
+          ],
+          "percent_of_knight_idle_height": [
+            78.46,
+            98.46
+          ]
+        },
+        {
+          "collection": "sharedassets40.assets#210",
+          "frame_id": 22,
+          "frame_name": "idle0001",
+          "world_width_height": [
+            1.59375,
+            2.0
+          ],
+          "percent_of_knight_idle_height": [
+            78.46,
+            98.46
+          ]
+        },
+        {
+          "collection": "sharedassets40.assets#210",
+          "frame_id": 23,
+          "frame_name": "idle0002",
+          "world_width_height": [
+            1.59375,
+            1.953125
+          ],
+          "percent_of_knight_idle_height": [
+            78.46,
+            96.15
+          ]
+        },
+        {
+          "collection": "sharedassets40.assets#210",
+          "frame_id": 24,
+          "frame_name": "idle0003",
+          "world_width_height": [
+            1.578125,
+            1.96875
+          ],
+          "percent_of_knight_idle_height": [
+            77.69,
+            96.92
+          ]
+        },
+        {
+          "collection": "sharedassets40.assets#210",
+          "frame_id": 25,
+          "frame_name": "idle0004",
+          "world_width_height": [
+            1.578125,
+            1.96875
+          ],
+          "percent_of_knight_idle_height": [
+            77.69,
+            96.92
+          ]
+        },
+        {
+          "collection": "sharedassets40.assets#210",
+          "frame_id": 26,
+          "frame_name": "idle0005",
+          "world_width_height": [
+            1.578125,
+            2.0
+          ],
+          "percent_of_knight_idle_height": [
+            77.69,
+            98.46
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        77.69,
+        78.46
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        96.15,
+        98.46
+      ]
+    },
+    "False Knight": {
+      "장면": "Assets/Scenes/Crossroads/Crossroads_10_boss.unity",
+      "오브젝트": "False Knight New",
+      "GameObject_ID": 40,
+      "저장_프레임": {
+        "collection": "sharedassets47.assets#8",
+        "frame_id": 16,
+        "frame_name": "idle0001",
+        "world_width_height": [
+          12.43125,
+          7.982812
+        ],
+        "percent_of_knight_idle_height": [
+          612.0,
+          393.0
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets47.assets#8",
+          "frame_id": 14,
+          "frame_name": "idle0000",
+          "world_width_height": [
+            12.451562,
+            7.942187
+          ],
+          "percent_of_knight_idle_height": [
+            613.0,
+            391.0
+          ]
+        },
+        {
+          "collection": "sharedassets47.assets#8",
+          "frame_id": 16,
+          "frame_name": "idle0001",
+          "world_width_height": [
+            12.43125,
+            7.982812
+          ],
+          "percent_of_knight_idle_height": [
+            612.0,
+            393.0
+          ]
+        },
+        {
+          "collection": "sharedassets47.assets#8",
+          "frame_id": 17,
+          "frame_name": "idle0002",
+          "world_width_height": [
+            12.43125,
+            7.942187
+          ],
+          "percent_of_knight_idle_height": [
+            612.0,
+            391.0
+          ]
+        },
+        {
+          "collection": "sharedassets47.assets#8",
+          "frame_id": 15,
+          "frame_name": "idle0003",
+          "world_width_height": [
+            12.451562,
+            7.840625
+          ],
+          "percent_of_knight_idle_height": [
+            613.0,
+            386.0
+          ]
+        },
+        {
+          "collection": "sharedassets47.assets#8",
+          "frame_id": 13,
+          "frame_name": "idle0004",
+          "world_width_height": [
+            12.451562,
+            7.860937
+          ],
+          "percent_of_knight_idle_height": [
+            613.0,
+            387.0
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        612.0,
+        613.0
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        386.0,
+        393.0
+      ]
+    },
+    "Volatile Mosskin": {
+      "장면": "Assets/Scenes/Fungus/Fungus1_02.unity",
+      "오브젝트": "Mossman_Shaker",
+      "GameObject_ID": 94,
+      "저장_프레임": {
+        "collection": "sharedassets36.assets#29",
+        "frame_id": 44,
+        "frame_name": "shaker_idle0000",
+        "world_width_height": [
+          2.171875,
+          2.765625
+        ],
+        "percent_of_knight_idle_height": [
+          106.92,
+          136.15
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets36.assets#29",
+          "frame_id": 44,
+          "frame_name": "shaker_idle0000",
+          "world_width_height": [
+            2.171875,
+            2.765625
+          ],
+          "percent_of_knight_idle_height": [
+            106.92,
+            136.15
+          ]
+        },
+        {
+          "collection": "sharedassets36.assets#29",
+          "frame_id": 42,
+          "frame_name": "shaker_idle0001",
+          "world_width_height": [
+            2.140625,
+            2.953125
+          ],
+          "percent_of_knight_idle_height": [
+            105.38,
+            145.38
+          ]
+        },
+        {
+          "collection": "sharedassets36.assets#29",
+          "frame_id": 46,
+          "frame_name": "shaker_idle0002",
+          "world_width_height": [
+            2.1875,
+            2.765625
+          ],
+          "percent_of_knight_idle_height": [
+            107.69,
+            136.15
+          ]
+        },
+        {
+          "collection": "sharedassets36.assets#29",
+          "frame_id": 43,
+          "frame_name": "shaker_idle0003",
+          "world_width_height": [
+            2.1875,
+            2.703125
+          ],
+          "percent_of_knight_idle_height": [
+            107.69,
+            133.08
+          ]
+        },
+        {
+          "collection": "sharedassets36.assets#29",
+          "frame_id": 45,
+          "frame_name": "shaker_idle0004",
+          "world_width_height": [
+            2.1875,
+            2.75
+          ],
+          "percent_of_knight_idle_height": [
+            107.69,
+            135.38
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        105.38,
+        107.69
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        133.08,
+        145.38
+      ]
+    },
+    "Squit": {
+      "장면": "Assets/Scenes/Fungus/Fungus1_02.unity",
+      "오브젝트": "Mosquito",
+      "GameObject_ID": 925,
+      "저장_프레임": {
+        "collection": "sharedassets27.assets#794",
+        "frame_id": 8,
+        "frame_name": "attack0008",
+        "world_width_height": [
+          3.234375,
+          0.8125
+        ],
+        "percent_of_knight_idle_height": [
+          159.23,
+          40.0
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 12,
+          "frame_name": "fly0000",
+          "world_width_height": [
+            1.796875,
+            2.1875
+          ],
+          "percent_of_knight_idle_height": [
+            88.46,
+            107.69
+          ]
+        },
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 13,
+          "frame_name": "fly0001",
+          "world_width_height": [
+            1.828125,
+            2.21875
+          ],
+          "percent_of_knight_idle_height": [
+            90.0,
+            109.23
+          ]
+        },
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 14,
+          "frame_name": "fly0002",
+          "world_width_height": [
+            1.765625,
+            2.28125
+          ],
+          "percent_of_knight_idle_height": [
+            86.92,
+            112.31
+          ]
+        },
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 15,
+          "frame_name": "fly0003",
+          "world_width_height": [
+            1.828125,
+            1.640625
+          ],
+          "percent_of_knight_idle_height": [
+            90.0,
+            80.77
+          ]
+        },
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 16,
+          "frame_name": "fly0004",
+          "world_width_height": [
+            1.796875,
+            2.171875
+          ],
+          "percent_of_knight_idle_height": [
+            88.46,
+            106.92
+          ]
+        },
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 17,
+          "frame_name": "fly0005",
+          "world_width_height": [
+            1.828125,
+            2.21875
+          ],
+          "percent_of_knight_idle_height": [
+            90.0,
+            109.23
+          ]
+        },
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 18,
+          "frame_name": "fly0006",
+          "world_width_height": [
+            1.765625,
+            2.28125
+          ],
+          "percent_of_knight_idle_height": [
+            86.92,
+            112.31
+          ]
+        },
+        {
+          "collection": "sharedassets27.assets#794",
+          "frame_id": 19,
+          "frame_name": "fly0007",
+          "world_width_height": [
+            1.828125,
+            1.640625
+          ],
+          "percent_of_knight_idle_height": [
+            90.0,
+            80.77
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        86.92,
+        90.0
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        80.77,
+        112.31
+      ]
+    },
+    "Gulka": {
+      "장면": "Assets/Scenes/Fungus/Fungus1_12.unity",
+      "오브젝트": "Plant Turret",
+      "GameObject_ID": 543,
+      "저장_프레임": {
+        "collection": "sharedassets140.assets#150",
+        "frame_id": 9,
+        "frame_name": "shoot0003",
+        "world_width_height": [
+          1.671875,
+          1.984375
+        ],
+        "percent_of_knight_idle_height": [
+          82.31,
+          97.69
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets140.assets#150",
+          "frame_id": 0,
+          "frame_name": "idle0000",
+          "world_width_height": [
+            1.65625,
+            1.78125
+          ],
+          "percent_of_knight_idle_height": [
+            81.54,
+            87.69
+          ]
+        },
+        {
+          "collection": "sharedassets140.assets#150",
+          "frame_id": 5,
+          "frame_name": "idle0001",
+          "world_width_height": [
+            1.71875,
+            1.46875
+          ],
+          "percent_of_knight_idle_height": [
+            84.62,
+            72.31
+          ]
+        },
+        {
+          "collection": "sharedassets140.assets#150",
+          "frame_id": 4,
+          "frame_name": "idle0002",
+          "world_width_height": [
+            1.75,
+            1.4375
+          ],
+          "percent_of_knight_idle_height": [
+            86.15,
+            70.77
+          ]
+        },
+        {
+          "collection": "sharedassets140.assets#150",
+          "frame_id": 3,
+          "frame_name": "idle0003",
+          "world_width_height": [
+            1.859375,
+            1.375
+          ],
+          "percent_of_knight_idle_height": [
+            91.54,
+            67.69
+          ]
+        },
+        {
+          "collection": "sharedassets140.assets#150",
+          "frame_id": 2,
+          "frame_name": "idle0004",
+          "world_width_height": [
+            1.828125,
+            1.328125
+          ],
+          "percent_of_knight_idle_height": [
+            90.0,
+            65.38
+          ]
+        },
+        {
+          "collection": "sharedassets140.assets#150",
+          "frame_id": 1,
+          "frame_name": "idle0005",
+          "world_width_height": [
+            1.90625,
+            1.3125
+          ],
+          "percent_of_knight_idle_height": [
+            93.85,
+            64.62
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        81.54,
+        93.85
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        64.62,
+        87.69
+      ]
+    },
+    "Hopper": {
+      "장면": "Assets/Scenes/Deepnest/Deepnest_East_06.unity",
+      "오브젝트": "Hopper (5)",
+      "GameObject_ID": 197,
+      "저장_프레임": {
+        "collection": "sharedassets33.assets#943",
+        "frame_id": 5,
+        "frame_name": "hopper_v020000",
+        "world_width_height": [
+          1.546875,
+          1.875
+        ],
+        "percent_of_knight_idle_height": [
+          76.15,
+          92.31
+        ]
+      },
+      "idle_프레임": [
+        {
+          "collection": "sharedassets33.assets#943",
+          "frame_id": 13,
+          "frame_name": "hopper_v020008",
+          "world_width_height": [
+            1.703125,
+            1.875
+          ],
+          "percent_of_knight_idle_height": [
+            83.85,
+            92.31
+          ]
+        },
+        {
+          "collection": "sharedassets33.assets#943",
+          "frame_id": 14,
+          "frame_name": "hopper_v020009",
+          "world_width_height": [
+            1.578125,
+            2.015625
+          ],
+          "percent_of_knight_idle_height": [
+            77.69,
+            99.23
+          ]
+        }
+      ],
+      "기사_키_대비_idle_폭_범위": [
+        77.69,
+        83.85
+      ],
+      "기사_키_대비_idle_높이_범위": [
+        92.31,
+        99.23
+      ]
+    }
+  }
+}

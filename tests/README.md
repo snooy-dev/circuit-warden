@@ -69,3 +69,5 @@ SDL 이벤트 주입·픽셀 검사는 사람의 플레이 품질 평가와 다�
 전하 발판 활성·R 생성·Esc 메뉴 변경은 `tests.smoke.charge_controls_smoke --output-dir <출력 폴더>`로 실제 SDL 입력을 확인한다. 메뉴의 정지·설정·사망 재시작은 `tests.integration.test_pause_menu`를 사용한다. 과거 게임 검사에서 R 재시작을 사용하던 경로는 메뉴 재시작으로 변경했으며, 게임 smoke의 종료는 SDL_QUIT를 사용한다.
 
 커서 기준 좌우·공중 아래 베기와 R 다중 전하의 실제 SDL 입력·화면은 `tests.smoke.mouse_combat_smoke --output-dir <출력 폴더>`를 사용한다. 방향 선입력과 이동 분리·전하 선택 우선은 `tests.integration.test_mouse_combat`, 전하 수명·쿨타임은 `tests.integration.test_charge_scene`의 해당 사례를 선택한다.
+
+전 종 크기는 `tests.smoke.enemy_sizes_smoke --output <출력 폴더>`로 일반5종과 보스 근접·탄환·양끝 도약의 실제 SDL 화면을 기록한다. 고정 워든과 적 상태 갱신을 사용하므로 사용자 입력·피해 판정 검사를 대신하지 않는다. 저장 배치의 접지·통로 여유는 `scripts/build-field-encounters.py --validate-existing`, 보스 탄환 지형 스윕과 양끝 도약은 `tests.integration.test_power_supply_boss`의 해당 사례를 선택한다.
