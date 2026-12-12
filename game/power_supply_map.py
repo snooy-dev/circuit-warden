@@ -8,6 +8,7 @@ from pathlib import Path
 from game_framework import Collider, GameObject, RenderItem, draw_image, draw_rect
 from game_framework.collision import blocking_contact, overlaps
 
+from .audio import audio
 from .character import BODY_HEIGHT, Character
 from .encounters import room_encounters
 from .environment_atmosphere import atmospheric_pass
@@ -287,6 +288,7 @@ class PowerSupplyMap(GameObject):
             self.buffer_cell = True
             self.notice = 'FILTER CAPACITOR  /  EXTENDED CHARGE REACH'
         self.notice_time = 4
+        audio.cue('device')
         self._place_devices()
 
     @property

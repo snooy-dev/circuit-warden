@@ -1,0 +1,9 @@
+# Verification — 회로 사운드
+
+2026-12-12 Windows에서 게임용 .venv를 시스템의 설치된 의존성(pico2d 1.5.1, transitions 0.9.3)을 참조하도록 만들었다. 전역 패키지는 바꾸지 않았다.
+
+- FR-001~003 — `.venv/Scripts/python.exe scripts/bake_audio.py`로 음악 4곡과 효과음 20개를 제작했다. `.venv/Scripts/python.exe -m tests.smoke.audio_smoke`로 전체 WAV 형식·비무음·최대 진폭을 확인했다. 음악 4곡의 마지막과 첫 표본 차이는 132~225였다. 실제 WASAPI에서 곡별 재생, 효과음 로딩, 베기와 타격 동시 재생, 타격 채널 교체, 정지 메뉴 음량 전환과 종료 후 무재생을 확인했다.
+- FR-001~003 — `.venv/Scripts/python.exe -m unittest tests.integration.test_audio` 4개 통과. 실제 게임 판정과 모의 믹서로 헛스윙·적중·무적·보스 전환·정지·사망·자원 해제와 장치 부재 경로를 검사했다.
+- FR-002 — `.venv/Scripts/python.exe -m unittest tests.integration.test_combat_impact tests.integration.test_boss_test_hotkey tests.integration.test_pause_menu tests.integration.test_charge_scene` 47개 통과. 이후 타격 채널 분리에는 위 오디오 검사와 실제 믹서 검사를 다시 실행했다.
+- [기술 구조](../../docs/architecture.md#게임-사운드)와 [진행 상태](../../docs/progress.md)를 갱신했다. 게임 규칙은 유지했다. `git diff --cached --check`로 공백을 확인했다.
+- 화면 변경이 없어 실제 창 관찰과 전체 회귀는 선택하지 않았다. 믹서 출력 확인과 별도로 사용자 장치에서의 체감 음량·음색과 장시간 반복 청취는 미확인이다.

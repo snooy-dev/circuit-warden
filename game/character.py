@@ -14,6 +14,7 @@ from game_framework import (Collider, CollisionResponse, GameObject, RenderItem,
 from game_framework.collision import CONTACT_EPSILON
 
 from . import downstrike
+from .audio import audio
 from .combat_feedback import REFERENCE_SCALE
 from .teleport_link import DURATION as LINK_SECONDS
 
@@ -371,6 +372,7 @@ class Character(GameObject):
         if self.hp == 0 or self.invulnerability_remaining > 0:
             return False
         self.hp -= 1
+        audio.cue('hurt')
         self.invulnerability_remaining = max(0.0, HURT_INVULNERABILITY - elapsed)
         self.hurt_remaining = HURT_SECONDS
         self.downstrike_impact = False
@@ -634,6 +636,8 @@ class Character(GameObject):
                 self._machine.jump()
                 self.jump_phase, self.jump_elapsed = 'start', 0.0
         started = action == 'attack'
+        if started:
+            audio.cue('slash')
         aim = self.buffered_attack_aim if started else None
         down = aim[1] if aim is not None else pico.SDLK_s in self.pressed
         if started and self.state == 'jump' and not self.grounded and down:

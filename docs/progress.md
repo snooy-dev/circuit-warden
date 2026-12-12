@@ -1,8 +1,10 @@
 # 진행 상태
 
-갱신일: 2026-11-30
+갱신일: 2026-12-12
 
 ## 현재 단계
+
+- **게임 사운드 적용.** 타이틀·전원·후반 탐색·보스 음악 4곡과 이동·전하·전투·메뉴 효과음 20개를 연결했다. Windows 믹서 재생과 표적 검사를 확인했다. 사용자 청취 평가는 남아 있다. [구조](architecture.md#게임-사운드) · [검증](../specs/047-game-audio/verification.md)
 
 - **전 종 전투·2×2 동작 개선 완료:** 일반5종의 난도·예고·고유 효과와 보스4공격·과부하·붕괴를 적용했다. 전 종 외곽선을 제거하고 원화·로컬 영상 자세를 공통 피벗과2배 표시로 연결했다. 보스 고탄 손 위치·케이블 회수와 다이오드 착지 연결도 수정했다. 표적 자동54개, 실제 SDL 전 종 좌우·보스 전 패턴·화면 격자와 최신 main 통합 후 보스 처치·출구를 확인했다. [실제 화면](figures/enemy-combat-quality/after.jpg) · [동작 미리보기](figures/enemy-combat-quality/grid2-motion.gif) · [참고 분석·전 종 평가](research/enemy-combat-quality.md) · [검증·한계](../specs/045-enemy-combat-quality/verification.md). 먼지 제작 경고3건·일부 발끝1논리 픽셀 차이와 사용자 직접 재미·난도 미확인은 구분해 남겼다.
 

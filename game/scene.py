@@ -16,6 +16,7 @@ from engine.rendering.drawing import _sdl, draw_image, draw_rect as draw_screen_
 from game_framework import Canvas, Collider, CollisionResponse, ImageStore, Label, Level, LevelScene, SpriteClip
 from game_framework.collision import CONTACT_EPSILON, TIME_EPSILON, blocking_contact, overlaps
 
+from .audio import BOSS_CUES, audio
 from .character import DASH_SECONDS, DASH_KEYS, MOVE_KEYS, WARDEN_FX, Character, _load_clip, load_clips
 from .effects import DashEffect, SpriteEffect, TransientEffect
 from .impact_effects import ImpactBurst, FallenEnemy, AssemblyCollapse
@@ -91,6 +92,8 @@ def load_combat_clips(images):
 
 
 class GameplayLevel(Level):
+    music = 'power'
+
     def __init__(self, images, *, power_supply=False):
         super().__init__(GameplayMode())
         self.images = images
@@ -208,6 +211,7 @@ class GameplayLevel(Level):
                     x_limits=tuple(entry['x_limits']))))
 
     def _show_motion_fx(self, name, position, facing):
+        audio.cue(name)
         if name == 'dash':
             for obj in self.objects:
                 if isinstance(obj, DashEffect):
@@ -336,9 +340,11 @@ class GameplayLevel(Level):
         if self.cast_charges == MAX_CAST_CHARGES:
             self._cast_cooldown = CAST_COOLDOWN
         self.cast_charges -= 1
+        audio.cue('charge')
 
     def spend_charge(self, charge):
         charge.spend()
+        audio.cue('warp')
         if charge in self.skill_charges:
             self._remove_skill_charge(charge)
 
@@ -442,6 +448,8 @@ class GameplayLevel(Level):
         super().update(dt)
         if self.boss is not None:
             for state, _, _ in self.boss.fx_events:
+                if state in BOSS_CUES:
+                    audio.cue(BOSS_CUES[state])
                 if state in ('intro', 'overload', 'slam', 'surge'):
                     self.impact_shake.trigger(boss_event=state)
             self.boss.fx_events.clear()
@@ -634,6 +642,10 @@ class GameplayLevel(Level):
         return contact, player_x, player_y, side, point
 
     def _show_sword_hit(self, enemy, point, direction):
+        if enemy.hp:
+            audio.cue('hit')
+        else:
+            audio.cue('victory' if isinstance(enemy, PowerAssembly) else 'kill')
         facing = direction[0] or 1
         self.spawn(SpriteEffect(self.combat_clips['hit_spark'], point, facing, 1.5,
                                 draw_order=1, angle=90 if direction[1] else 0))
@@ -786,6 +798,7 @@ class CharacterScene(LevelScene):
             self.renderer.draw_ui(canvas, canvas.transform(self.engine.viewport))
 
     def exit(self):
+        audio.close()
         self.death = None
         try:
             if self._pixel_target:
@@ -824,6 +837,7 @@ class CharacterScene(LevelScene):
         self._follow_camera(0, self.character.x)
         if self.level.power_supply and self._story_intro:
             self.opening = PowerOpening(self.level, DEFAULT_SIZE)
+        audio.start('title' if self.opening else self.level.music)
         self._restore_passage_camera()
         self.character.view_bounds = self.transform.bounds
         self._set_title()
@@ -991,6 +1005,7 @@ class CharacterScene(LevelScene):
     def _finish_opening(self):
         opening, self.opening = self.opening, None
         opening.close()
+        audio.play(self.level.music)
         self.character.view_bounds = self.transform.bounds
 
     def update(self, dt):
@@ -1015,6 +1030,11 @@ class CharacterScene(LevelScene):
             self.active_room = None
             previous_x = self.character.x
         self.level.mode.after_update()
+        boss = self.level.boss
+        if boss is not None:
+            engaged = boss.hp and self.active_room == boss.room and (
+                boss.state != 'idle' or audio.track == 'boss')
+            audio.play('boss' if engaged else self.level.music)
         if not self.character.hp:
             self._update_death(0)
             return
@@ -1027,6 +1047,8 @@ class CharacterScene(LevelScene):
 
     def _update_death(self, dt):
         if self.death is None:
+            audio.play(None)
+            audio.cue('death')
             self.death = PlayerDeath(self.character)
             self.character.spawn_opacity = 0.
             self.map_open = False
