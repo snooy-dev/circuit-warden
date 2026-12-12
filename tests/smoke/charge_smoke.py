@@ -161,6 +161,7 @@ class ChargeSmoke(CharacterScene):
 
         push_restart()
         yield .04
+        pico.SDL_WarpMouseInWindow(pico.window, *window_point(self, self.level.charges[1].position))
         self.tap(pico.SDLK_r)
         yield .025
         skills = tuple(self.level.skill_charges)

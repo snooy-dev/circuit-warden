@@ -1,6 +1,8 @@
 """플레이 레벨의 입력 전달과 전투 초기화."""
 
+from ctypes import byref, c_int
 from math import hypot
+from types import SimpleNamespace
 
 import pico2d.pico2d as pico
 
@@ -27,12 +29,21 @@ class GameplayMode(GameMode):
             return self.teleport_link.end
         return self.level.player.center
 
+    def _can_teleport(self, charge, origin):
+        x, y = self.level.player.center
+        return (charge.level is self.level and charge.can_activate(origin)
+                and hypot(x - charge.position[0], y - charge.position[1]) > MIN_TELEPORT_DISTANCE)
+
+    @property
+    def continuing_teleport(self):
+        link = self.teleport_link
+        return (link is not None and link is self.level.player.arrival_link
+                and link.level is not self.level and self.pending_charge is not None
+                and self._can_teleport(self.pending_charge, link.end))
+
     def _teleport(self, charge, origin):
         player = self.level.player
-        if charge.level is not self.level or not charge.can_activate(origin):
-            return
-        x, y = player.center
-        if hypot(x - charge.position[0], y - charge.position[1]) <= MIN_TELEPORT_DISTANCE:
+        if not self._can_teleport(charge, origin):
             return
         start = player.visual_center
         if not player.teleport(charge.position):
@@ -96,6 +107,13 @@ class GameplayMode(GameMode):
         nearest = self.nearest_charge(self.activation_origin, automatic=True)
         return nearest[2] if nearest else None
 
+    def _cursor_world(self):
+        if self.event_to_world is None or not pico.SDL_GetMouseFocus():
+            return None
+        x, y = c_int(), c_int()
+        pico.SDL_GetMouseState(byref(x), byref(y))
+        return self.event_to_world(SimpleNamespace(type=pico.SDL_MOUSEMOTION, x=x.value, y=y.value))
+
     def on_event(self, event):
         if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w and self.level.power_supply:
             if not getattr(event, 'repeat', False) and self.teleport_link is None:
@@ -115,7 +133,7 @@ class GameplayMode(GameMode):
             if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_r:
                 if not self.cast_held and not getattr(event, 'repeat', False):
                     self.cast_held = True
-                    self.level.cast_charge()
+                    self.level.cast_charge(self._cursor_world())
                 return
             attack_point = None
             if (event.type == pico.SDL_MOUSEBUTTONDOWN

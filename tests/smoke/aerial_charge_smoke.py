@@ -60,25 +60,36 @@ class AerialChargeSmoke(Scene):
                         assert not actor.grounded, area
                     origin = actor.center
                     self.capture(scene, f'{area}-{airborne}-before')
-                    for cast in range(3):
+                    for cast, dx in enumerate((160, -160, 0)):
+                        left, bottom, right, top = actor.view_bounds
+                        dx = max(left + 10 - origin[0], min(dx, right - 10 - origin[0]))
+                        dy = min(100, top - 10 - origin[1])
+                        aim = origin[0] + dx, origin[1] + dy
+                        pico.SDL_WarpMouseInWindow(pico.window, *window_point(scene, aim))
+                        pico.SDL_PumpEvents()
                         before = tuple(level.skill_charges)
                         action = actor.center, actor.state
+                        stock = level.cast_charges
                         self.tap(scene, pico.SDLK_r)
                         added = [charge for charge in level.skill_charges if charge not in before]
-                        assert 1 <= len(added) <= 3, (area, airborne, cast, len(added))
-                        assert level.cast_charges == 2 - cast
+                        assert len(added) <= 3 and (added or cast), (area, airborne, cast)
+                        assert level.cast_charges == stock - bool(added)
                         assert (actor.center, actor.state) == action
                         assert all(charge.level is level for charge in before)
-                        assert all(charge.active and actor.can_teleport(charge.position) for charge in added)
-                    if area == 'training':
-                        assert len(level.skill_charges) == 9
-                        assert sum(charge.position[1] > origin[1] for charge in level.skill_charges) >= 6
+                        previous = origin
+                        for charge in added:
+                            assert charge.can_activate(previous)
+                            x, y = charge.position
+                            assert (x - previous[0]) * dx + (y - previous[1]) * dy > 0, (
+                                area, origin, aim, level.mode._cursor_world(), previous, charge.position)
+                            previous = charge.position
                     for a, b in combinations(level.charges, 2):
                         if a in level.skill_charges or b in level.skill_charges:
                             assert dist(a.position, b.position) >= CAST_SPACING
                     current = tuple(level.skill_charges)
-                    self.tap(scene, pico.SDLK_r)
-                    assert tuple(level.skill_charges) == current and level.cast_charges == 0
+                    if level.cast_charges == 0:
+                        self.tap(scene, pico.SDLK_r)
+                        assert tuple(level.skill_charges) == current
                     scene.update(.1)
                     self.capture(scene, f'{area}-{airborne}-three-casts')
                     target = next(charge for charge in level.skill_charges if charge.active)
@@ -91,7 +102,7 @@ class AerialChargeSmoke(Scene):
                     assert target.spent and target.level is None
                     assert actor.center == target.position and not actor.grounded
                     self.capture(scene, f'{area}-{airborne}-arrival')
-                    print(f'PASS {area} airborne={airborne}: {len(current)} charges, stock 0, airborne arrival')
+                    print(f'PASS {area} airborne={airborne}: {len(current)} charges, stock {level.cast_charges}, airborne arrival')
                 finally:
                     scene.exit()
         self.engine.stop()
