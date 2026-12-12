@@ -92,6 +92,24 @@ def effect(name, *layers):
     save(name, dst)
 
 
+def warp():
+    # 전원 험과 배음이 모이다 끊기고, 연결 반대편에서 접점이 두 번 튄다.
+    dst = array('f', [0]) * round(.44 * RATE)
+    for i in range(round(.078 * RATE)):
+        t = i / RATE
+        phase = math.tau * 60 * t
+        env = min(1, t/.012, (.078-t)/.009)
+        hum = math.sin(phase) + .6*math.sin(2*phase) + .18*math.sin(4*phase)
+        dst[i] = (.13 + 3*t) * env * hum
+    arc = voice(1150, 0, .135, .001, 4, 0, 1)
+    for start, gain in ((.096, .42), (.108, .21)):
+        for i in range(round(.018 * RATE)):
+            dst[round(start*RATE)+i] += gain * arc[i] * math.exp(-i/(RATE*.004))
+    mix(dst, .097, .86, 137, 56, .29, .004, 4.7, .46, .09)
+    mix(dst, .1, .42, 270, 0, .34, .012, 7, 0, 1)
+    save('warp', dst)
+
+
 def effects():
     thud = (0, 1, 255, 52, .21, .001, 5, .6, .12)
     snap = (0, .85, 3400, 0, .095, .001, 6, 0, 1)
@@ -106,10 +124,7 @@ def effects():
     effect('land', thud, (.008, .5, 830, 0, .12, .001, 6, 0, 1))
     effect('jump', (0, 1, 96, 440, .16, .008, 4, .65, .25), (0, .45, 980, 0, .14, .004, 4, 0, 1))
     effect('dash', (0, 1, 810, 0, .27, .012, 4, 0, 1), (0, .5, 430, 52, .23, .01, 4, .8, .2))
-    # 0.1초 연결이 닫힐 때 공기가 압축되고 낮은 충격과 짧은 방전 잔향이 남는다.
-    effect('warp', (0, .62, 420, 0, .135, .092, .35, 0, 1),
-           (.091, .86, 137, 56, .29, .004, 4.7, .46, .09),
-           (.088, .85, 690, 0, .34, .002, 7, 0, 1))
+    warp()
     effect('slam', thud, rumble, (.03, .6, 1400, 0, .5, .002, 5, 0, 1))
     effect('shot', (0, 1, 1080, 84, .33, .002, 5, 3, .25))
     effect('alarm', *((t, 1, 120, 86, .53, .03, 2.8, 3, .08) for t in (0, .25, .5)))

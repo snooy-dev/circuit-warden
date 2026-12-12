@@ -11,3 +11,7 @@
 ## 순간이동 음색 보정
 
 FR-002의 순간이동 효과음에서 높은 상승음을 빼고 0.1초 연결 종료에 맞춰 압축음과 저음 충격을 합성했다. `.venv/Scripts/python.exe scripts/bake_audio.py`는 효과음 생성 후 변경 대상 밖인 boss.wav 쓰기에서 권한 오류로 멈췄다. `.venv/Scripts/python.exe -c "exec(open('.venv/warp_test.py').read())"`로 effects()를 임시 폴더에서 재실행해 배포 효과음 20개와 바이트 일치를 확인했다. 기존 대비 warp.wav만 달라졌으며 최대 진폭 시점은 0.097초였다. `.venv/Scripts/python.exe -m tests.smoke.audio_smoke`의 WASAPI 재생과 `git diff --check` 통과. 재생 코드와 구조 변경이 없어 기존 동작 검사와 docs를 유지했다. 사용자 청취 평가는 남아 있다.
+
+## 전하 순간이동의 출발음과 방전
+
+FR-002의 첫 78ms를 60Hz 전원음과 배음으로 합성했다. 18ms 무음 뒤 0.1초 연결 종료에 접점 방전과 저음 충격을 맞췄다. `.venv/Scripts/python.exe -c "exec(open('.venv/build_warp.py').read())"`로 effects()를 임시 출력해 다른 19개 음원의 일치를 확인하고 warp.wav만 교체했다. 같은 방식으로 `.venv/check_warp.py`를 실행해 재합성 일치와 무음 구간을 확인했다. `.venv/Scripts/python.exe -m tests.smoke.audio_smoke`의 WASAPI 재생과 공백 검사 통과. 재생 코드와 기술 구조는 유지했다. 실제 청감은 사용자 확인 전이다.
