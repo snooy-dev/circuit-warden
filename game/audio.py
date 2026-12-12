@@ -8,10 +8,11 @@ ROOT = Path(__file__).resolve().parents[1] / 'assets/audio'
 VOLUMES = {
     'jump': 33, 'land': 28, 'dash': 52, 'charge': 44, 'warp': 62,
     'slash': 49, 'hit': 89, 'kill': 91, 'hurt': 71, 'death': 78,
-    'alarm': 49, 'shot': 47, 'slam': 68, 'victory': 81, 'device': 46, 'menu': 29,
+    'alarm': 49, 'victory': 81, 'device': 46, 'menu': 29,
+    'lash_windup': 39, 'shot_windup': 32, 'jump_windup': 36, 'surge_windup': 40,
+    'lash': 80, 'shot': 72, 'leap': 55, 'slam': 75, 'surge': 77,
 }
-BOSS_CUES = {'intro': 'alarm', 'overload': 'alarm', 'slam': 'slam',
-             'surge': 'slam', 'shot': 'shot', 'lash': 'dash', 'stagger': 'kill'}
+BOSS_CUES = {'intro': 'alarm', 'overload': 'alarm', 'stagger': 'kill'}
 
 
 class Soundtrack:

@@ -34,6 +34,42 @@ class ImpactAudioTests(test_basic_enemy.CombatFixture):
 class SceneAudioTests(unittest.TestCase):
     setUp = test_character_scene.CharacterSceneTests.setUp
 
+    @patch.object(audio, 'cue')
+    def test_boss_patterns_and_overloaded_volley(self, cue):
+        scene = CharacterScene(power_supply=True, boss_test=True)
+        scene.enter(self.app)
+        self.addCleanup(scene.exit)
+        level, boss = scene.level, scene.level.boss
+        level.player.invulnerability_remaining = 30
+        boss.phase = 2
+        boss._introduced = True
+        level.player.x = boss.x - 240
+        for sequence in (['lash_windup', 'lash'], ['shot_windup', 'shot', 'shot', 'shot'],
+                         ['jump_windup', 'leap', 'slam'], ['surge_windup', 'surge']):
+            cue.reset_mock()
+            boss._set_state('idle')
+            level.update(boss.state_remaining + .001)
+            self.assertEqual(cue.call_args_list, [call(sequence[0])])
+            if boss.state == 'shot_windup':
+                # 발사 방향이 고정된 뒤 건너가야 피격으로 연발이 중단되지 않는다.
+                level.player.x = boss.x + 240
+            for name in sequence[1:]:
+                level.update(boss.SHOT_INTERVAL if boss.state == 'shot' else boss.state_remaining + .001)
+                self.assertEqual(cue.call_args.args, (name,))
+            self.assertEqual(cue.call_args_list, [call(name) for name in sequence])
+
+    @patch.object(audio, 'cue')
+    def test_contact_cancels_followup_shot_sound(self, cue):
+        scene = CharacterScene(power_supply=True, boss_test=True)
+        scene.enter(self.app)
+        self.addCleanup(scene.exit)
+        level, boss = scene.level, scene.level.boss
+        boss._introduced = True
+        level.player.x = boss.x - 345
+        level.update(boss.TIMINGS['idle'] + boss.TIMINGS['shot_windup'] + .8)
+        self.assertEqual(boss.last_contact_charge, boss._charge_id)
+        self.assertEqual(cue.call_args_list.count(call('shot')), 1)
+
     @patch('game.audio.pico')
     def test_boss_pause_death_and_release(self, mixer):
         mixer.audio_on = True

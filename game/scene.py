@@ -448,8 +448,7 @@ class GameplayLevel(Level):
         super().update(dt)
         if self.boss is not None:
             for state, _, _ in self.boss.fx_events:
-                if state in BOSS_CUES:
-                    audio.cue(BOSS_CUES[state])
+                audio.cue(BOSS_CUES.get(state, state))
                 if state in ('intro', 'overload', 'slam', 'surge'):
                     self.impact_shake.trigger(boss_event=state)
             self.boss.fx_events.clear()
