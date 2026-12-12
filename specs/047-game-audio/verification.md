@@ -7,3 +7,7 @@
 - FR-002 — `.venv/Scripts/python.exe -m unittest tests.integration.test_combat_impact tests.integration.test_boss_test_hotkey tests.integration.test_pause_menu tests.integration.test_charge_scene` 47개 통과. 이후 타격 채널 분리에는 위 오디오 검사와 실제 믹서 검사를 다시 실행했다.
 - [기술 구조](../../docs/architecture.md#게임-사운드)와 [진행 상태](../../docs/progress.md)를 갱신했다. 게임 규칙은 유지했다. `git diff --cached --check`로 공백을 확인했다.
 - 화면 변경이 없어 실제 창 관찰과 전체 회귀는 선택하지 않았다. 믹서 출력 확인과 별도로 사용자 장치에서의 체감 음량·음색과 장시간 반복 청취는 미확인이다.
+
+## 순간이동 음색 보정
+
+FR-002의 순간이동 효과음에서 높은 상승음을 빼고 0.1초 연결 종료에 맞춰 압축음과 저음 충격을 합성했다. `.venv/Scripts/python.exe scripts/bake_audio.py`는 효과음 생성 후 변경 대상 밖인 boss.wav 쓰기에서 권한 오류로 멈췄다. `.venv/Scripts/python.exe -c "exec(open('.venv/warp_test.py').read())"`로 effects()를 임시 폴더에서 재실행해 배포 효과음 20개와 바이트 일치를 확인했다. 기존 대비 warp.wav만 달라졌으며 최대 진폭 시점은 0.097초였다. `.venv/Scripts/python.exe -m tests.smoke.audio_smoke`의 WASAPI 재생과 `git diff --check` 통과. 재생 코드와 구조 변경이 없어 기존 동작 검사와 docs를 유지했다. 사용자 청취 평가는 남아 있다.
