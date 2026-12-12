@@ -83,13 +83,17 @@ class TeleportLink(GameObject):
         self._frames = None
         self.arrival = None
 
+    @property
+    def waiting_for_first_frame(self):
+        return self._skip_frame or self._fresh
+
     def begin_frame(self):
         # 첫 화면은 이벤트 이전 시간을 담은 모든 전투 서브스텝을 건너뛴다.
         self._skip_frame, self._fresh = self._fresh, False
 
     def update(self, dt):
         # 입력 단계에서 생성됐으므로 첫 dt는 생성 이전 프레임의 시간이다.
-        if self._skip_frame or self._fresh:
+        if self.waiting_for_first_frame:
             self._fresh = False
             return
         self._elapsed += dt

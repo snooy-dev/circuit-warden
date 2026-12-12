@@ -304,15 +304,16 @@ class PowerSupplyMap(GameObject):
                 return direction
         return None
 
-    def blocks_teleport(self, player, x, y):
-        cx, cy = player.center
+    def blocks_teleport(self, player, x, y, *, origin=None):
+        cx, cy = origin or player.center
+        box = player.body.bounds_at((cx, cy - BODY_HEIGHT / 2))
         room = self._visible_room()
         if self.room_at((x, y), room) != room:
             return True
         left, bottom, right, top = self.output_lock
         if not self.power_restored and left <= x <= right and bottom <= y <= top:
             return True
-        return any(blocking_contact(player.hurt_box, bounds, (x - cx, y - cy)) is not None
+        return any(blocking_contact(box, bounds, (x - cx, y - cy)) is not None
                    for bounds in (*self.closed_shutters, *self.rims[room]))
 
     def check_output(self, player):

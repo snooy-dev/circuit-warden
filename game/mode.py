@@ -1,6 +1,8 @@
 """플레이 레벨의 입력 전달과 전투 초기화."""
 
+from ctypes import byref, c_int
 from math import hypot
+from types import SimpleNamespace
 
 import pico2d.pico2d as pico
 
@@ -96,6 +98,13 @@ class GameplayMode(GameMode):
         nearest = self.nearest_charge(self.activation_origin, automatic=True)
         return nearest[2] if nearest else None
 
+    def _cursor_world(self):
+        if self.event_to_world is None or not pico.SDL_GetMouseFocus():
+            return None
+        x, y = c_int(), c_int()
+        pico.SDL_GetMouseState(byref(x), byref(y))
+        return self.event_to_world(SimpleNamespace(type=pico.SDL_MOUSEMOTION, x=x.value, y=y.value))
+
     def on_event(self, event):
         if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_w and self.level.power_supply:
             if not getattr(event, 'repeat', False) and self.teleport_link is None:
@@ -115,7 +124,7 @@ class GameplayMode(GameMode):
             if event.type == pico.SDL_KEYDOWN and event.key == pico.SDLK_r:
                 if not self.cast_held and not getattr(event, 'repeat', False):
                     self.cast_held = True
-                    self.level.cast_charge()
+                    self.level.cast_charge(self._cursor_world())
                 return
             attack_point = None
             if (event.type == pico.SDL_MOUSEBUTTONDOWN

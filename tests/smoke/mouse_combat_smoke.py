@@ -61,6 +61,7 @@ class MouseCombatSmoke(CombatSmoke):
         for enemy in self.level.enemies:
             enemy.destroy()
         yield .02
+        pico.SDL_WarpMouseInWindow(pico.window, *window_point(self, (self.character.x + 180, self.character.center[1] + 130)))
         push_key(pico.SDLK_r)
         yield .05
         charges = tuple(self.level.skill_charges)

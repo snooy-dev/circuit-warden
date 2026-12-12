@@ -574,7 +574,9 @@ class Character(GameObject):
         if self.impact_frozen:
             return
         self.invulnerability_remaining = max(0.0, self.invulnerability_remaining - dt)
-        self.teleport_guard_remaining = max(0.0, self.teleport_guard_remaining - dt)
+        # 입력 직전 프레임의 시간은 전류와 회피 보호 양쪽에서 제외한다.
+        if self.arrival_link is None or not self.arrival_link.waiting_for_first_frame:
+            self.teleport_guard_remaining = max(0.0, self.teleport_guard_remaining - dt)
         self._begin_fall()
         if self.view_bounds is None:
             self.buffered_action = None

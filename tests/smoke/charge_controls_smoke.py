@@ -61,6 +61,7 @@ class ControlsSmoke(CharacterScene):
         actor = self.character
         self.tap(pico.SDLK_d)
         yield .05
+        pico.SDL_WarpMouseInWindow(pico.window, *window_point(self, (actor.x + 180, actor.center[1] + 130)))
         self.tap(pico.SDLK_r)
         yield .04
         assert self.character is actor and 2 <= len(self.level.skill_charges) <= 3

@@ -4,10 +4,9 @@ import argparse
 import json
 from ctypes import byref, c_float
 from functools import cache
-from itertools import combinations
 from math import dist, hypot
 from pathlib import Path
-from random import choice
+from random import choice, uniform
 
 import pico2d.pico2d as pico
 
@@ -50,7 +49,7 @@ POWER_ENTRY_KEYS = MOVE_KEYS | DASH_KEYS | {pico.SDLK_SPACE, pico.SDLK_j, pico.S
 CAST_LIMIT = 3
 CAST_LIFETIME = 6.0
 CAST_COOLDOWN = 8.0
-CAST_SPACING = 2 * CLICK_RADIUS
+CAST_SPACING = 2 * CHARGE_SIZE
 CAST_GRID_STEP = 24
 CAST_CLEARANCE = Collider((-CHARGE_SIZE / 2, -CHARGE_SIZE / 2, CHARGE_SIZE / 2, CHARGE_SIZE / 2),
                           'player', blocks={'terrain'}, overlaps={'enemy'})
@@ -265,9 +264,12 @@ class GameplayLevel(Level):
             dist(position, charge.position) >= (CAST_SPACING if charge in self.skill_charges else CLICK_RADIUS)
             for charge in self.charges if charge.level is self and not charge.spent)
 
-    def _cast_positions(self):
+    def _cast_positions(self, cursor=None):
         origin = self.mode.activation_origin
         x, y = origin
+        dx, dy = (cursor[0] - x, cursor[1] - y) if cursor else (0, 0)
+        length = hypot(dx, dy)
+        ux, uy = (dx / length, dy / length) if length else (self.player.facing, 0)
         radius = self.charge_range
         extent = int(radius // CAST_GRID_STEP) * CAST_GRID_STEP
         offsets = range(-extent, extent + 1, CAST_GRID_STEP)
@@ -275,49 +277,47 @@ class GameplayLevel(Level):
         room = layout._visible_room() if layout is not None else None
         occupied = [charge.position for charge in self.charges
                     if charge.level is self and not charge.spent]
-        candidates = []
-        for dx in offsets:
-            for dy in offsets:
-                position = x + dx, y + dy
-                if (CLICK_RADIUS <= hypot(dx, dy) <= radius
-                        and (layout is None or layout.room_at(position) == room)
-                        and all(dist(position, point) >= CAST_SPACING for point in occupied)):
-                    candidates.append(position)
 
-        can_place = cache(self._can_place_skill_charge)
-        target = x + self.player.facing * radius * .45, y + radius * .4
+        @cache
+        def can_place(point):
+            return ((layout is None or layout.room_at(point) == room)
+                    and all(dist(point, prior) >= CAST_SPACING for prior in occupied)
+                    and self._can_place_skill_charge(point))
 
-        def height_band(point):
-            return 0 if point[1] >= y + 72 else 1 if point[1] >= y else 2
+        # 각 이동의 목표 거리를 바꾸고 조준선 양옆으로 흩어지게 한다.
+        steps = []
+        for index in range(CAST_LIMIT):
+            forward = uniform(.55, .85) * radius
+            lateral = uniform(-.36, .36) * radius
+            target = ux * forward - uy * lateral, uy * forward + ux * lateral
+            minimum = CAST_SPACING if index else CLICK_RADIUS
+            steps.append(sorted(((i, j) for i in offsets for j in offsets
+                                 if i * ux + j * uy >= CAST_GRID_STEP
+                                 and minimum <= hypot(i, j) <= radius),
+                                key=lambda step: dist(step, target)))
 
-        first = next(filter(can_place, sorted(candidates, key=lambda point: (
-            height_band(point), (point[0] - x) * self.player.facing <= 0, dist(point, target)))), None)
-        if first is None:
-            return ()
-        positions = [first]
-        while len(positions) < CAST_LIMIT:
-            ranked = sorted(((min(dist(point, prior) for prior in positions), point) for point in candidates),
-                            key=lambda item: (height_band(item[1]), -item[0], dist(item[1], target)))
-            best = next((point for clearance, point in ranked if clearance >= CAST_SPACING and can_place(point)),
-                        None)
-            if best is not None:
-                positions.append(best)
-                continue
-            break
-        if len(positions) < CAST_LIMIT:
-            # 우선 후보가 다른 자리를 가로막아도 배치 가능한 세 점을 놓치지 않는다.
-            valid = list(filter(can_place, sorted(candidates, key=lambda point: (
-                height_band(point), (point[0] - x) * self.player.facing <= 0, dist(point, target)))))
-            for a, b in combinations(valid, 2):
-                if dist(a, b) < CAST_SPACING:
+        def extend(start, path):
+            best = path
+            for i, j in steps[len(path)]:
+                point = start[0] + i, start[1] + j
+                if not can_place(point):
                     continue
-                third = next((point for point in valid
-                              if dist(point, a) >= CAST_SPACING and dist(point, b) >= CAST_SPACING), None)
-                if third is not None:
-                    return [a, b, third]
-                if len(positions) < 2:
-                    positions = [a, b]
-        return positions
+                if layout is not None and layout.blocks_teleport(self.player, *point, origin=start):
+                    continue
+                if len(path) == 2:
+                    a, b = path
+                    if (dist(point, a) < CAST_SPACING
+                            or abs((b[0] - a[0]) * j - (b[1] - a[1]) * i) < CAST_GRID_STEP ** 2):
+                        continue
+                    return [*path, point]
+                candidate = extend(point, [*path, point])
+                if len(candidate) == CAST_LIMIT:
+                    return candidate
+                if len(candidate) > len(best):
+                    best = candidate
+            return best
+
+        return extend(origin, [])
 
     def _can_place_skill_charge(self, position):
         return (self.player.can_teleport(position)
@@ -326,10 +326,10 @@ class GameplayLevel(Level):
                                                 response=CollisionResponse.BLOCK)
                 and not self.collision_overlaps(self.player, CAST_CLEARANCE, position))
 
-    def cast_charge(self):
+    def cast_charge(self, cursor=None):
         if not self.player.hp or self.player.view_bounds is None or not self.cast_charges:
             return
-        positions = self._cast_positions()
+        positions = self._cast_positions(cursor)
         if not positions:
             return
         for position in positions:

@@ -7,7 +7,7 @@ from game_framework import Canvas, Collider, GameObject, ImageStore, Label, Leve
 from game_framework.collision import blocking_contact
 
 from .audio import audio
-from .character import Character, load_clips
+from .character import BODY_HEIGHT, Character, load_clips
 from .charge import MAX_CAST_CHARGES, ChargeArt
 from .effects import SpriteEffect, TransientEffect
 from .encounters import ENCOUNTERS, room_encounters
@@ -103,10 +103,11 @@ class RegionMap(GameObject):
     def _visible_room(self):
         return self.room_id
 
-    def blocks_teleport(self, player, x, y):
-        cx, cy = player.center
+    def blocks_teleport(self, player, x, y, *, origin=None):
+        cx, cy = origin or player.center
+        box = player.body.bounds_at((cx, cy - BODY_HEIGHT / 2))
         return self.room_at((x, y)) is None or any(
-            blocking_contact(player.hurt_box, rect, (x-cx, y-cy)) is not None
+            blocking_contact(box, rect, (x-cx, y-cy)) is not None
             for rect in self.closed_shutters)
 
     def gate(self, destination):
