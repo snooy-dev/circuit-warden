@@ -427,7 +427,7 @@ GameplayLevel은 환경 구역마다 Charge 하나를 등록하고 기술 전하
 
 GameplayMode는 실제 이동 성공을 GameplayLevel.spend_charge에 전달한다. 소모 전하는 거리 활성화와 렌더에서 빠진다. 같은 좌표나 막힌 도착, 취소·실패한 예약은 소비 상태를 바꾸지 않는다. GameplayLevel은 몸통·별도 공격 접촉 시각을 피격 보호와 전하 이동 보호 중 늦은 만료 시점에 비교한다.
 
-순간이동 성공 시 Character의 보호 시간과 TeleportLink는 입력 이전 시간이 포함된 첫 프레임을 함께 건너뛴다. 갱신 후 예약 이동은 다음 프레임부터 함께 진행한다.
+순간이동 성공 시 Character의 보호 시간과 TeleportLink는 입력 이전 시간이 포함된 첫 프레임을 함께 건너뛴다. 갱신 후 예약 이동은 다음 프레임부터 함께 진행한다. 전류 종료와 프레임 끝의 예약 실행 사이에는 `GameplayMode.continuing_teleport`가 실제 도착 링크와 예약 대상의 유효성을 확인한다. 이 구간은 적 접촉과 검격 우선순위 계산 양쪽에서 보호한다.
 
 R은 SDL 커서 위치를 현재 창·출력·월드 좌표로 변환해 GameplayLevel.cast_charge에 전달한다. 기술 전하는 공유 ChargeArt를 사용하며 성공한 순간이동이나 메뉴 재시작에서 레벨 객체를 해제한다.
 

@@ -305,6 +305,55 @@ class ChargeSceneTests(unittest.TestCase):
         self.assertIsNone(level.mode.teleport_link)
         self.assertEqual(actor.hp, hp - 1)
 
+    def test_chain_protects_enemy_contact_until_buffered_teleport(self):
+        scene = self.open_scene()
+        actor, level = scene.character, scene.level
+        actor.hp = 1
+        first, second, third = level.charges[:3]
+        first.position = (-160, actor.center[1])
+        second.position = (0, actor.center[1])
+        third.position = (160, actor.center[1])
+        enemy = level.enemy
+        enemy.x_limits = (-400, 400)
+        enemy.state, enemy.state_remaining = 'idle', 1
+        self.click(first.position)
+        scene.update(0)
+        for charge in level.charges[3:]:
+            charge.spend()
+        for target, elapsed, button in ((second, .002, pico.SDL_BUTTON_LEFT),
+                                        (third, .035, pico.SDL_BUTTON_RIGHT)):
+            self.click(target.position, button)
+            self.assertIs(level.mode.pending_charge, target)
+            enemy.x = actor.x
+            scene.update(DURATION - .001)
+            scene.update(elapsed)
+            self.assertEqual(actor.hp, 1)
+            self.assertEqual(actor.center, target.position)
+            self.assertEqual(actor.teleport_guard_remaining, DURATION)
+        enemy.x = actor.x
+        scene.update(DURATION + .001)
+        self.assertEqual(actor.hp, 0)
+
+    def test_invalid_buffer_does_not_extend_enemy_protection(self):
+        scene = self.open_scene()
+        actor, level = scene.character, scene.level
+        first, second = level.charges[:2]
+        first.position = (-160, actor.center[1])
+        second.position = (0, actor.center[1])
+        self.click(first.position)
+        self.click(second.position)
+        self.assertIs(level.mode.pending_charge, second)
+        second.spend()
+        enemy = level.enemy
+        enemy.x_limits = (-400, 400)
+        enemy.x = actor.x
+        enemy.state, enemy.state_remaining = 'idle', 1
+        hp = actor.hp
+        scene.update(0)
+        scene.update(DURATION + .01)
+        self.assertEqual(actor.hp, hp - 1)
+        self.assertIsNone(level.mode.pending_charge)
+
     def test_death_discards_skill_charges_and_blocks_casting(self):
         scene = self.open_scene()
         level = scene.level

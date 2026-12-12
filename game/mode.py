@@ -29,12 +29,21 @@ class GameplayMode(GameMode):
             return self.teleport_link.end
         return self.level.player.center
 
+    def _can_teleport(self, charge, origin):
+        x, y = self.level.player.center
+        return (charge.level is self.level and charge.can_activate(origin)
+                and hypot(x - charge.position[0], y - charge.position[1]) > MIN_TELEPORT_DISTANCE)
+
+    @property
+    def continuing_teleport(self):
+        link = self.teleport_link
+        return (link is not None and link is self.level.player.arrival_link
+                and link.level is not self.level and self.pending_charge is not None
+                and self._can_teleport(self.pending_charge, link.end))
+
     def _teleport(self, charge, origin):
         player = self.level.player
-        if charge.level is not self.level or not charge.can_activate(origin):
-            return
-        x, y = player.center
-        if hypot(x - charge.position[0], y - charge.position[1]) <= MIN_TELEPORT_DISTANCE:
+        if not self._can_teleport(charge, origin):
             return
         start = player.visual_center
         if not player.teleport(charge.position):

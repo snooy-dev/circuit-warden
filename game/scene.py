@@ -460,6 +460,9 @@ class GameplayLevel(Level):
         self._update_environment()
         if not self.player.hp:
             return
+        # 전류 종료 후 예약 실행은 프레임 끝이다. 그 사이의 전투 서브스텝도 보호한다.
+        if self.mode.continuing_teleport:
+            protected_until = float('inf')
         damage_candidates = []
         if dt:
             velocity = ((self.player.x - player_position[0]) / dt,
