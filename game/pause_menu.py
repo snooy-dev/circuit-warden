@@ -2,6 +2,7 @@
 
 from game_framework import ButtonInput, Canvas, Label, UIElement, draw_rect
 
+from .audio import audio
 from .title import DISPLAY_FONT, TITLE_COLOR, DisplaySettings, MenuItem
 
 
@@ -30,9 +31,12 @@ class PauseMenu:
 
     def show(self):
         self.visible = True
+        audio.dim(True)
+        audio.cue('menu')
         self.input.focus(self.resume)
 
     def hide(self):
+        audio.dim(False)
         self.visible = False
         self.menu.visible = True
         self.settings.panel.visible = False

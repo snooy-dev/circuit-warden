@@ -11,6 +11,8 @@ from game_framework import (
 )
 from game_framework.drawing import draw_horizontal_gradient
 
+from .audio import audio
+
 
 FONTS = Path(__file__).resolve().parents[1] / 'assets' / 'ui'
 DISPLAY_FONT = FONTS / 'BarlowCondensed-Bold.ttf'
@@ -22,7 +24,11 @@ FOCUS_COLOR = (144, 220, 208)
 
 class MenuItem(Button):
     def __init__(self, text, action, *, width=260, **layout):
-        super().__init__(text, action, font_path=MENU_FONT, width=width, height=52,
+        def activate():
+            audio.cue('menu')
+            action()
+
+        super().__init__(text, activate, font_path=MENU_FONT, width=width, height=52,
                          size=34, color=ITEM_COLOR, **layout)
 
     def draw(self, origin, transform, opacity):
@@ -94,6 +100,7 @@ class TitleScene(Scene):
 
     def enter(self, engine):
         self.engine = engine
+        audio.start('title')
         self.settings = DisplaySettings(self.canvas, engine, self.sizes,
                                         lambda: self._show_settings(False),
                                         anchor=(.5, .5), x=-512, y=-222)
@@ -135,6 +142,7 @@ class TitleScene(Scene):
         self.renderer.draw_ui(self.canvas, transform)
 
     def exit(self):
+        audio.close()
         self.input.reset()
         self.settings = None
         try:

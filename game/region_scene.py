@@ -6,6 +6,7 @@ from engine.rendering.drawing import _sdl
 from game_framework import Canvas, Collider, GameObject, ImageStore, Label, LevelScene, RenderItem, draw_image
 from game_framework.collision import blocking_contact
 
+from .audio import audio
 from .character import Character, load_clips
 from .charge import MAX_CAST_CHARGES, ChargeArt
 from .effects import SpriteEffect, TransientEffect
@@ -178,6 +179,8 @@ class RegionMap(GameObject):
 
 
 class RegionLevel(GameplayLevel):
+    music = 'relay'
+
     def __init__(self, images, region, induction_jump, buffer_cell, hp):
         super().__init__(images)
         self.start_room = next(iter(REGIONS[region]))
@@ -267,6 +270,7 @@ class RegionLevel(GameplayLevel):
         if layout.locked(gate):
             if interact and layout.service_side(dest):
                 layout.opened.add(gate)
+                audio.cue('device')
                 layout.set_colliders()
             return
         if interact:

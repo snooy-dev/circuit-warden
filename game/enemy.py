@@ -837,7 +837,7 @@ class PowerAssembly(VolleyEnemy):
         self.state = state
         self.state_remaining = self.TIMINGS[state]
         self.animation.play(self.clips[clip], restart=True)
-        if state in ('intro', 'overload', 'lash', 'shot', 'slam', 'surge', 'stagger'):
+        if state not in ('idle', 'recover'):
             self.fx_events.append((state, self.x, self.y))
         if state == 'shot':
             self._start_volley()
@@ -884,7 +884,10 @@ class PowerAssembly(VolleyEnemy):
         elif self.state == 'slam':
             self.extra_attacks.append((self.slam_box, (times, (x, y), delta, self._charge_id)))
         elif self.state == 'shot':
+            fired = self._shots_fired
             self._advance_bolt(elapsed, step)
+            for index in range(fired, self._shots_fired):
+                self.fx_events.append(('shot', *self._muzzle(index)))
         elif self.state == 'surge':
             surviving = []
             if self.last_contact_charge != self._charge_id:
